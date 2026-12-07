@@ -422,3 +422,9 @@
 #agri-tools-box.tools-view-fullscreen .agri-tools-header {
   display: none !important;
 }
+.support-btn.mail {
+  background-color: #f3e8ff;
+  color: #6b21a8;
+  border: 1px solid #d8b4fe;
+}
+
