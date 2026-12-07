@@ -5,12 +5,11 @@ window.renderFarmerLandingCard = function() {
   const tpl = document.getElementById("farmer-landing-template");
   if (!mount || !tpl) return;
 
-    mount.innerHTML = "";
+  mount.innerHTML = "";
   mount.appendChild(tpl.content.cloneNode(true));
 
   mount.classList.remove("is-hidden");
   mount.style.display = "block";
-
 };
 
 // 1. Tab Switcher
@@ -46,7 +45,6 @@ window.switchFarmerTab = function(tab) {
 window.mountFarmerPersistentSwitchBar = function() {
   let switchBar = document.getElementById("persistent-role-switch-bar");
 
-  // DOM లో ఇంకా బార్ లేకపోతే టెంప్లేట్ నుండి క్లోన్ చేసి ఇన్సర్ట్ చేస్తుంది
   if (!switchBar) {
     const tpl = document.getElementById("farmer-persistent-switch-template");
     if (!tpl) return;
@@ -54,7 +52,6 @@ window.mountFarmerPersistentSwitchBar = function() {
     const clone = tpl.content.cloneNode(true);
     switchBar = clone.querySelector("#persistent-role-switch-bar");
 
-    // ప్రొఫైల్ బ్యానర్ కింద, డాష్‌బోర్డ్ కంటైనర్ కంటే పైన ఇన్సర్ట్ చేయడం
     const banner = document.getElementById("user-profile-banner");
     const farmerContainer = document.getElementById("farmer-post-container");
 
@@ -65,29 +62,28 @@ window.mountFarmerPersistentSwitchBar = function() {
     }
   }
 
-  // బటన్ల రంగును ప్రస్తుత రోల్ ప్రకారం అప్‌డేట్ చేయడం
   const current = String(window.AppState?.currentRole || 'FARMER').toUpperCase();
   const fBtn = document.getElementById("f-btn-farmer");
   const lBtn = document.getElementById("f-btn-labour");
   const pBtn = document.getElementById("f-btn-provider");
 
-      if (fBtn) {
-      const isActive = (current === "FARMER");
-      fBtn.classList.toggle("active", isActive);
-      fBtn.classList.toggle("active-farmer", isActive);
-    }
-    if (lBtn) {
-      const isActive = (current === "LABOUR");
-      lBtn.classList.toggle("active", isActive);
-      lBtn.classList.toggle("active-labour", isActive);
-    }
-    if (pBtn) {
-      const isActive = (current === "PROVIDER");
-      pBtn.classList.toggle("active", isActive);
-      pBtn.classList.toggle("active-provider", isActive);
-    }
+  if (fBtn) {
+    const isActive = (current === "FARMER");
+    fBtn.classList.toggle("active", isActive);
+    fBtn.classList.toggle("active-farmer", isActive);
+  }
+  if (lBtn) {
+    const isActive = (current === "LABOUR");
+    lBtn.classList.toggle("active", isActive);
+    lBtn.classList.toggle("active-labour", isActive);
+  }
+  if (pBtn) {
+    const isActive = (current === "PROVIDER");
+    pBtn.classList.toggle("active", isActive);
+    pBtn.classList.toggle("active-provider", isActive);
+  }
 };
-// పాత ఫంక్షన్ కాల్స్ బ్రేక్ అవ్వకుండా అలియాస్
+
 window.updateFarmerSwitchBarActiveState = window.mountFarmerPersistentSwitchBar;
 
 // 3. Main Farmer Widget Renderer
@@ -113,7 +109,6 @@ window.renderFarmerWidget = function() {
   prefillFarmerFormDefaults();
   bindFarmerFormEvents();
 
-  // డాష్‌బోర్డ్ పైన ఉన్న గ్యాప్‌లో 3 బటన్ల బార్‌ను ఫిక్స్ చేయడం
   if (typeof window.mountFarmerPersistentSwitchBar === "function") {
     window.mountFarmerPersistentSwitchBar();
   }
@@ -143,7 +138,6 @@ function renderFarmerAcceptedList() {
   const jobCardTpl = document.getElementById("slot-job-card-template");
   const labourRowTpl = document.getElementById("slot-labour-row-template");
 
-  // A. Slot Tracking Jobs Binding
   if (postedJobs.length === 0) {
     const emptyEl = document.createElement("div");
     emptyEl.className = "empty-state-text";
@@ -186,7 +180,6 @@ function renderFarmerAcceptedList() {
     });
   }
 
-  // B. Confirmed Labours List Binding
   let allConfirmed = [];
   postedJobs.forEach(pj => {
     (pj.confirmedLabours || []).forEach(c => {
@@ -374,8 +367,8 @@ window.handleFarmerJobSubmit = function(e) {
   alert("🎉 పని పోస్ట్ చేయబడింది!");
 };
 
-// 7. Booking Modal & Escrow Logic
-window.openBookingModal = function(itemName, ownerName, rate, phone) {
+// 7. Booking Modal & Escrow Logic (Synced with Provider Inbox)
+window.openBookingModal = function(itemName, ownerName, rate, providerPhone) {
   let modal = document.getElementById("booking-modal");
   if (!modal) {
     const tpl = document.getElementById("farmer-booking-modal-template");
@@ -389,26 +382,49 @@ window.openBookingModal = function(itemName, ownerName, rate, phone) {
   document.getElementById("b-item-rate").textContent = rate;
 
   const form = document.getElementById("booking-request-form");
-  form.onsubmit = function(e) {
+  form.onsubmit = async function(e) {
     e.preventDefault();
+    const prof = window.AppState?.userProfile || {};
+    const bookingId = "BK-" + Date.now();
+    const dateVal = document.getElementById('book-date').value;
+    const durationVal = document.getElementById('book-duration').value;
+
     const newBooking = {
-      id: "BK-" + Date.now(),
+      id: bookingId,
+      type: "ADVANCE",
       itemName: itemName,
+      vehicleType: itemName,
       ownerName: ownerName,
+      providerPhone: String(providerPhone || "").trim(),
+      phone: String(providerPhone || "").trim(),
+      farmerName: prof.name || "రైతు",
+      farmerPhone: String(prof.phone || "").trim(),
+      village: prof.village || "స్థానిక ప్రాంతం",
       rate: rate,
-      phone: phone,
-      date: document.getElementById('book-date').value,
-      duration: document.getElementById('book-duration').value,
-      status: "అభ్యర్థన పంపబడింది (Pending)",
-      escrowLocked: false
+      date: dateVal,
+      schedule: dateVal,
+      duration: durationVal,
+      workSize: durationVal,
+      status: "PENDING",
+      statusText: "⏳ యజమాని ఆమోదం కోసం వేచి ఉంది",
+      escrowLocked: false,
+      createdAt: new Date().toLocaleTimeString('te-IN', { hour: '2-digit', minute: '2-digit' })
     };
 
-    let saved = JSON.parse(localStorage.getItem("farmer_bookings") || "[]");
+    let saved = JSON.parse(localStorage.getItem("agri_active_bookings") || "[]");
     saved.unshift(newBooking);
-    localStorage.setItem("farmer_bookings", JSON.stringify(saved));
+    localStorage.setItem("agri_active_bookings", JSON.stringify(saved));
+
+    if (window.db) {
+      try {
+        await window.db.collection("farmer_bookings").doc(bookingId).set(newBooking);
+      } catch (err) {
+        console.warn("Booking cloud save error:", err);
+      }
+    }
 
     window.closeBookingModal();
-    alert(`✅ ${itemName} బుకింగ్ అభ్యర్థన విజయవంతంగా నమోదైంది!`);
+    alert(`✅ ${itemName} బుకింగ్ అభ్యర్థన యజమాని (${ownerName}) కి పంపబడింది!`);
     window.renderBookingRecords();
   };
 
@@ -420,7 +436,7 @@ window.closeBookingModal = function() {
   if (modal) modal.classList.add("is-hidden");
 };
 
-// 8. పరికరాల బుకింగ్ రికార్డులు (Pure Template Rendering)
+// 8. పరికరాల బుకింగ్ రికార్డులు (Farmer View - Shows Provider Response)
 window.renderBookingRecords = function() {
   const container = document.getElementById("farmer-booking-records");
   const shellTpl = document.getElementById("farmer-booking-records-template");
@@ -429,7 +445,11 @@ window.renderBookingRecords = function() {
 
   container.replaceChildren(shellTpl.content.cloneNode(true));
 
-  let bookings = JSON.parse(localStorage.getItem("farmer_bookings") || "[]");
+  const myPhone = String(window.AppState?.userProfile?.phone || "").trim();
+  let allBookings = JSON.parse(localStorage.getItem("agri_active_bookings") || "[]");
+
+  let bookings = allBookings.filter(b => !myPhone || !b.farmerPhone || b.farmerPhone === myPhone);
+
   const countEl = container.querySelector("#booking-count");
   const listEl = container.querySelector("#booking-records-list");
   const clearBtn = container.querySelector("#btn-clear-bookings");
@@ -448,26 +468,42 @@ window.renderBookingRecords = function() {
   bookings.forEach(b => {
     const card = itemTpl.content.cloneNode(true);
     const isLocked = b.escrowLocked || (b.status && b.status.includes("Escrow"));
+    const pPhone = b.providerPhone || b.phone || "";
 
     card.querySelector(".booking-item-title").textContent = `🚜 ${b.itemName}`;
 
+    let displayStatus = b.statusText || "⏳ యజమాని ఆమోదం కోసం వేచి ఉంది";
+    if (b.status === "ACCEPTED") {
+      displayStatus = "✅ యజమాని ఆమోదించారు (Accepted)";
+    } else if (b.status === "REJECTED") {
+      displayStatus = "❌ యజమాని తిరస్కరించారు (Rejected)";
+    } else if (isLocked) {
+      displayStatus = b.status;
+    }
+
     const tag = card.querySelector(".booking-status-tag");
-    tag.textContent = b.status;
-    tag.classList.add(isLocked ? "locked" : "pending");
+    tag.textContent = displayStatus;
+    tag.classList.add(b.status === "ACCEPTED" || isLocked ? "locked" : "pending");
+    if (b.status === "REJECTED") {
+      tag.style.background = "#fee2e2";
+      tag.style.color = "#b91c1c";
+    }
 
     card.querySelector(".booking-record-details").textContent = 
-      `👤 యజమాని: ${b.ownerName} (${b.phone}) | 📅 తేదీ: ${b.date} | ⏱️ పరిమాణం: ${b.duration} | 💰 ధర: ${b.rate}`;
+      `👤 యజమాని: ${b.ownerName} (${pPhone}) | 📅 తేదీ: ${b.date} | ⏱️ పరిమాణం: ${b.duration} | 💰 ధర: ${b.rate}`;
 
-    card.querySelector(".slot-btn-call").href = `tel:${b.phone}`;
-    card.querySelector(".slot-btn-whatsapp").href = `https://wa.me/91${b.phone}`;
+    card.querySelector(".slot-btn-call").href = `tel:${pPhone}`;
+    card.querySelector(".slot-btn-whatsapp").href = `https://wa.me/91${pPhone}`;
 
     const lockBtn = card.querySelector(".btn-escrow");
     const lockTxt = card.querySelector(".txt-escrow-locked");
 
-    if (isLocked) {
-      lockBtn.remove();
-      lockTxt.classList.remove("is-hidden");
-    } else {
+    if (b.status === "REJECTED") {
+      if (lockBtn) lockBtn.remove();
+    } else if (isLocked) {
+      if (lockBtn) lockBtn.remove();
+      if (lockTxt) lockTxt.classList.remove("is-hidden");
+    } else if (lockBtn) {
       lockBtn.onclick = function() {
         window.lockBookingEscrow(b.id, 500, b.itemName);
       };
@@ -479,18 +515,30 @@ window.renderBookingRecords = function() {
 
 window.clearFarmerBookings = function() {
   if (confirm("బుకింగ్ రికార్డులన్నింటినీ తీసివేయాలా?")) {
-    localStorage.removeItem("farmer_bookings");
+    localStorage.removeItem("agri_active_bookings");
     window.renderBookingRecords();
   }
 };
 
-window.lockBookingEscrow = function(bookingId, amount, itemName) {
-  let bookings = JSON.parse(localStorage.getItem("farmer_bookings") || "[]");
+window.lockBookingEscrow = async function(bookingId, amount, itemName) {
+  let bookings = JSON.parse(localStorage.getItem("agri_active_bookings") || "[]");
   const b = bookings.find(x => x.id === bookingId);
   if (b) {
     b.escrowLocked = true;
     b.status = `₹${amount} Escrow Lock Aindi (Secure)`;
-    localStorage.setItem("farmer_bookings", JSON.stringify(bookings));
+    b.statusText = b.status;
+    localStorage.setItem("agri_active_bookings", JSON.stringify(bookings));
+
+    if (window.db && bookingId) {
+      try {
+        await window.db.collection("farmer_bookings").doc(bookingId).update({
+          escrowLocked: true,
+          status: b.status,
+          statusText: b.status
+        });
+      } catch (e) {}
+    }
+
     window.renderBookingRecords();
     if (window.renderWalletWidget) window.renderWalletWidget();
     alert(`🔒 ₹${amount} ఎస్క్రో లాక్ చేయబడింది (${itemName})!`);
