@@ -177,8 +177,9 @@ window.handleDrawerLogout = function() {
   }
 };
 
-// 6. Generic Fullscreen App View
+// 6. Generic Fullscreen App View (Fixed for Farmer, Labour & Provider Dashboards)
 window.openDirectAppView = function(containerId, title, icon, requiresAuth = false, roleType = 'FARMER') {
+  // 1. PIN లాగిన్ అవసరమై, యూజర్ లాగిన్ అవ్వకపోతే PIN పాపప్ ఓపెన్ అవుతుంది
   if (requiresAuth && window.AuthModule && !window.AuthModule.isLoggedIn()) {
     window.closeAgriMenu();
     window.AuthModule.open({
@@ -189,12 +190,38 @@ window.openDirectAppView = function(containerId, title, icon, requiresAuth = fal
   }
 
   window.closeAgriMenu();
+
+  // 2. Farmer / Labour / Provider కోసం రోల్ మరియు డ్యాష్‌బోర్డ్ రెండరింగ్ సింక్ చేయడం
+  if (requiresAuth) {
+    if (!window.AppState) window.AppState = {};
+    window.AppState.currentRole = roleType;
+    window.AppState.userType = roleType;
+    try {
+      localStorage.setItem("agri_current_active_role", roleType);
+    } catch (e) {}
+
+    if (roleType === 'FARMER' && typeof window.renderFarmerWidget === 'function') {
+      window.renderFarmerWidget();
+    } else if (roleType === 'LABOUR' && typeof window.renderLabourWidget === 'function') {
+      window.renderLabourWidget();
+    } else if (roleType === 'PROVIDER' && typeof window.renderProviderDashboardView === 'function') {
+      // Provider కంటైనర్ ID ని సరిగ్గా గుర్తించడం
+      const pBox = document.getElementById('provider-hub-container') || document.getElementById('provider-container');
+      if (pBox) containerId = pBox.id;
+      window.renderProviderDashboardView(pBox);
+    }
+  }
+
   const box = document.getElementById(containerId);
   if (!box) return;
 
+  // కంటైనర్ దాగి ఉంటే (is-hidden / display:none) వెంటనే చూపించడం
+  box.classList.remove('is-hidden');
+  box.style.display = 'block';
   box.classList.add('tools-view-fullscreen');
   document.body.classList.add('modal-open-freeze');
 
+  // పాత హెడర్ ఉంటే తీసేసి కొత్తది జతచేయడం
   let existingHeader = document.getElementById('dynamicAppHeaderBar');
   if (existingHeader) existingHeader.remove();
 
@@ -220,5 +247,10 @@ window.closeDirectAppView = function(containerId) {
   const headerBar = document.getElementById('dynamicAppHeaderBar');
   if (headerBar) {
     headerBar.remove();
+  }
+
+  // మెయిన్ వ్యూ రోల్‌ను తిరిగి సరిగ్గా అప్లై చేయడం
+  if (window.RoleController && typeof window.RoleController.applyUserRoleView === 'function') {
+    window.RoleController.applyUserRoleView();
   }
 };
