@@ -275,7 +275,6 @@ window.renderProviderItemsList = async function(type) {
 
   let rawItems = [];
 
-  // A. Firebase ఫెచింగ్
   if (window.db && currentUserPhone) {
     try {
       const snap = await window.db.collection("provider_items")
@@ -294,14 +293,12 @@ window.renderProviderItemsList = async function(type) {
     }
   }
 
-  // B. LocalStorage ఫాల్‌బ్యాక్
   if (rawItems.length === 0) {
     try {
       rawItems = JSON.parse(localStorage.getItem('agri_provider_items') || '[]');
     } catch (err) {}
   }
 
-  // ⚡ ఫోన్ నంబర్ + కేటగిరీ (equipment / transport / seeds) రెండింటినీ ఫిల్టర్ చేయడం
   const items = rawItems.filter(it => {
     const isOwner = !currentUserPhone || String(it.phone || '').trim() === currentUserPhone;
     const itemCat = String(it.type || it.category || 'equipment').toLowerCase();
@@ -359,25 +356,25 @@ window.deleteProviderItem = async function(id, type, itemName) {
   window.renderProviderItemsList(type);
 };
 
-// 7. Incoming Orders Inbox (Pure Template Based - No innerHTML)
+// 7. Incoming Orders Inbox (Accept & Reject for Provider Only)
 window.renderIncomingBookingsForProvider = function(containerId) {
   const box = document.getElementById(containerId);
   const boxTpl = document.getElementById('provider-orders-box-template');
   const cardTpl = document.getElementById('provider-order-card-template');
   if (!box || !boxTpl || !cardTpl) return;
 
-  const currentPhone = window.AppState?.userProfile?.phone || "";
+  const currentPhone = String(window.AppState?.userProfile?.phone || "").trim();
 
   function renderUI(raw) {
     const bookings = (raw || []).filter(b => {
-      const bPhone = String(b.providerPhone || b.targetPhone || "").trim();
-      return !bPhone || (currentPhone && bPhone === currentPhone);
+      const bPhone = String(b.providerPhone || b.targetPhone || b.phone || "").trim();
+      return currentPhone && bPhone === currentPhone;
     });
 
     if (bookings.length === 0) {
       const emptyEl = document.createElement("p");
       emptyEl.className = "empty-provider-notice";
-      emptyEl.textContent = "ప్రస్తుతం కొత్త ఆర్డర్‌లు లేవు.";
+      emptyEl.textContent = "ప్రస్తుతం మీకు కొత్త బుకింగ్ ఆర్డర్‌లు లేవు.";
       box.replaceChildren(emptyEl);
       return;
     }
@@ -388,7 +385,8 @@ window.renderIncomingBookingsForProvider = function(containerId) {
 
     bookings.forEach(b => {
       const card = cardTpl.content.cloneNode(true);
-      const isAccepted = b.status === 'ACCEPTED';
+      const isAccepted = b.status === 'ACCEPTED' || (b.status && b.status.includes("Escrow"));
+      const isRejected = b.status === 'REJECTED';
       const rootCard = card.querySelector(".porders-card");
       if (isAccepted) rootCard.classList.add("accepted");
 
@@ -398,26 +396,50 @@ window.renderIncomingBookingsForProvider = function(containerId) {
 
       card.querySelector(".porders-time-text").textContent = b.createdAt || '';
       card.querySelector(".porders-veh-name").textContent = b.vehicleType || b.itemName || '';
-      
-      // Pure Text Binding
+
       card.querySelector(".porders-work-val").textContent = b.workSize || b.duration || '';
       card.querySelector(".porders-time-val").textContent = b.schedule || b.date || '';
-      card.querySelector(".porders-farmer-val").textContent = b.farmerName || '';
+      card.querySelector(".porders-farmer-val").textContent = `${b.farmerName || 'రైతు'} (${b.farmerPhone || ''})`;
       card.querySelector(".porders-village-val").textContent = b.village || '';
 
       const callBtn = card.querySelector(".porders-call-btn");
-      callBtn.href = `tel:${b.farmerPhone || b.phone || ''}`;
+      callBtn.href = `tel:${b.farmerPhone || ''}`;
 
       const acceptBtn = card.querySelector(".porders-accept-btn");
       const acceptedBadge = card.querySelector(".porders-accepted-badge");
+      const actionRow = acceptBtn ? acceptBtn.parentElement : null;
 
       if (isAccepted) {
-        acceptBtn.remove();
-        acceptedBadge.classList.remove("is-hidden");
-      } else {
+        if (acceptBtn) acceptBtn.remove();
+        if (acceptedBadge) {
+          acceptedBadge.textContent = "✅ ఆమోదించబడింది";
+          acceptedBadge.classList.remove("is-hidden");
+        }
+      } else if (isRejected) {
+        if (acceptBtn) acceptBtn.remove();
+        if (acceptedBadge) {
+          acceptedBadge.textContent = "❌ తిరస్కరించబడింది";
+          acceptedBadge.style.background = "#fee2e2";
+          acceptedBadge.style.color = "#b91c1c";
+          acceptedBadge.classList.remove("is-hidden");
+        }
+      } else if (acceptBtn) {
+        acceptBtn.textContent = "✅ ఆమోదించు";
         acceptBtn.onclick = function() {
-          window.acceptBookingOrder(b.id);
+          window.updateBookingStatusByProvider(b.id, 'ACCEPTED');
         };
+
+        const rejectBtn = document.createElement("button");
+        rejectBtn.type = "button";
+        rejectBtn.className = "porders-reject-btn";
+        rejectBtn.textContent = "❌ తిరస్కరించు";
+        rejectBtn.style.cssText = "background:#ef4444; color:#fff; border:none; padding:8px 12px; border-radius:8px; font-weight:600; cursor:pointer; margin-left:6px;";
+        rejectBtn.onclick = function() {
+          if (confirm("ఈ బుకింగ్ అభ్యర్థనను తిరస్కరించాలనుకుంటున్నారా?")) {
+            window.updateBookingStatusByProvider(b.id, 'REJECTED');
+          }
+        };
+        if (actionRow) actionRow.appendChild(rejectBtn);
       }
 
       scrollTarget.appendChild(card);
@@ -430,7 +452,12 @@ window.renderIncomingBookingsForProvider = function(containerId) {
     window.db.collection("farmer_bookings").where("providerPhone", "==", currentPhone).onSnapshot(snap => {
       let bList = [];
       snap.forEach(doc => bList.push({ ...doc.data(), id: doc.id }));
-      renderUI(bList.length > 0 ? bList : JSON.parse(localStorage.getItem('agri_active_bookings') || '[]'));
+      if (bList.length > 0) {
+        localStorage.setItem('agri_active_bookings', JSON.stringify(bList));
+        renderUI(bList);
+      } else {
+        renderUI(JSON.parse(localStorage.getItem('agri_active_bookings') || '[]'));
+      }
     }, () => {
       renderUI(JSON.parse(localStorage.getItem('agri_active_bookings') || '[]'));
     });
@@ -439,23 +466,33 @@ window.renderIncomingBookingsForProvider = function(containerId) {
   }
 };
 
-window.acceptBookingOrder = async function(bookingId) {
+window.updateBookingStatusByProvider = async function(bookingId, newStatus) {
+  const statusLabel = newStatus === 'ACCEPTED'
+    ? "✅ యజమాని ఆమోదించారు (Accepted)"
+    : "❌ యజమాని తిరస్కరించారు (Rejected)";
+
   let bookings = JSON.parse(localStorage.getItem('agri_active_bookings') || '[]');
   const idx = bookings.findIndex(b => b.id === bookingId);
   if (idx !== -1) {
-    bookings[idx].status = 'ACCEPTED';
+    bookings[idx].status = newStatus;
+    bookings[idx].statusText = statusLabel;
     localStorage.setItem('agri_active_bookings', JSON.stringify(bookings));
   }
 
   if (window.db && bookingId) {
     try {
-      await window.db.collection("farmer_bookings").doc(bookingId).update({ status: 'ACCEPTED' });
+      await window.db.collection("farmer_bookings").doc(bookingId).update({
+        status: newStatus,
+        statusText: statusLabel
+      });
     } catch (e) {}
   }
 
   window.renderIncomingBookingsForProvider('provider-incoming-requests');
-  alert("ఆర్డర్ కన్ఫర్మ్ చేయబడింది!");
+  alert(newStatus === 'ACCEPTED' ? "✅ ఆర్డర్ ఆమోదించబడింది!" : "❌ ఆర్డర్ తిరస్కరించబడింది.");
 };
+
+window.acceptBookingOrder = (id) => window.updateBookingStatusByProvider(id, 'ACCEPTED');
 
 // 8. 🚜 🌱 🚚 రైతు ట్యాబ్‌లలో ప్రొవైడర్ ఐటమ్స్ రెండరింగ్ (Pure Template)
 function renderFarmerCategoryWidget(containerId, categoryType) {
