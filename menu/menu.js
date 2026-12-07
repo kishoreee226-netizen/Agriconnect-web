@@ -69,7 +69,7 @@ const bottomSheetData = {
       </ul>
     `
   },
-  support: {
+   support: {
     title: "Help & Support (సహాయ కేంద్రం)",
     html: `
       <h5>🎧 మీకు ఏ సహాయం కావాలి?</h5>
@@ -77,6 +77,7 @@ const bottomSheetData = {
 
       <ul>
         <li><b>🕒 పని వేళలు:</b> ప్రతిరోజూ ఉదయం 8:00 నుండి రాత్రి 8:00 వరకు.</li>
+        <li><b>📧 ఇమెయిల్:</b> agriconnect.support@gmail.com</li>
         <li><b>📍 కార్యాలయం:</b> హనుమకొండ, వరంగల్, తెలంగాణ.</li>
       </ul>
 
@@ -86,6 +87,9 @@ const bottomSheetData = {
         </a>
         <a href="tel:+919000000000" class="support-btn call">
           📞 నేరుగా కాల్ చేయండి
+        </a>
+        <a href="mailto:agriconnect.support@gmail.com?subject=AgriConnect%20App%20Support" class="support-btn mail">
+          ✉️ Email పంపండి (agriconnect.support@gmail.com)
         </a>
       </div>
     `
