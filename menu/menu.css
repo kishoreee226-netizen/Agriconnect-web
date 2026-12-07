@@ -368,6 +368,27 @@
   box-sizing: border-box !important;
 }
 
+#agri-tools-box.tools-view-fullscreen,
+#utilitiesMountSlot.tools-view-fullscreen,
+#weather-container.tools-view-fullscreen,
+#mandi-container.tools-view-fullscreen,
+#farmer-post-container.tools-view-fullscreen,
+#labour-jobs-container.tools-view-fullscreen,
+#provider-container.tools-view-fullscreen,
+#provider-hub-container.tools-view-fullscreen,
+#wallet-container.tools-view-fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  background: #f8fafc !important;
+  z-index: 99990 !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  padding-top: 64px !important;
+  box-sizing: border-box !important;
+}
+
 .tools-view-header {
   position: fixed;
   top: 0;
