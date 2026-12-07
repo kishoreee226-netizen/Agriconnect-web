@@ -13,7 +13,7 @@
   cursor: pointer;
   line-height: 1;
   padding: 4px 8px;
-  margin-left: auto; /* హెడర్‌లో కుడివైపు చివరకు నెడుతుంది */
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -119,14 +119,14 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 6px; /* Row height ni chālā compact ga kudinchamu */
+  padding: 6px 6px;
   border-bottom: 1px solid #f1f5f9;
   cursor: pointer;
   background: transparent !important;
   text-decoration: none;
   color: inherit;
   border-radius: 6px;
-  min-height: 40px; /* Touch target padavvakunda clean limit */
+  min-height: 40px;
   transition: transform 0.12s ease, opacity 0.12s ease, background-color 0.12s ease;
 }
 
@@ -172,11 +172,61 @@
   color: inherit;
 }
 
+/* Logout Item Highlight */
+.drawer-logout-item {
+  margin-top: 6px;
+  background-color: #fef2f2 !important;
+  border: 1px solid #fecaca !important;
+  border-radius: 8px;
+}
+
+.drawer-logout-item .logout-label {
+  color: #dc2626 !important;
+  font-weight: 700;
+}
+
+.drawer-logout-item.is-hidden {
+  display: none !important;
+}
+
+/* Support Card Buttons inside Bottom Sheet */
+.support-action-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.support-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  text-align: center;
+}
+
+.support-btn.wa {
+  background-color: #dcfce7;
+  color: #15803d;
+  border: 1px solid #86efac;
+}
+
+.support-btn.call {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
 /* --------------------------------------------------------------------------
    SECTION 6: DRAWER FOOTER (డ్రాయర్ అడుగు భాగంలోని సమాచారం)
    -------------------------------------------------------------------------- */
 .drawer-footer {
-  padding: 14px 16px;
+  padding: 12px 16px;
   border-top: 1px solid #f1f5f9;
   text-align: center;
   font-size: 11.5px;
@@ -193,7 +243,7 @@
   background: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(2px);
   z-index: 100000;
-  align-items: flex-end; /* కింద నుండి రావడానికి */
+  align-items: flex-end;
   justify-content: center;
   opacity: 0;
   transition: opacity 0.25s ease;
@@ -212,7 +262,7 @@
   width: 100%;
   max-width: 500px;
   max-height: 80vh;
-  border-radius: 20px 20px 0 0; /* గుండ్రటి పై మూలలు */
+  border-radius: 20px 20px 0 0;
   box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.2);
   display: flex;
   flex-direction: column;
@@ -222,10 +272,9 @@
 }
 
 .bottom-sheet-overlay.active .bottom-sheet-container {
-  transform: translateY(0); /* కింద నుండి పైకి స్లైడ్ అవుతుంది */
+  transform: translateY(0);
 }
 
-/* పైభాగంలో ఉండే చిన్న టచ్ హ్యాండిల్ బార్ */
 .bottom-sheet-handle-bar {
   width: 40px;
   height: 4px;
@@ -235,7 +284,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   SECTION 9: BOTTOM SHEET HEADER & CLOSE BUTTON (బాటమ్ షీట్ హెడర్ & క్లోజ్)
+   SECTION 9: BOTTOM SHEET HEADER & CLOSE BUTTON
    -------------------------------------------------------------------------- */
 .bottom-sheet-header {
   padding: 10px 18px 12px 18px;
@@ -267,7 +316,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   SECTION 10: BOTTOM SHEET BODY (వివరణలు స్క్రోల్ అయ్యే భాగం)
+   SECTION 10: BOTTOM SHEET BODY
    -------------------------------------------------------------------------- */
 .bottom-sheet-body {
   padding: 16px 18px 24px 18px;
@@ -295,10 +344,10 @@
 .bottom-sheet-body li {
   margin-bottom: 6px;
 }
+
 /* --------------------------------------------------------------------------
- SECTION 11: Smart power tools HEADER & CLOSE BUTTON direct fill screen app view
+   SECTION 11: Fullscreen App View Header & Container
    -------------------------------------------------------------------------- */
-/* కేవలం స్క్రీన్ మీద డైరెక్ట్‌గా ఓపెన్ అవ్వడానికి మాత్రమే (కార్డ్స్ రూల్స్ ఏవీ టచ్ చేయదు) */
 #agri-tools-box.tools-view-fullscreen,
 #utilitiesMountSlot.tools-view-fullscreen,
 #weather-container.tools-view-fullscreen,
@@ -319,7 +368,6 @@
   box-sizing: border-box !important;
 }
 
-/* టాప్ యాప్ హెడర్ బార్ */
 .tools-view-header {
   position: fixed;
   top: 0;
@@ -371,7 +419,6 @@
   background: rgba(255, 255, 255, 0.35);
 }
 
-/* కేవలం ఈ వ్యూలో మాత్రమే డూప్లికేట్ టైటిల్ కనిపించకుండా ఉండటానికి */
 #agri-tools-box.tools-view-fullscreen .agri-tools-header {
   display: none !important;
 }
