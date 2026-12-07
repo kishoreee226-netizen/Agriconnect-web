@@ -4,6 +4,14 @@
 window.openAgriMenu = function() {
   const overlay = document.getElementById('agriMenuOverlay');
   const panel = document.getElementById('agriDrawerPanel');
+
+  // లాగిన్ స్టేటస్ ఆధారంగా Logout ఆప్షన్ చూపించడం / దాచడం
+  const logoutItem = document.getElementById('drawerLogoutNavItem');
+  const isLoggedIn = Boolean(window.AppState?.isLoggedIn || localStorage.getItem('agri_user_profile'));
+  if (logoutItem) {
+    logoutItem.classList.toggle('is-hidden', !isLoggedIn);
+  }
+
   if (overlay && panel) {
     overlay.classList.add('active');
     panel.classList.add('open');
@@ -25,7 +33,7 @@ window.closeAgriMenu = function() {
   }
 };
 
-// 2. Bottom popup content (About Us & Why Choose Us matrame)
+// 2. Bottom popup content (About Us, Why Choose Us & Help & Support)
 const bottomSheetData = {
   about: {
     title: "About Us (మా గురించి)",
@@ -60,6 +68,27 @@ const bottomSheetData = {
         <li><b>⚡ 100% ఉచిత సేవలు & ఆఫ్లైన్ రక్షణ:</b> అన్ని 8 స్మార్ట్ పవర్ టూల్స్ రైతులకు పూర్తిగా ఉచితం; మీ సాగు ఖర్చులు, కూలీల లెక్కలు మీ మొబైల్‌లోనే ఎల్లప్పుడూ భద్రంగా ఉంటాయి.</li>
       </ul>
     `
+  },
+  support: {
+    title: "Help & Support (సహాయ కేంద్రం)",
+    html: `
+      <h5>🎧 మీకు ఏ సహాయం కావాలి?</h5>
+      <p>AgriConnect యాప్ వాడటంలో ఏదైనా సందేహం ఉన్నా, రిజిస్ట్రేషన్ లేదా బుకింగ్ సమస్యలు ఎదురైనా మా కస్టమర్ సపోర్ట్ బృందం ఎల్లప్పుడూ అందుబాటులో ఉంటుంది.</p>
+
+      <ul>
+        <li><b>🕒 పని వేళలు:</b> ప్రతిరోజూ ఉదయం 8:00 నుండి రాత్రి 8:00 వరకు.</li>
+        <li><b>📍 కార్యాలయం:</b> హనుమకొండ, వరంగల్, తెలంగాణ.</li>
+      </ul>
+
+      <div class="support-action-box">
+        <a href="https://wa.me/919000000000?text=%E0%B0%A8%E0%B0%AE%E0%B0%B8%E0%B1%8D%E0%B0%A4%E0%B1%87%20AgriConnect%20Support%2C%20%E0%B0%A8%E0%B0%BE%E0%B0%95%E0%B1%81%20%E0%B0%B8%E0%B0%B9%E0%B0%BE%E0%B0%AF%E0%B0%82%20%E0%B0%95%E0%B0%BE%E0%B0%B5%E0%B0%BE%E0%B0%B2%E0%B0%BF." target="_blank" rel="noopener noreferrer" class="support-btn wa">
+          💬 WhatsApp ద్వారా సంప్రదించండి
+        </a>
+        <a href="tel:+919000000000" class="support-btn call">
+          📞 నేరుగా కాల్ చేయండి
+        </a>
+      </div>
+    `
   }
 };
 
@@ -75,7 +104,6 @@ window.openMenuBottomPopup = function(key) {
   titleEl.innerText = data.title;
   bodyEl.innerHTML = data.html;
 
- // 3.1 Drawer ni close chesi, bottom popup ni open chesthundhi
   window.closeAgriMenu();
   overlay.classList.add('active');
   document.body.classList.add('modal-open-freeze');
@@ -89,9 +117,64 @@ window.closeMenuBottomPopup = function(e) {
   }
 };
 
-  // Generic Fullscreen App View (Tools & Utilities renditiki idhe panichesthundi)
+// 4. Share App Handler (Native Share / WhatsApp Fallback)
+window.shareAgriConnectApp = async function() {
+  window.closeAgriMenu();
+  const shareUrl = window.location.origin + window.location.pathname;
+  const shareTitle = "AgriConnect - Smart Farming & Hyperlocal Labour";
+  const shareText = "🌾 రైతులు, కూలీలు మరియు ట్రాక్టర్ యజమానులను నేరుగా కలిపే తెలుగు వాయిస్ స్మార్ట్ ఫార్మింగ్ యాప్ (AgriConnect): ";
+
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: shareTitle,
+        text: shareText,
+        url: shareUrl
+      });
+      return;
+    } catch (err) {
+      // యూజర్ క్యాన్సిల్ చేస్తే ఏమీ చేయనవసరం లేదు
+      return;
+    }
+  }
+
+  // డెస్క్‌టాప్ లేదా షేర్ API లేని బ్రౌజర్‌లలో వాట్సాప్ షేర్ ఓపెన్ అవుతుంది
+  const waShareUrl = `https://wa.me/?text=${encodeURIComponent(shareText + shareUrl)}`;
+  window.open(waShareUrl, '_blank', 'noopener,noreferrer');
+};
+
+// 5. Logout Handler from Side Menu
+window.handleDrawerLogout = function() {
+  window.closeAgriMenu();
+
+  if (window.AuthModule && typeof window.AuthModule.logout === 'function') {
+    window.AuthModule.logout();
+    return;
+  }
+
+  if (!confirm("ఖచ్చితంగా లాగౌట్ అవ్వాలనుకుంటున్నారా?")) return;
+
+  try {
+    localStorage.removeItem("agri_user_profile");
+    localStorage.removeItem("agri_current_active_role");
+  } catch (e) {}
+
+  if (window.AppState) {
+    window.AppState.isLoggedIn = false;
+    window.AppState.userProfile = null;
+    window.AppState.userType = null;
+    window.AppState.currentRole = null;
+  }
+
+  if (window.RoleController && typeof window.RoleController.applyUserRoleView === 'function') {
+    window.RoleController.applyUserRoleView();
+  } else {
+    window.location.reload();
+  }
+};
+
+// 6. Generic Fullscreen App View
 window.openDirectAppView = function(containerId, title, icon, requiresAuth = false, roleType = 'FARMER') {
-  // 1. PIN లాగిన్ అవసరమై, యూజర్ లాగిన్ అవ్వకపోతే PIN పాపప్ ఓపెన్ అవుతుంది
   if (requiresAuth && window.AuthModule && !window.AuthModule.isLoggedIn()) {
     window.closeAgriMenu();
     window.AuthModule.open({
@@ -101,7 +184,6 @@ window.openDirectAppView = function(containerId, title, icon, requiresAuth = fal
     return;
   }
 
-  // 2. లాగిన్ అయి ఉంటే లేదా పబ్లిక్ స్క్రీన్ అయితే డైరెక్ట్ ఓపెన్
   window.closeAgriMenu();
   const box = document.getElementById(containerId);
   if (!box) return;
@@ -109,7 +191,6 @@ window.openDirectAppView = function(containerId, title, icon, requiresAuth = fal
   box.classList.add('tools-view-fullscreen');
   document.body.classList.add('modal-open-freeze');
 
-  // Patha header unte remove chesi kothadi create chesthundhi
   let existingHeader = document.getElementById('dynamicAppHeaderBar');
   if (existingHeader) existingHeader.remove();
 
