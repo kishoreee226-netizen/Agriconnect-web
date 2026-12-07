@@ -1,14 +1,14 @@
-/* provider/provider.css - Dedicated Clean & Eye-Comfort Styles for Provider Module */
+/* provider/provider.css - Dedicated Clean & Eye-Comfort Blue Theme for Provider Module */
 
 .is-hidden {
   display: none !important;
 }
 
-/* 1. Landing Card (Soft Matte Indigo) */
+/* 1. Landing Card (Soft Matte Blue) */
 .agri-landing-card.provider-border {
-  border: 1.5px solid #e0e7ff;
-  border-left: 5px solid #5b4699;
-  background: #faf9fe;
+  border: 1.5px solid #bfdbfe;
+  border-left: 5px solid #0284c7;
+  background: #f8fbff;
   border-radius: 14px;
   padding: 14px;
   margin-bottom: 12px;
@@ -16,7 +16,7 @@
 }
 
 .agri-title-provider {
-  color: #43317a;
+  color: #0369a1;
   font-size: 16px;
 }
 
@@ -28,7 +28,7 @@
 }
 
 .provider-btn-bg {
-  background: #5b4699;
+  background: #0284c7;
   color: #ffffff;
   width: 100%;
   padding: 11px;
@@ -39,45 +39,31 @@
   cursor: pointer;
 }
 
-/* 2. Main Dashboard Card Themes (No Glare - Clean White/Soft Tint + Top Accent) */
+/* 2. Main Dashboard Card Themes (Unified Soft Blue Theme matching Provider Tab) */
 .provider-dashboard-card {
-  background: #ffffff !important;
+  background: #f8fbff !important;
   border-radius: 14px;
   padding: 14px;
   margin-bottom: 16px;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-  border: 1.5px solid #e2e8f0;
-  border-top-width: 5px;
+  border: 1.5px solid #bae6fd;
+  border-top: 5px solid #0284c7;
 }
 
-.provider-dashboard-card.theme-equipment {
-  border-color: #fed7aa;
-  border-top-color: #d97706;
-  background: #fffdf9 !important;
-}
-
-.provider-dashboard-card.theme-transport {
-  border-color: #e9d5ff;
-  border-top-color: #6b21a8;
-  background: #fcfaff !important;
-}
-
+.provider-dashboard-card.theme-equipment,
+.provider-dashboard-card.theme-transport,
 .provider-dashboard-card.theme-seeds {
-  border-color: #bbf7d0;
-  border-top-color: #2e7d32;
-  background: #f9fcfa !important;
+  border-color: #bae6fd;
+  border-top-color: #0284c7;
+  background: #f8fbff !important;
 }
 
 .provider-dash-title {
   margin: 0 0 4px;
   font-size: 16px;
   font-weight: 800;
-  color: #1e293b;
+  color: #0369a1 !important;
 }
-
-.provider-dashboard-card.theme-equipment .provider-dash-title { color: #9a3412; }
-.provider-dashboard-card.theme-transport .provider-dash-title { color: #581c87; }
-.provider-dashboard-card.theme-seeds .provider-dash-title { color: #1b5e20; }
 
 .provider-dash-desc {
   font-size: 13px;
@@ -86,7 +72,8 @@
 }
 
 .provider-add-service-btn {
-  background: #ffffff;
+  background: #f0f9ff !important;
+  border: 1.5px dashed #0284c7 !important;
   border-radius: 10px;
   padding: 12px;
   text-align: center;
@@ -94,31 +81,15 @@
   transition: all 0.2s;
 }
 
-.provider-dashboard-card.theme-equipment .provider-add-service-btn {
-  border: 1.5px dashed #d97706;
-  background: #fff7ed;
-}
-.provider-dashboard-card.theme-transport .provider-add-service-btn {
-  border: 1.5px dashed #7e22ce;
-  background: #faf5ff;
-}
-.provider-dashboard-card.theme-seeds .provider-add-service-btn {
-  border: 1.5px dashed #2e7d32;
-  background: #f0fdf4;
-}
-
 .provider-add-service-btn:hover {
-  opacity: 0.9;
+  background: #e0f2fe !important;
 }
 
 .provider-add-service-text {
   font-size: 14px;
   font-weight: bold;
+  color: #0369a1 !important;
 }
-
-.provider-dashboard-card.theme-equipment .provider-add-service-text { color: #b45309; }
-.provider-dashboard-card.theme-transport .provider-add-service-text { color: #6b21a8; }
-.provider-dashboard-card.theme-seeds .provider-add-service-text { color: #15803d; }
 
 .provider-add-service-subtext {
   font-size: 11px;
@@ -207,13 +178,13 @@
   background: #b91c1c;
 }
 
-/* 4. Items List ("మీరు జోడించినవి" - Soft Slate Header) */
+/* 4. Items List ("మీరు జోడించినవి" - Soft Sky Blue Header) */
 .pitem-box {
   margin-top: 16px;
-  background: #f8fafc;
+  background: #ffffff;
   border-radius: 10px;
   padding: 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e0f2fe;
 }
 
 .pitem-header {
@@ -221,21 +192,21 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 10px;
-  background: #f1f5f9 !important;
+  background: #f0f9ff !important;
   padding: 8px 10px;
   border-radius: 8px;
-  border-left: 4px solid #475569;
+  border-left: 4px solid #0284c7;
 }
 
 .pitem-title-text {
   font-size: 14px;
   font-weight: bold;
-  color: #1e293b !important;
+  color: #0369a1 !important;
 }
 
 .pitem-count-badge {
-  background: #cbd5e1;
-  color: #1e293b;
+  background: #bae6fd;
+  color: #0369a1;
   padding: 2px 8px;
   border-radius: 10px;
   font-size: 11px;
@@ -289,8 +260,8 @@
 /* 5. Incoming Bookings Inbox ("రైతుల నుండి వచ్చిన రిక్వెస్ట్‌లు" - Soft Mint/Green) */
 .porders-box {
   margin-top: 16px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  border: 1px solid #e0f2fe;
   border-radius: 10px;
   padding: 12px;
 }
@@ -352,7 +323,7 @@
 }
 
 .porders-type-tag.spot { background: #fee2e2; color: #b91c1c; }
-.porders-type-tag.advance { background: #e0e7ff; color: #3730a3; }
+.porders-type-tag.advance { background: #e0f2fe; color: #0369a1; }
 
 .porders-time-text {
   font-size: 11px;
@@ -541,9 +512,12 @@
   color: #64748b;
 }
 
-.provider-tab-btn.active.tab-eq { background: #d97706; color: #fff; }
-.provider-tab-btn.active.tab-tr { background: #6b21a8; color: #fff; }
-.provider-tab-btn.active.tab-sd { background: #2e7d32; color: #fff; }
+.provider-tab-btn.active.tab-eq,
+.provider-tab-btn.active.tab-tr,
+.provider-tab-btn.active.tab-sd {
+  background: #0284c7;
+  color: #ffffff;
+}
 
 .provider-form-group {
   margin-bottom: 10px;
@@ -570,6 +544,7 @@
   width: 100%;
   padding: 11px;
   color: #ffffff;
+  background: #0284c7 !important;
   border: none;
   border-radius: 8px;
   font-size: 13px;
@@ -578,12 +553,11 @@
   margin-top: 8px;
 }
 
-/* కేవలం బటన్లకు మాత్రమే సాఫ్ట్ సాలిడ్ కలర్ */
 .provider-submit-btn.theme-equipment,
-.pitem-submit-btn.theme-equipment { background: #d97706 !important; }
-
+.pitem-submit-btn.theme-equipment,
 .provider-submit-btn.theme-transport,
-.pitem-submit-btn.theme-transport { background: #6b21a8 !important; }
-
+.pitem-submit-btn.theme-transport,
 .provider-submit-btn.theme-seeds,
-.pitem-submit-btn.theme-seeds { background: #2e7d32 !important; }
+.pitem-submit-btn.theme-seeds {
+  background: #0284c7 !important;
+}
