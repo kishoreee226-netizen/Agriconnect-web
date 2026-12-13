@@ -958,38 +958,64 @@ window.applySelectedFarmLocation = async function() {
         stopLiveRainEffect();
       }
 
-
-  // DUAL CYCLE & CENTER DATA CONTROLLER (NO EXTRA STYLES IN JS)
+  // DUAL CYCLE & CENTER DATA CONTROLLER (GLOBAL TIMEZONE SUPPORT)
 if (d && d.daily && d.daily.sunrise && d.daily.sunset) {
-  const formatTime = (isoStr) => {
-    if (!isoStr) return "--";
-    const dt = new Date(isoStr);
-    let h = dt.getHours();
-    const m = dt.getMinutes().toString().padStart(2, '0');
+  // 1. ISO String ("2026-12-13T05:20") నుండి నేరుగా ఆ దేశపు Local Time రీడ్ చేయడం (Browser timezone మార్చకుండా)
+  const formatLocalIsoTime = (isoStr) => {
+    if (!isoStr || !isoStr.includes('T')) return "--";
+    const timePart = isoStr.split('T')[1];
+    let [h, m] = timePart.split(':').map(Number);
     const ampm = h >= 12 ? 'PM' : 'AM';
     h = h % 12 || 12;
-    return `${h}:${m} ${ampm}`;
+    return `${h}:${m.toString().padStart(2, '0')} ${ampm}`;
   };
 
-  // 1. Sunrise & Sunset Footer Values
+  // Sunrise & Sunset Footer Values (ఆ దేశపు స్థానిక సమయం)
   const sunriseElem = document.getElementById("farm_sunrise");
   const sunsetElem = document.getElementById("farm_sunset");
-  if (sunriseElem) sunriseElem.innerText = formatTime(d.daily.sunrise[0]);
-  if (sunsetElem) sunsetElem.innerText = formatTime(d.daily.sunset[0]);
+  if (sunriseElem) sunriseElem.innerText = formatLocalIsoTime(d.daily.sunrise[0]);
+  if (sunsetElem) sunsetElem.innerText = formatLocalIsoTime(d.daily.sunset[0]);
 
-  // 2. Arc Center Elements (Time -> Temp -> Date)
+  // 2. పాయింటర్ పెట్టిన దేశం యొక్క ఖచ్చితమైన Live Time & Date పొందడం
+  const locTimezone = d.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const now = new Date();
+  
+  let locHours = now.getHours();
+  let locMins = now.getMinutes();
+  let locDay = now.getDate();
+  let locMonthIndex = now.getMonth();
+  let locYear = now.getFullYear();
+
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: locTimezone,
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      hour12: false
+    }).formatToParts(now);
+
+    const getPart = (type) => Number(parts.find(p => p.type === type)?.value || 0);
+    locYear = getPart('year');
+    locMonthIndex = getPart('month') - 1;
+    locDay = getPart('day');
+    locHours = getPart('hour') % 24;
+    locMins = getPart('minute');
+  } catch (e) {
+    console.warn("Timezone fallback used:", e);
+  }
+
+  // Arc Center Elements (Selected Country Live Time -> Temp -> Date)
   const centerTimeEl = document.getElementById("dstCenterTime");
   const centerTempEl = document.getElementById("dstCenterTemp");
   const centerDateEl = document.getElementById("dstCenterDate");
 
-  const targetDate = new Date();
-
   if (centerTimeEl) {
-    let ch = targetDate.getHours();
-    const cm = targetDate.getMinutes().toString().padStart(2, '0');
-    const campm = ch >= 12 ? 'PM' : 'AM';
-    ch = ch % 12 || 12;
-    centerTimeEl.innerText = `${ch}:${cm} ${campm}`;
+    const campm = locHours >= 12 ? 'PM' : 'AM';
+    const ch = locHours % 12 || 12;
+    centerTimeEl.innerText = `${ch}:${locMins.toString().padStart(2, '0')} ${campm}`;
   }
 
   if (centerTempEl) {
@@ -999,23 +1025,26 @@ if (d && d.daily && d.daily.sunrise && d.daily.sunset) {
   }
 
   if (centerDateEl) {
-    const monthsTelugu = ["జన", "ఫిబ్ర", "మార్చి", "ఏప్రి", "మే", "జూన్", "జూలై", "ఆగ", "సెప్టెం", "అక్టో", "Nov", "డిసెం"];
-    centerDateEl.innerText = `📅 ${targetDate.getDate()} ${monthsTelugu[targetDate.getMonth()]}, ${targetDate.getFullYear()}`;
+    const monthsTelugu = ["జన", "ఫిబ్ర", "మార్చి", "ఏప్రి", "మే", "జూన్", "జూలై", "ఆగ", "సెప్టెం", "అక్టో", "నవం", "డిసెం"];
+    centerDateEl.innerText = `📅 ${locDay} ${monthsTelugu[locMonthIndex]}, ${locYear}`;
   }
 
-  // 3. Sun/Moon Arc Math & Motion
+  // 3. Sun/Moon Arc Math & Motion (ఆ దేశపు స్థానిక సమయం ఆధారంగా)
   const sunIcon = document.getElementById('dstSunIcon');
   const arcEl = document.getElementById('dstProgressArc');
   const badgeEl = document.getElementById('dstDayNightBadge');
   const statusEl = document.getElementById('dstStatusText');
 
   if (sunIcon && arcEl) {
-    const riseDate = new Date(d.daily.sunrise[0]);
-    const setDate = new Date(d.daily.sunset[0]);
+    const parseIsoMins = (isoStr) => {
+      if (!isoStr || !isoStr.includes('T')) return 0;
+      const [h, m] = isoStr.split('T')[1].split(':').map(Number);
+      return h * 60 + m;
+    };
 
-    const riseMins = riseDate.getHours() * 60 + riseDate.getMinutes();
-    const setMins = setDate.getHours() * 60 + setDate.getMinutes();
-    const currentMins = targetDate.getHours() * 60 + targetDate.getMinutes();
+    const riseMins = parseIsoMins(d.daily.sunrise[0]);
+    const setMins = parseIsoMins(d.daily.sunset[0]);
+    const currentMins = locHours * 60 + locMins;
 
     let ratio = 0;
     const pathLength = 260;
