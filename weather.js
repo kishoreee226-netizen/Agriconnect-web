@@ -982,7 +982,7 @@ if (d && d.daily && d.daily.sunrise && d.daily.sunset) {
   const centerTempEl = document.getElementById("dstCenterTemp");
   const centerDateEl = document.getElementById("dstCenterDate");
 
-  const targetDate = (d && d.current && d.current.time) ? new Date(d.current.time) : new Date();
+  const targetDate = new Date();
 
   if (centerTimeEl) {
     let ch = targetDate.getHours();
