@@ -2,31 +2,62 @@
    Company Header & Footer Module Styles
    ========================================== */
 
-/* Header లోపల Menu Button కుడివైపు కనిపించడానికి */
-header .btn-hamburger,
-.app-header-container .btn-hamburger {
-  margin-left: auto;
-  background: rgba(255, 255, 255, 0.15);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 8px;
-  width: 40px;
-  height: 40px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 5px;
+/* --- Header & Branding Styles --- */
+header,
+.app-header-container {
+  background-color: #1b5e20 !important;
+  color: #ffffff !important;
+  padding: 6px 14px !important;
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 1000 !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15) !important;
+}
+
+.header-brand {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
   cursor: pointer;
 }
 
-header .btn-hamburger span,
-.app-header-container .btn-hamburger span {
-  display: block;
-  width: 22px;
-  height: 2.5px;
-  background: #ffffff;
-  border-radius: 2px;
+.header-logo {
+  width: 48px !important;
+  height: 48px !important;
+  max-width: 48px !important;
+  max-height: 48px !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  padding: 2px !important;
+  object-fit: contain !important;
+  flex-shrink: 0 !important;
+}
+
+.brand-text {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  text-align: left !important;
+}
+
+.brand-text h1 {
+  margin: 0 !important;
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  color: #ffffff !important;
+  line-height: 1.1 !important;
+}
+
+#header-tagline {
+  margin: 2px 0 0 0 !important;
+  font-size: 12.5px !important;
+  color: #ffd54f !important;
+  font-style: italic !important;
+  font-weight: 700 !important;
+  line-height: 1.1 !important;
 }
 
 /* --- App Footer Styles (Dark Green Card Theme) --- */
