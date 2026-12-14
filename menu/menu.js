@@ -85,7 +85,7 @@ const bottomSheetData = {
         <a href="https://wa.me/919948932297?text=%E0%B0%A8%E0%B0%AE%E0%B0%B8%E0%B1%8D%E0%B0%A4%E0%B1%87%20AgriConnect%20Support%2C%20%E0%B0%A8%E0%B0%BE%E0%B0%95%E0%B1%81%20%E0%B0%B8%E0%B0%B9%E0%B0%BE%E0%B0%AF%E0%B0%82%20%E0%B0%95%E0%B0%BE%E0%B0%B5%E0%B0%BE%E0%B0%B2%E0%B0%BF." target="_blank" rel="noopener noreferrer" class="support-btn wa">
           💬 WhatsApp ద్వారా సంప్రదించండి
         </a>
-        <a href="tel:+919948932297" class="support-btn call">
+        <a href="tel:+919848815564" class="support-btn call">
           📞 నేరుగా కాల్ చేయండి
         </a>
         <a href="mailto:agriconnect.office@gmail.com?subject=AgriConnect%20App%20Support" class="support-btn mail">
@@ -94,12 +94,14 @@ const bottomSheetData = {
       </div>
     `
   },
-  subscription: {
+
+   subscription: {
     title: "👑 AgriConnect Pro ప్లాన్స్",
     html: `
       <h5>🌾 రైతులకు ప్రత్యేక ప్రీమియం సేవలు</h5>
       <p>మీ సాగు మరియు వ్యాపారాన్ని మరింత వేగంగా విస్తరించడానికి మీకు నచ్చిన ప్లాన్‌ను ఎంచుకోండి:</p>
 
+      <!-- 1. Free Plan -->
       <div style="border:1.5px solid #cbd5e1; border-radius:12px; padding:12px; margin-bottom:12px; background:#f8fafc;">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <b style="font-size:15px; color:#1e293b;">🌱 ఉచిత ప్లాన్ (Free)</b>
@@ -112,22 +114,46 @@ const bottomSheetData = {
         </ul>
       </div>
 
-      <div style="border:2px solid #16a34a; border-radius:12px; padding:14px; background:#f0fdf4;">
+      <!-- 2. Monthly Pro Plan -->
+      <div style="border:1.5px solid #16a34a; border-radius:12px; padding:13px; margin-bottom:12px; background:#f0fdf4;">
         <div style="display:flex; justify-content:space-between; align-items:center;">
-          <b style="font-size:16px; color:#166534;">👑 రైతు ప్రో ప్లాన్ (Pro)</b>
+          <b style="font-size:15.5px; color:#166534;">🌿 నెలవారీ ప్రో ప్లాన్ (Monthly)</b>
           <span style="background:#16a34a; color:#fff; padding:3px 10px; border-radius:12px; font-size:12px; font-weight:700;">₹99 / నెల</span>
         </div>
-        <ul style="margin:8px 0 12px 18px; font-size:13px; color:#14532d;">
+        <ul style="margin:8px 0 10px 18px; font-size:13px; color:#14532d;">
           <li><b>అపరిమిత (Unlimited)</b> పంట, కూలీ & యంత్రాల పోస్ట్‌లు</li>
           <li>మీ పోస్ట్‌లకు <b>Top Priority</b> (ముందుగా కనిపిస్తాయి)</li>
           <li>ప్రత్యేక మార్కెట్ ధరల అలర్ట్స్ & 24/7 సపోర్ట్</li>
         </ul>
-        <a href="https://wa.me/919948932297?text=%E0%B0%A8%E0%B0%AE%E0%B0%B8%E0%B1%8D%E0%B0%A4%E0%B1%87%20AgriConnect%2C%20%E0%B0%A8%E0%B1%87%E0%B0%A8%E0%B1%81%20Pro%20Subscription%20%E0%B0%AA%E0%B1%8D%E0%B0%B2%E0%B0%BE%E0%B0%A8%E0%B1%8D%20%E0%B0%A4%E0%B1%80%E0%B0%B8%E0%B1%81%E0%B0%95%E0%B1%8B%E0%B0%B5%E0%B0%BE%E0%B0%B2%E0%B0%A8%E0%B1%81%E0%B0%95%E0%B1%81%E0%B0%82%E0%B0%9F%E0%B1%81%E0%B0%A8%E0%B1%8D%E0%B0%A8%E0%B0%BE%E0%B0%A8%E0%B1%81." target="_blank" rel="noopener noreferrer" class="support-btn wa" style="display:block; text-align:center;">
-          👑 WhatsApp ద్వారా Pro ప్లాన్ పొందండి
+        <a href="https://wa.me/919848815564?text=%E0%B0%A8%E0%B0%AE%E0%B0%B8%E0%B1%8D%E0%B0%A4%E0%B1%87%20AgriConnect%2C%20%E0%B0%A8%E0%B1%87%E0%B0%A8%E0%B1%81%20%E2%82%B999%20Monthly%20Pro%20Subscription%20%E0%B0%AA%E0%B1%8D%E0%B0%B2%E0%B0%BE%E0%B0%A8%E0%B1%8D%20%E0%B0%A4%E0%B1%80%E0%B0%B8%E0%B1%81%E0%B0%95%E0%B1%8B%E0%B0%B5%E0%B0%BE%E0%B0%B2%E0%B0%A8%E0%B1%81%E0%B0%95%E0%B1%81%E0%B0%82%E0%B0%9F%E0%B1%81%E0%B0%A8%E0%B1%8D%E0%B0%A8%E0%B0%BE%E0%B0%A8%E0%B1%81." target="_blank" rel="noopener noreferrer" class="support-btn wa" style="display:block; text-align:center;">
+          🌿 ₹99 నెలవారీ ప్లాన్ పొందండి
+        </a>
+      </div>
+
+      <!-- 3. Yearly Pro Plan (Best Value) -->
+      <div style="border:2px solid #f59e0b; border-radius:12px; padding:14px; background:linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); position:relative;">
+        <div style="display:inline-block; background:#d97706; color:#fff; font-size:11px; font-weight:800; padding:2px 8px; border-radius:6px; margin-bottom:6px;">
+          ⭐ అత్యధిక ఆదా (BEST VALUE - 58% OFF)
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <b style="font-size:16px; color:#92400e;">👑 వార్షిక ప్రో ప్లాన్ (Yearly)</b>
+          <div style="text-align:right;">
+            <span style="text-decoration:line-through; color:#9ca3af; font-size:12px; margin-right:4px;">₹1188</span>
+            <span style="background:#b45309; color:#fff; padding:3px 10px; border-radius:12px; font-size:13px; font-weight:800;">₹499 / సం.</span>
+          </div>
+        </div>
+        <ul style="margin:8px 0 12px 18px; font-size:13px; color:#78350f;">
+          <li><b>365 రోజులు</b> పూర్తి అపరిమిత పోస్ట్‌లు & ఫీచర్లు</li>
+          <li>హైపర్‌లోకల్ సెర్చ్‌లో <b>Verified Farmer / Provider</b> బ్యాడ్జ్</li>
+          <li>అన్ని సీజన్లకు ప్రత్యేక మార్కెట్ రేట్ల అలర్ట్స్ & VIP సపోర్ట్</li>
+        </ul>
+        <a href="https://wa.me/919848815564?text=%E0%B0%A8%E0%B0%AE%E0%B0%B8%E0%B1%8D%E0%B0%A4%E0%B1%87%20AgriConnect%2C%20%E0%B0%A8%E0%B1%87%E0%B0%A8%E0%B1%81%20%E2%82%B9499%20Yearly%20Pro%20Subscription%20%E0%B0%AA%E0%B1%8D%E0%B0%B2%E0%B0%BE%E0%B0%A8%E0%B1%8D%20%E0%B0%A4%E0%B1%80%E0%B0%B8%E0%B1%81%E0%B0%95%E0%B1%8B%E0%B0%B5%E0%B0%BE%E0%B0%B2%E0%B0%A8%E0%B1%81%E0%B0%95%E0%B1%81%E0%B0%82%E0%B0%9F%E0%B1%81%E0%B0%A8%E0%B1%8D%E0%B0%A8%E0%B0%BE%E0%B0%A8%E0%B1%81." target="_blank" rel="noopener noreferrer" style="display:block; text-align:center; background:#b45309; color:#ffffff; text-decoration:none; padding:11px; border-radius:8px; font-weight:800; font-size:14px;">
+          👑 ₹499 వార్షిక ప్లాన్ పొందండి (WhatsApp)
         </a>
       </div>
     `
   },
+
   feedback: {
     title: "💬 Feedback (మీ అభిప్రాయం)",
     html: `
