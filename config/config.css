@@ -75,7 +75,7 @@ header,
 }
 
 .footer-company-name {
-  color: #4caf50;
+  color: #4caf50 !important;
   font-size: 13px;
   font-weight: 700;
   margin: 0 0 2px 0;
@@ -85,23 +85,23 @@ header,
 .footer-udyam-text {
   margin: 2px 0;
   font-size: 10.5px;
-  color: #e0e0e0;
+  color: #e0e0e0 !important;
   font-weight: 500;
 }
 
 .footer-udyam-val {
-  color: #cc9900;
-  font-weight: 600;
+  color: #ffd54f !important;
+  font-weight: 700;
 }
 
 .footer-address-text {
   margin: 2px 0;
   font-size: 10.5px;
-  color: #cfd8dc;
+  color: #cfd8dc !important;
 }
 
 .footer-copy-text {
   margin-top: 4px;
-  color: #90a4ae;
+  color: #90a4ae !important;
   font-size: 9.5px;
 }
