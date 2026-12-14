@@ -89,30 +89,5 @@
 <script src="provider/provider.js"></script>
 <script src="role/role.js"></script>
 
-  <!-- Initialization Logic -->
-  <script>
-    window.addEventListener("DOMContentLoaded", () => {
-      // 1. Mandi Widget
-      if (typeof renderMandiWidget === "function") {
-        renderMandiWidget();
-      } else if (typeof renderMandi === "function") {
-        renderMandi();
-      }
-
-      // 2. Weather Widget
-      if (typeof window.renderWeatherWidget === "function") {
-        window.renderWeatherWidget();
-      }
-
-      // 3. Wallet & Role Views (Module Loaders ద్వారా ఆటో-ఇనిషియలైజ్ అవుతాయి)
-      if (typeof window.renderWalletWidget === "function") {
-        window.renderWalletWidget();
-      }
-      if (typeof window.applyUserRoleView === "function") {
-        window.applyUserRoleView();
-      }
-    });
-  </script>
-
 </body>
 </html>
