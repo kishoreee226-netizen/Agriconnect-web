@@ -60,18 +60,18 @@ header,
   line-height: 1.1 !important;
 }
 
-/* App Footer (Sleek Dark Black Theme) */
+/* App Footer (Full-Width Edge-to-Edge Black Theme) */
 .app-footer {
-  max-width: 480px;
-  margin: 22px auto 14px auto;
+  width: 100%;
+  max-width: 100%;
+  margin: 24px 0 0 0;
   background-color: #121417;
-  border-radius: 12px;
+  border-radius: 0;
+  border-top: none;
   text-align: center;
-  border-top: 2px solid #2e7d32;
-  padding: 16px 12px;
+  padding: 20px 14px 28px 14px;
   line-height: 1.5;
   box-sizing: border-box;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
 }
 
 .footer-company-name {
