@@ -449,3 +449,19 @@
   border: 1px solid #d8b4fe;
 }
 
+.drawer-sub-highlight {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%) !important;
+  border: 1.5px solid #f59e0b !important;
+  border-radius: 10px;
+  margin: 6px 8px;
+}
+
+.drawer-sub-highlight .nav-label {
+  color: #92400e !important;
+  font-weight: 800;
+}
+
+.drawer-sub-highlight .nav-sub {
+  color: #b45309 !important;
+}
+
