@@ -1,0 +1,50 @@
+<div class="mandi-card">
+  <div class="mandi-card-header">
+    <h3>📈 మండి / Market Live ధరలు</h3>
+    <span class="mandi-badge live">🟢 Live Agmarknet</span>
+  </div>
+
+  <div class="mandi-body">
+    <div class="mandi-filters-grid">
+      <div>
+        <select id="mandi-category-filter" class="mandi-select">
+          <option value="">పంట విభాగం</option>
+        </select>
+      </div>
+
+      <div>
+        <select id="mandi-state-filter" class="mandi-select">
+          <option value="">రాష్ట్రం ఎంచుకోండి</option>
+        </select>
+      </div>
+
+      <div>
+        <select id="mandi-crop-filter" class="mandi-select">
+          <option value="">అన్ని పంటలు</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="mandi-table-wrapper">
+      <table class="mandi-table">
+        <thead>
+          <tr class="mandi-table-head-row">
+            <th class="mandi-th-crop">పంట</th>
+            <th class="mandi-th-market">మార్కెట్</th>
+            <th class="mandi-th-price">ధర (క్వింటాల్)</th>
+          </tr>
+        </thead>
+      </table>
+      
+      <div class="mandi-scroll">
+        <table class="mandi-table">
+          <tbody id="mandi-table-body">
+            <tr>
+              <td colspan="3" class="mandi-empty-cell">ధరలు లోడ్ అవుతున్నాయి...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
