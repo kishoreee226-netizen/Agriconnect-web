@@ -4,9 +4,9 @@
   display: none !important;
 }
 
-/* 1. Landing Card (Soft Matte Blue) */
+/* 1. Landing Card (Soft Matte Blue - Original Design) */
 .agri-landing-card.provider-border {
-  border: 1.5px solid #bfdbfe;
+  border: 1.5px solid #93c5fd;
   border-left: 5px solid #0284c7;
   background: #f8fbff;
   border-radius: 14px;
