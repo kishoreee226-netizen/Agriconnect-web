@@ -1,0 +1,357 @@
+<!-- 1. Loading & Error State (మొదట కనిపించేది) -->
+<div id="weatherLoadingBox" class="weather-status-box">
+  <div style="font-size: 20px; margin-bottom: 6px;">🌦️</div>
+  <div style="font-size: 13px; color: #0284c7; font-weight: 700;">లైవ్ వాతావరణ వివరాలు లోడ్ అవుతున్నాయి...</div>
+</div>
+
+<div id="weatherErrorBox" class="weather-status-box weather-error-box" style="display: none;">
+  <div id="weatherErrorMsg" style="font-size: 13px; color: #ef4444; font-weight: 700;">⚠️ వాతావరణ సమాచారం రాలేదు</div>
+  <div style="font-size: 11px; color: #64748b; margin-top: 4px;">ఫోన్ GPS పర్మిషన్ ఆన్ చేసి రీఫ్రెష్ చేయండి.</div>
+  <button onclick="window.renderWeatherWidget()" class="btn-refresh" style="margin-top: 10px;">🔄 మళ్లీ ప్రయత్నించండి</button>
+</div>
+
+<!-- 2. Main Weather Widget Card -->
+<div id="weatherMainCard" class="weather-card weather-day-theme" style="display: none;">
+  <div class="weather-header">
+    <div class="weather-title">
+      <span>🌦️</span> లైవ్ వాతావరణం & సాగు సలహా
+    </div>
+    <button id="weather-refresh-btn" onclick="window.renderWeatherWidget()" class="btn-refresh">
+      🔄 రీఫ్రెష్
+    </button>
+  </div>
+
+  <div class="weather-main-row">
+    <div class="weather-temp-block">
+      <div class="temp-clock-row">
+        <span id="wTempVal" class="weather-temp-val">--°C</span>
+        <span id="wDigitalClock" class="weather-digital-clock">🕒 --:--</span>
+      </div>
+      <div id="wStatusSub" class="weather-status-sub">--</div>
+      <div class="weather-icons-combo">
+        <span id="wMainWmoIcon" class="main-wmo-icon">🌤️</span>
+        <div class="moon-phase-badge">
+          <span id="wMoonIcon">🌙</span>
+          <span id="wMoonName">--</span>
+        </div>
+      </div>
+    </div>
+    <div class="weather-stats-list">
+      <div>💨 గాలి వేగం: <strong id="wWindSpeed">--</strong></div>
+      <div>🧭 గాలి దిశ: <strong id="wWindDir">--</strong></div>
+      <div>💧 గాలిలో తేమ: <strong id="wHumidity">--</strong></div>
+      <div>🌧️ వర్ష సూచన: <strong id="wRainProb">--</strong></div>
+      <div>☀️ UV ఇండెక్స్: <strong id="wUvIndex">--</strong></div>
+    </div>
+  </div>
+
+  <!-- AgriConnect Smart Bulletin -->
+  <div class="agri-bulletin-card">
+    <div class="agri-bulletin-top">
+      <div class="agri-bulletin-header-title">
+        <span onclick="speakFarmAdvisory('bulletin')" style="cursor: pointer; padding: 2px 4px;" title="సలహా వినండి">📢</span>
+        <span>ఈ రోజు వ్యవసాయ బులెటిన్ & సలహాలు</span>
+      </div>
+      <span class="agri-bulletin-live-badge">Live</span>
+    </div>
+    <ul id="wAgriBulletinList" class="agri-bulletin-items-box">
+      <!-- JS ద్వారా 4 సలహాలు నింపబడతాయి -->
+    </ul>
+    <div class="agri-bulletin-footer">
+      <span class="agri-bulletin-imd-title">🏛️ IMD - గ్రామీణ కృషి మౌసమ్ సేవా (GKMS)</span>
+      <a href="https://agromet.imd.gov.in" target="_blank" class="agri-bulletin-imd-btn">జిల్లా బులెటిన్ &rarr;</a>
+    </div>
+  </div>
+
+  <!-- Main Weather: Sun Progress Tracker -->
+  <div class="sun-tracker-container">
+    <div class="sun-tracker-header">
+      <span id="main_sunrise">🌅 --</span>
+      <span id="main_sun_status" class="sun-tracker-badge">సూర్యుని గమనం</span>
+      <span id="main_sunset">🌇 --</span>
+    </div>
+    <div class="sun-tracker-track">
+      <div id="main_sun_bar" class="sun-tracker-bar"></div>
+      <div id="main_sun_cursor" class="sun-tracker-cursor">☀️</div>
+    </div>
+  </div>
+
+  <!-- 4 Days Forecast -->
+  <div class="forecast-section">
+    <div class="forecast-header">📅 రాబోయే 4 రోజుల అంచనా:</div>
+    <div id="wForecastRow" class="forecast-row">
+      <!-- JS ద్వారా 4 రోజుల కార్డులు నింపబడతాయి -->
+    </div>
+  </div>
+
+  <!-- Soil Moisture & Farm Details Drawer -->
+  <details class="agri-drawer">
+    <summary class="agri-drawer-summary">
+      <span>🌱 ప్రత్యేక నేల తేమ & వ్యవసాయ వివరాలు</span>
+      <span class="drawer-arrow">వివరాలు ▼</span>
+    </summary>
+    
+    <!-- ప్రస్తుత లైవ్ GPS 10 కార్డ్స్ -->
+    <div class="agri-drawer-grid">
+      <div class="agri-metric-tile">
+        <div class="agri-metric-label">పైనేల తేమ (0-1 cm)</div>
+        <div id="wSoilTop" class="agri-metric-value text-blue">--%</div>
+      </div>
+      <div class="agri-metric-tile">
+        <div class="agri-metric-label">వేర్ల వద్ద తేమ (3-9 cm)</div>
+        <div class="agri-metric-value text-blue"><span id="wSoilRoot">--%</span> <span id="wSoilBadge"></span></div>
+      </div>
+      <div class="agri-metric-tile">
+        <div class="agri-metric-label">లోతు నేల తేమ (9-27 cm)</div>
+        <div id="wSoilSub" class="agri-metric-value text-blue">--%</div>
+      </div>
+      <div class="agri-metric-tile">
+        <div class="agri-metric-label">నేల ఉష్ణోగ్రత</div>
+        <div id="wSoilTemp" class="agri-metric-value text-orange">--°C</div>
+      </div>
+      <div class="agri-metric-tile">
+        <div class="agri-metric-label">నీటి ఆవిరి (ET₀)</div>
+        <div id="wEt0" class="agri-metric-value text-green">-- mm/రోజు</div>
+      </div>
+      <div class="agri-metric-tile">
+        <div class="agri-metric-label">సౌరశక్తి (Solar Power)</div>
+        <div id="wSolarPow" class="agri-metric-value text-orange">-- W/m²</div>
+      </div>
+      <div class="agri-metric-tile">
+        <div class="agri-metric-label">ఆకుల ఒత్తిడి (VPD)</div>
+        <div id="wVpd" class="agri-metric-value text-green">-- kPa</div>
+      </div>
+      <div class="agri-metric-tile">
+        <div class="agri-metric-label">ఈదురుగాలులు (Gusts)</div>
+        <div id="wWindGusts" class="agri-metric-value text-dark">-- km/h</div>
+      </div>
+      <div class="agri-metric-tile">
+        <div class="agri-metric-label">⚡ వ్యవసాయ విద్యుత్</div>
+        <div class="agri-metric-value text-green" id="drawerPwrStatus">🟢 3-ఫేస్ ఆన్</div>
+      </div>
+      <div class="agri-metric-tile">
+        <div class="agri-metric-label">💧 భూగర్భ జల మట్టం</div>
+        <div class="agri-metric-value text-blue" id="drawerWaterTableVal">50-65 అడుగులు</div>
+      </div>
+    </div>
+
+    <!-- పొలాన్ని మ్యాప్‌లో ఎంచుకునే బటన్ -->
+    <div class="farm-map-cta-box">
+      <p class="farm-map-cta-text">🌾 మీరు మీ వ్యవసాయ భూమి వద్ద లేరా?</p>
+      <button type="button" onclick="openFarmMapModal()" class="btn-open-farm-map">
+        📍 మ్యాప్‌లో పొలాన్ని ఎంచుకోండి
+      </button>
+    </div>
+
+    <!-- ఎంచుకున్న పొలం తాలూకు 28 కార్డ్స్ -->
+    <div id="selectedFarmReportSection" class="selected-farm-section" style="display: none;">
+      <div class="selected-farm-header">
+        <div>
+          <span class="selected-farm-title">🌾 ఎంచుకున్న పొలం నివేదిక</span>
+          <div id="selectedFarmLocationName" class="selected-farm-loc"></div>
+        </div>
+        <button type="button" onclick="clearSelectedFarm()" class="btn-clear-farm">✖ తీసివేయి</button>
+      </div>
+
+      <!-- Action Strip -->
+      <div class="farm-action-strip">
+        <button type="button" onclick="speakFarmAdvisory()" class="farm-act-btn btn-act-audio">🔊 సలహా వినండి</button>
+        <button type="button" onclick="shareFarmToWhatsApp()" class="farm-act-btn btn-act-wa">📲 వాట్సాప్ షేర్</button>
+        <button type="button" onclick="saveCurrentFarmLocation()" class="farm-act-btn btn-act-save">⭐ పొలం సేవ్ చేయి</button>
+      </div>
+
+      <!-- DYNAMIC ARC SUN TRACKER -->
+      <div class="arc-sun-card">
+        <div class="arc-sun-header">
+          <span class="arc-sun-title">☀️ సూర్య గమనం & పగటి సమయం</span>
+          <span id="dstDayNightBadge" class="arc-day-badge">రాత్రి</span>
+        </div>
+
+        <div class="arc-svg-wrapper">
+          <svg viewBox="0 0 240 95" style="width: 100%; height: 100%; overflow: visible;">
+            <path id="dstBaseTrack" d="M 25 85 A 95 70 0 0 1 215 85" fill="none" stroke="#cbd5e1" stroke-width="2.5" />
+            <path id="dstProgressArc" d="M 25 85 A 95 70 0 0 1 215 85" fill="none" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" stroke-dasharray="260" stroke-dashoffset="0" />
+          </svg>
+          <div id="dstSunIcon" class="arc-sun-icon">🌙</div>
+
+          <div class="arc-center-stack">
+            <div id="dstCenterTime" class="arc-center-time">--:--</div>
+            <div id="dstCenterTemp" class="arc-center-temp">--°C</div>
+            <div id="dstCenterDate" class="arc-center-date">--</div>
+          </div>
+        </div>
+
+        <div class="arc-footer-row">
+          <div style="text-align: left; min-width: 65px;">
+            <div class="arc-sun-lbl">సూర్యోదయం</div>
+            <b id="farm_sunrise" class="arc-sun-val">--</b>
+          </div>
+          <div id="dstStatusText" class="arc-status-pill">రాత్రి సమయం (చంద్రుడు)</div>
+          <div style="text-align: right; min-width: 65px;">
+            <div class="arc-sun-lbl">సూర్యాస్తమయం</div>
+            <b id="farm_sunset" class="arc-sun-val">--</b>
+          </div>
+        </div>
+      </div>
+
+      <!-- 28 Farm Metric Tiles -->
+      <div class="agri-drawer-grid">
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">పైనేల తేమ (0-1 cm)</div>
+          <div id="farm_soil_0_1" class="agri-metric-value text-blue">--</div>
+        </div>
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">వేర్ల వద్ద తేమ (3-9 cm)</div>
+          <div id="farm_soil_3_9" class="agri-metric-value text-blue">--</div>
+          <div id="farm_soil_status" class="tile-sub-bold text-green">--</div>
+        </div>
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">లోతు నేల తేమ (9-27 cm)</div>
+          <div id="farm_soil_9_27" class="agri-metric-value text-blue">--</div>
+        </div>
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">నేల ఉష్ణోగ్రత</div>
+          <div id="farm_soil_temp" class="agri-metric-value text-orange">--</div>
+        </div>
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">నీటి ఆవిరి (ET₀)</div>
+          <div id="farm_et0" class="agri-metric-value text-green">--</div>
+        </div>
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">సౌరశక్తి (Solar Power)</div>
+          <div id="farm_solar" class="agri-metric-value text-orange">--</div>
+        </div>
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">ఆకుల ఒత్తిడి (VPD)</div>
+          <div id="farm_vpd" class="agri-metric-value text-green">--</div>
+        </div>
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">ఈదురుగాలులు (Gusts)</div>
+          <div id="farm_gusts" class="agri-metric-value text-dark">--</div>
+        </div>
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">వర్ష సూచన (Rain Forecast)</div>
+          <div id="farm_rain_prob" class="agri-metric-value text-blue">--</div>
+        </div>
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">వర్ష స్థితి (Live Rain)</div>
+          <div id="farm_rain_status" class="agri-metric-value text-green">--</div>
+        </div>
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">పొలం ఉష్ణోగ్రత (Temp)</div>
+          <div id="farm_air_temp" class="agri-metric-value text-orange">--</div>
+        </div>
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">గాలిలో తేమ (Humidity)</div>
+          <div id="farm_air_humidity" class="agri-metric-value text-blue">--</div>
+        </div>
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">గాలి వేగం & దిశ</div>
+          <div id="farm_wind_speed" class="agri-metric-value text-dark">--</div>
+        </div>
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">మంచు బిందువు (Dew Point)</div>
+          <div id="farm_dew_point" class="agri-metric-value text-green">--</div>
+        </div>
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">UV ఇండెక్స్ (ఎండ తీవ్రత)</div>
+          <div id="farm_uv_index" class="agri-metric-value text-orange">--</div>
+        </div>
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">మందుల స్ప్రే (Spray Alert)</div>
+          <div id="farm_spray_advice" class="agri-metric-value tile-advice-val">--</div>
+        </div>
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">నీటి తడి (Irrigation Alert)</div>
+          <div id="farm_water_advice" class="agri-metric-value tile-advice-val">--</div>
+        </div>
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">ఎరువుల సమయం (Fertilizer)</div>
+          <div id="farm_fert_advice" class="agri-metric-value tile-advice-val">--</div>
+        </div>
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">తెగుళ్ల ముప్పు (Pest/Fungus)</div>
+          <div id="farm_pest_advice" class="agri-metric-value tile-advice-val">--</div>
+        </div>
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">కోత & ఆరబోత (Harvest)</div>
+          <div id="farm_harvest_advice" class="agri-metric-value tile-advice-val">--</div>
+        </div>
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">పిడుగుల ముప్పు (Lightning)</div>
+          <div id="farm_cape_val" class="agri-metric-value text-green" style="font-size: 13px;">--</div>
+          <div id="farm_cape_sub" class="tile-sub-muted">--</div>
+        </div>
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">గత 24 గం. వర్షం (Past Rain)</div>
+          <div id="farm_past_rain_val" class="agri-metric-value text-blue">0.0 mm</div>
+          <div id="farm_past_rain_sub" class="tile-sub-muted">--</div>
+        </div>
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">దుక్కి అనుకూలత (Field Work)</div>
+          <div id="farm_work_val" class="agri-metric-value text-green">--%</div>
+          <div id="farm_work_sub" class="tile-sub-muted">--</div>
+        </div>
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">బోరు సమయం (Pump Timer)</div>
+          <div id="farm_pump_val" class="agri-metric-value text-blue" style="font-size: 13px;">0 నిమి</div>
+          <div id="farm_pump_sub" class="tile-sub-muted">--</div>
+        </div>
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">స్ప్రే విండో (Spray Timing)</div>
+          <div id="farm_spray_val" class="agri-metric-value text-green" style="font-size: 12.5px;">--</div>
+          <div id="farm_spray_sub" class="tile-sub-muted">--</div>
+        </div>
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">బూజు ముప్పు (Fungus Risk)</div>
+          <div id="farm_fungus_val" class="agri-metric-value text-orange" style="font-size: 12.5px;">--</div>
+          <div id="farm_fungus_sub" class="tile-sub-muted">--</div>
+        </div>
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">చలి & హిమపాతం (Cold & Snow)</div>
+          <div id="farm_cold_val" class="agri-metric-value" style="font-size: 13px;">--</div>
+          <div id="farm_cold_sub" class="tile-sub-muted">--</div>
+        </div>
+        <div class="agri-metric-tile">
+          <div class="agri-metric-label">ఎదుగుదల వేగం (Crop GDD)</div>
+          <div id="farm_gdd_val" class="agri-metric-value" style="font-size: 13px;">--</div>
+          <div id="farm_gdd_sub" class="tile-sub-muted">--</div>
+        </div>
+      </div>
+
+      <!-- 24-Hour Slider -->
+      <div class="farm-hourly-box">
+        <div class="farm-hourly-title">🕒 రాబోయే 24 గంటల వాతావరణం (Hourly Slider)</div>
+        <div id="farm_hourly_slider" class="farm-hourly-scroll"></div>
+      </div>
+
+      <!-- 3-Day Rain Forecast Strip -->
+      <div class="farm-3day-box">
+        <div class="farm-3day-title">🌧️ రాబోయే 3 రోజుల వర్ష సూచన (పొలం ప్రాంతం)</div>
+        <div id="farm_3day_rain" class="farm-3day-row"></div>
+      </div>
+    </div>
+  </details>
+
+  <div id="wFooterLoc" class="weather-footer">📍 లొకేషన్ గుర్తిస్తోంది...</div>
+</div>
+
+<!-- 3. Farm Pin Selection Modal -->
+<div id="farmMapModal" class="farm-modal-overlay" style="display: none;">
+  <div class="farm-modal-card">
+    <div class="farm-modal-header">
+      <span style="font-weight: bold; font-size: 14px;">📍 మీ పొలాన్ని ఎంచుకోండి</span>
+      <span onclick="closeFarmMapModal()" style="font-size: 24px; cursor: pointer; line-height: 1; font-weight: bold;">&times;</span>
+    </div>
+    <div class="farm-modal-search">
+      <input type="text" id="modalVillageInput" placeholder="ఊరు / మండలం పేరు టైప్ చేయండి..." />
+      <button type="button" onclick="searchVillageOnMap()">వెతుకు</button>
+    </div>
+    <div class="farm-modal-tip">💡 మ్యాప్‌లో మీ పొలం ఉన్న చోట వేలితో ట్యాప్ చేస్తే పిన్ పడుతుంది.</div>
+    <div id="leafletMapContainer" style="height: 300px; width: 100%; background: #eaeaea;"></div>
+    <div class="farm-modal-footer">
+      <span id="selectedPinNotice" style="font-size: 12px; color: #c62828; font-weight: bold;">పొలాన్ని ట్యాప్ చేయండి</span>
+      <button id="confirmFarmPinBtn" type="button" disabled onclick="applySelectedFarmLocation()">ఈ పొలం వివరాలు చూపించు</button>
+    </div>
+  </div>
+</div>
