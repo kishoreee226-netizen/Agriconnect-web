@@ -1,19 +1,23 @@
 /* ================= 8-GRID AGRI TOOLS BASE & MODAL STYLES ================= */
 
 /* SMART Agri Tools Section Border */
+#agri-tools-box:empty {
+  display: none !important;
+}
+
 #agri-tools-box,
 .smart-tools-section {
   background: #ffffff;
   border: 1.5px solid #a5d6a7 !important;
   border-radius: 14px !important;
-  padding: 12px;
-  margin-bottom: 14px;
+  padding: 10px !important;
+  margin: 0 0 12px 0 !important;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
 .agri-tools-wrapper {
-  padding: 12px;
-  margin: 15px 0;
+  padding: 0 !important;
+  margin: 0 !important;
 }
 
 .agri-tools-header {
