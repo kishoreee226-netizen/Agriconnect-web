@@ -88,6 +88,64 @@
   <script src="provider/provider.js?v=1.0"></script>
   <script src="role/role.js?v=1.0"></script>
 
+<!-- PWA Direct Install Banner -->
+<div id="pwaInstallBanner" style="display:none; position:fixed; bottom:84px; left:12px; right:12px; background:#1b5e20; color:#ffffff; padding:12px 14px; border-radius:14px; box-shadow:0 6px 20px rgba(0,0,0,0.28); z-index:10050; align-items:center; justify-content:space-between; gap:10px; border:1.5px solid #86efac;">
+  <div style="display:flex; align-items:center; gap:10px;">
+    <img src="/Agriconnect-web/icon-192.png" alt="App" style="width:36px; height:36px; border-radius:8px; background:#ffffff; padding:2px;">
+    <div>
+      <div style="font-size:13px; font-weight:700;">AgriConnect యాప్ ఇన్‌స్టాల్ చేయండి</div>
+      <div style="font-size:11px; color:#dcfce7;">హోమ్ స్క్రీన్ నుండి నేరుగా వాడుకోండి</div>
+    </div>
+  </div>
+  <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+    <button id="pwaInstallBtn" type="button" style="background:#ffffff; color:#1b5e20; border:none; padding:7px 12px; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer;">ఇన్‌స్టాల్</button>
+    <button id="pwaCloseBtn" type="button" style="background:transparent; color:#dcfce7; border:none; font-size:16px; cursor:pointer; padding:4px;">✕</button>
+  </div>
+</div>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/Agriconnect-web/sw.js', { scope: '/Agriconnect-web/' })
+        .catch((err) => console.log('SW registration failed:', err));
+    });
+  }
+
+  let deferredPrompt;
+  const installBanner = document.getElementById('pwaInstallBanner');
+  const installBtn = document.getElementById('pwaInstallBtn');
+  const closeBtn = document.getElementById('pwaCloseBtn');
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (!window.matchMedia('(display-mode: standalone)').matches) {
+      installBanner.style.display = 'flex';
+    }
+  });
+
+  if (installBtn) {
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      installBanner.style.display = 'none';
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+    });
+  }
+
+  if (closeBtn) {
+    closeBtn.addEventListener('click', () => {
+      installBanner.style.display = 'none';
+    });
+  }
+
+  window.addEventListener('appinstalled', () => {
+    installBanner.style.display = 'none';
+    deferredPrompt = null;
+  });
+</script>
+
   <!-- Mobile Debug Console (Eruda - లైవ్ కి వెళ్ళేటప్పుడు దీన్ని తీసేయవచ్చు) -->
   <script src="https://cdn.jsdelivr.net/npm/eruda"></script>
   <script>eruda.init();</script>
