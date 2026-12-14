@@ -93,6 +93,65 @@ const bottomSheetData = {
         </a>
       </div>
     `
+  },
+  subscription: {
+    title: "👑 AgriConnect Pro ప్లాన్స్",
+    html: `
+      <h5>🌾 రైతులకు ప్రత్యేక ప్రీమియం సేవలు</h5>
+      <p>మీ సాగు మరియు వ్యాపారాన్ని మరింత వేగంగా విస్తరించడానికి మీకు నచ్చిన ప్లాన్‌ను ఎంచుకోండి:</p>
+
+      <div style="border:1.5px solid #cbd5e1; border-radius:12px; padding:12px; margin-bottom:12px; background:#f8fafc;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <b style="font-size:15px; color:#1e293b;">🌱 ఉచిత ప్లాన్ (Free)</b>
+          <span style="font-weight:800; color:#475569;">₹0 / నెల</span>
+        </div>
+        <ul style="margin:8px 0 0 18px; font-size:13px; color:#475569;">
+          <li>లైవ్ మండి రేట్లు & వాతావరణ సమాచారం</li>
+          <li>8 స్మార్ట్ పవర్ టూల్స్ & 14 యుటిలిటీలు</li>
+          <li>నెలకు 3 ఉచిత పంట / కూలీ పోస్ట్‌లు</li>
+        </ul>
+      </div>
+
+      <div style="border:2px solid #16a34a; border-radius:12px; padding:14px; background:#f0fdf4;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <b style="font-size:16px; color:#166534;">👑 రైతు ప్రో ప్లాన్ (Pro)</b>
+          <span style="background:#16a34a; color:#fff; padding:3px 10px; border-radius:12px; font-size:12px; font-weight:700;">₹99 / నెల</span>
+        </div>
+        <ul style="margin:8px 0 12px 18px; font-size:13px; color:#14532d;">
+          <li><b>అపరిమిత (Unlimited)</b> పంట, కూలీ & యంత్రాల పోస్ట్‌లు</li>
+          <li>మీ పోస్ట్‌లకు <b>Top Priority</b> (ముందుగా కనిపిస్తాయి)</li>
+          <li>ప్రత్యేక మార్కెట్ ధరల అలర్ట్స్ & 24/7 సపోర్ట్</li>
+        </ul>
+        <a href="https://wa.me/919000000000?text=%E0%B0%A8%E0%B0%AE%E0%B0%B8%E0%B1%8D%E0%B0%A4%E0%B1%87%20AgriConnect%2C%20%E0%B0%A8%E0%B1%87%E0%B0%A8%E0%B1%81%20Pro%20Subscription%20%E0%B0%AA%E0%B1%8D%E0%B0%B2%E0%B0%BE%E0%B0%A8%E0%B1%8D%20%E0%B0%A4%E0%B1%80%E0%B0%B8%E0%B1%81%E0%B0%95%E0%B1%8B%E0%B0%B5%E0%B0%BE%E0%B0%B2%E0%B0%A8%E0%B1%81%E0%B0%95%E0%B1%81%E0%B0%82%E0%B0%9F%E0%B1%81%E0%B0%A8%E0%B1%8D%E0%B0%A8%E0%B0%BE%E0%B0%A8%E0%B1%81." target="_blank" rel="noopener noreferrer" class="support-btn wa" style="display:block; text-align:center;">
+          👑 WhatsApp ద్వారా Pro ప్లాన్ పొందండి
+        </a>
+      </div>
+    `
+  },
+  feedback: {
+    title: "💬 Feedback (మీ అభిప్రాయం)",
+    html: `
+      <h5>🙏 మీ సూచనలు మాకు ఎంతో విలువైనవి</h5>
+      <p>AgriConnect యాప్‌ను మరింత మెరుగుపరచడానికి మీ అభిప్రాయం, రేటింగ్ లేదా ఏదైనా సమస్యను మాకు తెలియజేయండి.</p>
+
+      <div style="display:flex; flex-direction:column; gap:10px; margin-top:10px;">
+        <select id="fbRatingSelect" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; background:#fff;">
+          <option value="5">⭐⭐⭐⭐⭐ చాలా బాగుంది (5/5)</option>
+          <option value="4">⭐⭐⭐⭐ బాగుంది (4/5)</option>
+          <option value="3">⭐⭐⭐ పర్వాలేదు (3/5)</option>
+          <option value="2">⭐⭐ మార్పులు కావాలి (2/5)</option>
+          <option value="1">⭐ సమస్య ఉంది (1/5)</option>
+        </select>
+
+        <input type="text" id="fbUserName" placeholder="మీ పేరు & గ్రామం (ఐచ్ఛికం)" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; box-sizing:border-box;">
+
+        <textarea id="fbUserMsg" rows="4" placeholder="మీ అభిప్రాయం లేదా సూచన ఇక్కడ రాయండి..." style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; box-sizing:border-box;"></textarea>
+
+        <button type="button" id="fbSubmitBtn" onclick="window.submitAgriFeedback()" style="width:100%; background:#1b5e20; color:#ffffff; border:none; padding:12px; border-radius:8px; font-size:14px; font-weight:700; cursor:pointer;">
+          📤 అభిప్రాయం పంపండి (Submit)
+        </button>
+      </div>
+    `
   }
 };
 
@@ -254,3 +313,42 @@ window.closeDirectAppView = function(containerId) {
     window.RoleController.applyUserRoleView();
   }
 };
+
+// 7. Submit Feedback to Firebase Firestore
+window.submitAgriFeedback = async function() {
+  const rating = document.getElementById('fbRatingSelect')?.value || '5';
+  const name = document.getElementById('fbUserName')?.value.trim() || 'Anonymous Farmer';
+  const message = document.getElementById('fbUserMsg')?.value.trim();
+  const btn = document.getElementById('fbSubmitBtn');
+
+  if (!message) {
+    alert("దయచేసి మీ అభిప్రాయం లేదా సూచనను రాయండి.");
+    return;
+  }
+
+  if (btn) {
+    btn.disabled = true;
+    btn.innerText = "పంపుతోంది...";
+  }
+
+  try {
+    if (typeof firebase !== 'undefined' && firebase.firestore) {
+      await firebase.firestore().collection('feedbacks').add({
+        name: name,
+        rating: Number(rating),
+        message: message,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    }
+    alert("ధన్యవాదాలు! మీ అభిప్రాయం విజయవంతంగా నమోదైంది.");
+    window.closeMenuBottomPopup();
+  } catch (err) {
+    console.error("Feedback submit error:", err);
+    alert("క్షమించండి, పంపడంలో సమస్య వచ్చింది. మళ్ళీ ప్రయత్నించండి.");
+    if (btn) {
+      btn.disabled = false;
+      btn.innerText = "📤 అభిప్రాయం పంపండి (Submit)";
+    }
+  }
+};
+
