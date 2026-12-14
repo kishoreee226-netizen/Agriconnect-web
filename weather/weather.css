@@ -377,21 +377,56 @@
 /* Agri Drawer & 28 Metric Cards */
 .agri-drawer {
   margin-top: 14px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: #f0fdf4;
+  border: 1.5px solid #86efac;
   border-radius: 12px;
-  padding: 10px;
+  padding: 10px 12px;
   font-size: 12px;
 }
+
 .agri-drawer-summary {
   font-weight: 700;
-  color: #1e293b;
+  color: #14532d;
   cursor: pointer;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
+  list-style: none;
 }
-.drawer-arrow { font-size: 11px; color: #0284c7; }
+
+.agri-drawer-summary::-webkit-details-marker {
+  display: none;
+}
+
+/* "వివరాలు ▼" Clickable Pill Badge Button */
+.drawer-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #e0f2fe;
+  color: #0369a1;
+  border: 1.5px solid #7dd3fc;
+  padding: 4px 11px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 1px 3px rgba(2, 132, 199, 0.12);
+  transition: transform 0.15s ease, background-color 0.2s ease;
+}
+
+.agri-drawer-summary:active .drawer-arrow {
+  transform: scale(0.94);
+  background: #bae6fd;
+}
+
+.agri-drawer[open] .drawer-arrow {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
+}
 
 .agri-drawer-grid {
   margin-top: 10px;
