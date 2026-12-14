@@ -4,17 +4,17 @@
 
 .floating-mic-btn {
   position: fixed;
-  bottom: 70px !important;
-  right: 16px !important;
-  width: 50px;
-  height: 50px;
+  bottom: 45px !important;
+  right: 14px !important;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   background: #2e7d32;
   color: #ffffff;
   border: 2px solid #ffffff;
-  font-size: 21px;
+  font-size: 20px;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
   z-index: 9999;
   display: flex;
   align-items: center;
