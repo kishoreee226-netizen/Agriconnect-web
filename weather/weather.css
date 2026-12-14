@@ -170,8 +170,30 @@
   color: #14532d;
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   white-space: nowrap;
+}
+
+.bulletin-voice-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #e8f5e9;
+  border: 1.5px solid #2e7d32;
+  font-size: 13px;
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0;
+  box-shadow: 0 2px 5px rgba(46, 125, 50, 0.15);
+  transition: transform 0.15s ease, background-color 0.2s ease;
+}
+
+.bulletin-voice-circle:active {
+  transform: scale(0.92);
+  background: #c8e6c9;
 }
 
 .agri-bulletin-live-badge {
