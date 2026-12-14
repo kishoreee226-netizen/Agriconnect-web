@@ -1,32 +1,42 @@
-/* 1 utilities grid box layout */
+/* ==========================================
+   utilities/utilities.css
+   SMART Utilities & Services Grid Layout
+   ========================================== */
 
-/* SMART Utilities Section Border */
+/* ఖాళీగా ఉన్నప్పుడు బోర్డర్ కనిపించకుండా */
+#utilitiesMountSlot:empty {
+  display: none !important;
+}
+
+/* SMART Utilities Section Outer Card Frame */
 #utilitiesMountSlot,
 .utilities-section {
   background: #ffffff;
   border: 1.5px solid #b2dfdb !important;
   border-radius: 14px !important;
-  padding: 12px;
-  margin-bottom: 14px;
+  padding: 12px !important;
+  margin: 0 0 14px 0 !important;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  box-sizing: border-box;
 }
 
+/* లోపలి Wrapper కి అదనపు ప్యాడింగ్ తీసేసి క్లీన్‌గా ఉంచడం */
 #agriUtilitiesBox {
-  padding: 6px 12px;
-  margin: 8px 0;
+  padding: 0 !important;
+  margin: 0 !important;
 }
 
 .agri-util-header {
   font-size: 14px;
   font-weight: 700;
   color: #1b5e20;
-  margin-bottom: 8px;
+  margin: 0 0 10px 0;
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
-/* 2 columns grid layout */
+/* 2 Columns Grid Layout */
 #agriUtilitiesGrid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -52,7 +62,7 @@
   justify-content: flex-start;
   border-radius: 12px;
   border: 1px solid #e2e8f0;
-  background: #ffffff;
+  background: #f8fafc;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
@@ -102,11 +112,11 @@
 #agriUtilitiesGrid .util-btn,
 #agriUtilitiesGrid [class*="-btn"] {
   width: 100% !important;
-  min-height: 32px !important; /* సన్నగా నొక్కుకుపోకుండా స్థిరమైన ఎత్తు */
+  min-height: 32px !important;
   box-sizing: border-box !important;
   font-size: 10px !important;
   font-weight: 600 !important;
-  padding: 6px 4px !important;  /* తగినంత నిలువు స్థలం ఇస్తుంది */
+  padding: 6px 4px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -117,7 +127,7 @@
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
-  flex-shrink: 0 !important;   /* ఎట్టి పరిస్థితుల్లోనూ బటన్ కుదించబడదు */
+  flex-shrink: 0 !important;
 }
 
 /* Dharani Input బాక్స్ బటన్ల వరుసకు సరిపోయేలా అమరిక */
@@ -129,4 +139,5 @@
   padding: 4px 6px !important;
   border-radius: 6px !important;
   border: 1px solid #cbd5e1 !important;
+  background: #ffffff !important;
 }
