@@ -8,7 +8,7 @@
   "start_url": "/Agriconnect-web/",
   "scope": "/Agriconnect-web/",
   "display": "standalone",
-  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "display_override": ["window-controls-overlay", "tabbed", "standalone", "minimal-ui"],
   "orientation": "portrait",
   "background_color": "#1b5e20",
   "theme_color": "#1b5e20",
@@ -128,6 +128,12 @@
       "url": "https://kishoreee226-netizen.github.io/Agriconnect-web/manifest.json"
     }
   ],
+  "edge_side_panel": {
+    "preferred_width": 400
+  },
+  "note_taking": {
+    "new_note_url": "/Agriconnect-web/"
+  },
   "iarc_rating_id": "e84b072d-71b3-4d3e-86ae-31a8ce4e53b7",
   "scope_extensions": [
     { "origin": "https://kishoreee226-netizen.github.io" }
