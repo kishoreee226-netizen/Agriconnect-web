@@ -2,74 +2,111 @@
    Company Header & Footer Module Styles
    ========================================== */
 
+/* --- Header & Branding Styles --- */
+header,
 .app-header-container {
-  background: linear-gradient(135deg, #1b5e20 0%, #2e7d32 100%);
-  color: #ffffff;
-  padding: 14px 16px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  background-color: #1b5e20;
+  color: white;
+  padding: 6px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
 }
 
 .header-brand {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 12px;
-  max-width: 480px;
-  margin: 0 auto;
+  cursor: pointer;
 }
 
 .header-logo {
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
-  object-fit: cover;
-  background: #ffffff;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: white;
   padding: 2px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .header-logo.is-hidden {
   display: none;
 }
 
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: left;
+}
+
 .brand-text h1 {
   margin: 0;
   font-size: 20px;
-  font-weight: 800;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.1;
   letter-spacing: 0.3px;
 }
 
 #header-tagline {
   margin: 2px 0 0 0;
-  font-size: 11.5px;
-  color: #dcfce7;
-  font-weight: 600;
+  font-size: 12.5px;
+  background: linear-gradient(135deg, #FFF176 0%, #FFD700 50%, #FFA000 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  font-style: italic;
+  font-family: 'Brush Script MT', 'Segoe Script', 'Great Vibes', cursive, sans-serif;
+  letter-spacing: 0.7px;
+  font-weight: 700;
+  line-height: 1.1;
 }
 
+/* --- App Footer Styles --- */
 .app-footer {
-  background: #f8fafc;
-  border-top: 1px solid #e2e8f0;
-  padding: 18px 14px;
+  max-width: 420px;
+  margin: 20px auto 10px auto;
   text-align: center;
-  margin-top: 24px;
-  color: #475569;
+  border-top: 1px solid #e0e0e0;
+  padding: 14px 10px;
+  line-height: 1.5;
+  box-sizing: border-box;
 }
 
 .footer-company-name {
-  margin: 0 0 4px 0;
+  color: #4caf50;
   font-size: 13px;
-  font-weight: 800;
-  color: #1b5e20;
+  font-weight: 700;
+  margin: 0 0 4px 0;
+  letter-spacing: 0.5px;
 }
 
-.footer-udyam-text,
-.footer-address-text,
-.footer-copy-text {
+.footer-udyam-text {
   margin: 3px 0;
   font-size: 11px;
-  color: #64748b;
+  color: #e0e0e0;
+  font-weight: 500;
 }
 
 .footer-udyam-val {
-  font-weight: 700;
-  color: #334155;
+  color: #cc9900;
+  font-weight: 600;
+}
+
+.footer-address-text {
+  margin: 3px 0;
+  font-size: 11px;
+  color: #cfd8dc;
+}
+
+.footer-copy-text {
+  margin-top: 8px;
+  color: #90a4ae;
+  font-size: 10px;
 }
