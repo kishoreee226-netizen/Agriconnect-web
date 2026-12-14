@@ -3,7 +3,7 @@
   if (!document.querySelector('link[href*="voice/voice.css"]')) {
     const link = document.createElement("link");
     link.rel = "stylesheet";
-    link.href = "voice/voice.css?v=1.0";
+    link.href = "voice/voice.css?v=1.1";
     document.head.appendChild(link);
   }
 
