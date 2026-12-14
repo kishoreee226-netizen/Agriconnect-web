@@ -1,26 +1,30 @@
-const CACHE_NAME = 'agriconnect-v3';
+const CACHE_NAME = 'agriconnect-v4';
 const ASSETS_TO_CACHE = [
   '/Agriconnect-web/',
   '/Agriconnect-web/index.html',
   '/Agriconnect-web/style.css',
-  '/Agriconnect-web/app.js',
+  '/Agriconnect-web/state.js',
   '/Agriconnect-web/firebase-db.js',
+  '/Agriconnect-web/manifest.json',
   '/Agriconnect-web/logo.png',
-  '/Agriconnect-web/manifest.json'
+  '/Agriconnect-web/favicon.png',
+  '/Agriconnect-web/icon-192.png',
+  '/Agriconnect-web/icon-512.png',
   '/Agriconnect-web/services.html',
-  '/Agriconnect-web/privacy.html',
   '/Agriconnect-web/terms.html',
-
+  '/Agriconnect-web/privacy.html'
 ];
 
-// 1. Install Event: Cache Core Assets
+// 1. Install Event: Cache Core Assets Safely
 self.addEventListener('install', (event) => {
+  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE);
+      return Promise.allSettled(
+        ASSETS_TO_CACHE.map((url) => cache.add(url))
+      );
     })
   );
-  self.skipWaiting();
 });
 
 // 2. Activate Event: Clean up old caches
@@ -35,9 +39,8 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// 3. Fetch Event: Network-first with Cache Fallback (Smart Offline Handling)
+// 3. Fetch Event: Network-first with Dynamic Cache Fallback
 self.addEventListener('fetch', (event) => {
-  // Only handle GET requests
   if (event.request.method !== 'GET') return;
 
   event.respondWith(
@@ -52,12 +55,10 @@ self.addEventListener('fetch', (event) => {
         return networkResponse;
       })
       .catch(() => {
-        // నెట్‌వర్క్ ఫెయిల్ అయినప్పుడు క్యాష్ నుంచి ఫైల్ ఇస్తుంది
         return caches.match(event.request).then((cachedResponse) => {
           if (cachedResponse) {
             return cachedResponse;
           }
-          // పేజీ లోడ్ కాకపోతే హోమ్ పేజీ చూపిస్తుంది
           if (event.request.mode === 'navigate') {
             return caches.match('/Agriconnect-web/index.html');
           }
@@ -79,8 +80,8 @@ self.addEventListener('push', (event) => {
 
   const options = {
     body: data.body,
-    icon: '/Agriconnect-web/logo.png',
-    badge: '/Agriconnect-web/logo.png',
+    icon: '/Agriconnect-web/icon-192.png',
+    badge: '/Agriconnect-web/icon-192.png',
     vibrate: [200, 100, 200],
     data: {
       url: data.url || '/Agriconnect-web/'
@@ -111,19 +112,19 @@ self.addEventListener('notificationclick', (event) => {
   );
 });
 
-// 6. Background Sync Event
+// 6. Background Sync & Periodic Sync
 self.addEventListener('sync', (event) => {
   if (event.tag === 'sync-farming-data') {
     console.log('AgriConnect: Syncing background data...');
   }
 });
-// Periodic Background Sync for Agriculture News & Updates
+
 self.addEventListener('periodicsync', (event) => {
   if (event.tag === 'agri-news-sync') {
     event.waitUntil(
       fetch('/Agriconnect-web/index.html')
         .then((response) => {
-          return caches.open('agriconnect-v1').then((cache) => {
+          return caches.open(CACHE_NAME).then((cache) => {
             return cache.put('/Agriconnect-web/index.html', response);
           });
         })
@@ -131,4 +132,3 @@ self.addEventListener('periodicsync', (event) => {
     );
   }
 });
-
