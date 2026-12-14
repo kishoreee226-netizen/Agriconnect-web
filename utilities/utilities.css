@@ -36,6 +36,19 @@
   gap: 6px;
 }
 
+.agri-util-badge {
+  margin-left: auto;
+  font-size: 0.72rem;
+  background: #e8f5e9;
+  color: #2e7d32;
+  border: 1px solid #c8e6c9;
+  padding: 3px 9px;
+  border-radius: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 /* 2 Columns Grid Layout */
 #agriUtilitiesGrid {
   display: grid;
