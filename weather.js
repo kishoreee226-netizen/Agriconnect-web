@@ -1507,17 +1507,35 @@ async function fetchAreaNameForFarm(lat, lon) {
   } catch (e) {}
 }
 
-// 7. ఎంచుకున్న పొలం నివేదికను తీసివేయడం
+// 7. ఎంచుకున్న పొలం నివేదికను తీసివేయడం & Rain Mode క్లియర్ చేయడం
 window.clearSelectedFarm = function() {
   const section = document.getElementById("selectedFarmReportSection");
   if (section) section.style.display = "none";
   selectedFarmLat = null;
   selectedFarmLon = null;
+
   if (farmMarker && farmMap) {
     farmMap.removeLayer(farmMarker);
     farmMarker = null;
   }
+
+  // 1. వర్షం ఎఫెక్ట్ & డార్క్ స్కై వెంటనే ఆపడం
+  if (typeof window.stopLiveRainEffect === 'function') {
+    window.stopLiveRainEffect();
+  } else if (typeof stopLiveRainEffect === 'function') {
+    stopLiveRainEffect();
+  }
+
+  // 2. తిరిగి మీ లైవ్ GPS లొకేషన్ వాతావరణం & సమయాన్ని రీ-లోడ్ చేయడం
+  if (typeof window.initLiveLocationWeather === 'function') {
+    window.initLiveLocationWeather();
+  } else if (typeof initLiveLocationWeather === 'function') {
+    initLiveLocationWeather();
+  } else if (typeof window.getLiveLocation === 'function') {
+    window.getLiveLocation();
+  }
 };
+
 // 1. ఆడియో సలహా చదివి వినిపించే ఫంక్షన్ (Web Speech API)
 window.speakFarmAdvisory = function(type) {
   if (!('speechSynthesis' in window)) {
@@ -1605,7 +1623,7 @@ window.saveCurrentFarmLocation = function() {
 };
 
 //---Live rain display function----
-function startLiveRainEffect(dropCount = 40) {
+window.startLiveRainEffect = function(dropCount = 40) {
   document.body.classList.add('monsoon-dark-sky');
   let container = document.getElementById('liveRainContainer');
   if (!container) {
@@ -1625,13 +1643,13 @@ function startLiveRainEffect(dropCount = 40) {
     drop.style.animationDelay = (Math.random() * 2) + 's';
     container.appendChild(drop);
   }
-}
+};
 
-function stopLiveRainEffect() {
+window.stopLiveRainEffect = function() {
   document.body.classList.remove('monsoon-dark-sky');
   const container = document.getElementById('liveRainContainer');
   if (container) {
     container.innerHTML = '';
     container.style.display = 'none';
   }
-}
+};
