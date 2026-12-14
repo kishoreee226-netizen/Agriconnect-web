@@ -8,7 +8,7 @@
 
   async function initConfigTemplate() {
     try {
-      const res = await fetch("config/config.html?v=1.1");
+      const res = await fetch("config/config.html?v=1.2");
       if (!res.ok) throw new Error("Config template load failed");
       const html = await res.text();
 
