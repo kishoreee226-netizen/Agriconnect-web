@@ -4,21 +4,23 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AgriConnect</title>
-  <link rel="stylesheet" href="style.css?v=999">
-<link rel="stylesheet" href="config/config.css?v=1.2">
+
+  <!-- Core & Module Stylesheets -->
+  <link rel="stylesheet" href="style.css?v=1.0">
+  <link rel="stylesheet" href="config/config.css?v=1.5">
+  <link rel="stylesheet" href="voice/voice.css?v=2.2">
+
   <!-- Free Leaflet Map Library for Farm Pin Selection -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
-<script src="https://cdn.jsdelivr.net/npm/eruda"></script><script>eruda.init();</script>
 
 <body>
-
-<!-- App Header Slot (Menu & Branding రెండూ ఇందులోనే వస్తాయి) -->
+  <!-- App Header Slot (Branding & Hamburger Menu) -->
   <header id="appMainHeader" class="app-header-container"></header>
 
+  <!-- Main App Widgets Container -->
   <div class="container">
-    
     <!-- 1st: Farmer Widget Container -->
     <div id="farmer-post-container"></div>
 
@@ -28,80 +30,66 @@
     <!-- 3rd: Equipment / Seeds / Provider Container -->
     <div id="provider-container"></div>
 
-    <!-- SMART Agri Tools (8 Power Tools) -->
+    <!-- 4th: SMART Agri Tools (8 Power Tools) -->
     <div id="agri-tools-box"></div>
 
-    <!-- Utilities Section Slot -->
+    <!-- 5th: Utilities Section Slot -->
     <div id="utilitiesMountSlot"></div>
 
-    <!-- 4th: Wallet Widget Container -->
+    <!-- 6th: Wallet Widget Container -->
     <div id="wallet-container"></div>
 
-    <!-- 5th: Weather Widget Container -->
+    <!-- 7th: Weather Widget Container -->
     <div id="weather-container"></div>
 
-    <!-- 6th: Market / Mandi Widget Container -->
+    <!-- 8th: Market / Mandi Widget Container -->
     <div id="mandi-container"></div>
   </div>
 
-<!-- App Footer Slot -->
+  <!-- App Footer Slot -->
   <footer id="appMainFooter" class="app-footer"></footer>
 
-  <!-- Firebase SDKs -->
+  <!-- =========================================================
+       1. FIREBASE & GLOBAL STATE (Must Load First)
+       ========================================================= -->
   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js?v=1.0"></script>
+  <script src="firebase-db.js?v=1.0"></script>
+  <script src="state.js?v=1.0"></script>
 
-  <!-- 1. Config & Core Services -->
+  <!-- =========================================================
+       2. HTML & CSS TEMPLATE LOADERS (Injects UI into Slots)
+       ========================================================= -->
+  <script src="config/config-loader.js?v=1.5"></script>
+  <script src="menu/menu-loader.js?v=1.0"></script>
+  <script src="voice/voice-loader.js?v=2.2"></script>
+  <script src="tools/tools-loader.js?v=1.0"></script>
+  <script src="utilities/utilities-loader.js?v=1.0"></script>
+  <script src="weather/weather-loader.js?v=1.0"></script>
+  <script src="mandi/mandi-loader.js?v=1.0"></script>
+  <script src="wallet/wallet-loader.js?v=1.0"></script>
+  <script src="auth/auth-loader.js?v=1.0"></script>
+  <script src="farmer/farmer-loader.js?v=1.0"></script>
+  <script src="labour/labour-loader.js?v=1.0"></script>
+  <script src="provider/provider-loader.js?v=1.0"></script>
+  <script src="role/role-loader.js?v=1.0"></script>
 
-  <!-- Config 4-File Module -->
-<script src="config/config-loader.js?v=1.0"></script>
-<script src="config/config.js?v=1.0"></script>
+  <!-- =========================================================
+       3. MODULE BUSINESS LOGIC (Runs After DOM & Templates)
+       ========================================================= -->
+  <script src="config/config.js?v=1.5"></script>
+  <script src="voice/voice.js?v=1.0"></script>
+  <script src="weather/weather.js?v=1.0"></script>
+  <script src="mandi/mandi.js?v=1.0"></script>
+  <script src="auth/auth.js?v=1.0"></script>
+  <script src="farmer/farmer.js?v=1.0"></script>
+  <script src="labour/labour.js?v=1.0"></script>
+  <script src="provider/provider.js?v=1.0"></script>
+  <script src="role/role.js?v=1.0"></script>
 
-  <script src="firebase-config.js?v=999"></script>
-  <script src="firebase-db.js?v=999"></script>
-  
-<!-- 1. Global Core Data Store (First) -->
-<script src="state.js"></script>
-
-  <!-- 2. Common Tools & Menus -->
-  <script src="tools/tools-loader.js" defer></script>
-  <script src="menu/menu-loader.js" defer></script>
-  <script src="utilities/utilities-loader.js" defer></script>
-
-  <!-- 3. Sub-modules & Helpers -->
-  <!-- Voice 4-File Module -->
-<script src="voice/voice-loader.js?v=1.0"></script>
-<script src="voice/voice.js?v=1.0"></script>
-
-<!-- Weather 4-File Module -->
-<script src="weather/weather-loader.js?v=1.0"></script>
-<script src="weather/weather.js?v=1.0"></script>
-
-<!-- Mandi 4-File Module -->
-<script src="mandi/mandi-loader.js?v=1.0"></script>
-<script src="mandi/mandi.js?v=1.0"></script>
-
-  <!-- 4. Plugin Architecture Services -->
-
-<script src="auth/auth-loader.js"></script>
-
-  <!-- 5. Core Feature Loaders (4-File Pattern) -->
-  <script src="wallet/wallet-loader.js?v=1.0" defer></script>
- 
-
-<!-- Core Modules Loaders -->
-<script src="farmer/farmer-loader.js"></script>
-<script src="labour/labour-loader.js"></script>
-<script src="provider/provider-loader.js"></script>
-<script src="role/role-loader.js"></script>
-
-<!-- Business Logic Scripts -->
-<script src="auth/auth.js"></script>
-<script src="farmer/farmer.js"></script>
-<script src="labour/labour.js"></script>
-<script src="provider/provider.js"></script>
-<script src="role/role.js"></script>
-
-
+  <!-- Mobile Debug Console (Eruda - లైవ్ కి వెళ్ళేటప్పుడు దీన్ని తీసేయవచ్చు) -->
+  <script src="https://cdn.jsdelivr.net/npm/eruda"></script>
+  <script>eruda.init();</script>
 </body>
 </html>
