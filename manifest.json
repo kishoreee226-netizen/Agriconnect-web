@@ -9,6 +9,7 @@
   "scope": "/Agriconnect-web/",
   "display": "standalone",
   "display_override": ["window-controls-overlay", "tabbed", "standalone", "minimal-ui"],
+"tab_strip": { "home_tab": { "url": "/Agriconnect-web/" }, "new_tab_button": { "url": "/Agriconnect-web/" } },
   "orientation": "portrait",
   "background_color": "#1b5e20",
   "theme_color": "#1b5e20",
