@@ -15,6 +15,17 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
+/* Provider Card Matching Border (Farmer=Green, Labour=Orange, Provider=Blue) */
+#provider-container > div,
+.provider-card {
+  background: #ffffff;
+  border: 2px solid #0284c7 !important;
+  border-radius: 14px !important;
+  padding: 14px;
+  margin-bottom: 14px;
+  box-shadow: 0 3px 10px rgba(2, 132, 199, 0.08);
+}
+
 .agri-title-provider {
   color: #0369a1;
   font-size: 16px;
