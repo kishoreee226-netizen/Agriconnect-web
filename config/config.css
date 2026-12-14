@@ -60,21 +60,22 @@ header,
   line-height: 1.1 !important;
 }
 
-/* --- App Footer Styles (Dark Green Card Theme) --- */
+/* App Footer (Sleek Dark Black Theme) */
 .app-footer {
   max-width: 480px;
-  margin: 20px auto 14px auto;
-  background: linear-gradient(135deg, #1b5e20 0%, #144317 100%);
-  border-radius: 14px;
+  margin: 22px auto 14px auto;
+  background-color: #121417;
+  border-radius: 12px;
   text-align: center;
+  border-top: 2px solid #2e7d32;
   padding: 16px 12px;
   line-height: 1.5;
   box-sizing: border-box;
-  box-shadow: 0 3px 10px rgba(27, 94, 32, 0.18);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
 }
 
 .footer-company-name {
-  color: #81c784;
+  color: #4caf50;
   font-size: 13.5px;
   font-weight: 700;
   margin: 0 0 4px 0;
@@ -84,24 +85,23 @@ header,
 .footer-udyam-text {
   margin: 3px 0;
   font-size: 11px;
-  color: #e8f5e9;
+  color: #e0e0e0;
   font-weight: 500;
 }
 
 .footer-udyam-val {
-  color: #ffd54f;
-  font-weight: 700;
+  color: #cc9900;
+  font-weight: 600;
 }
 
 .footer-address-text {
   margin: 3px 0;
   font-size: 11px;
-  color: #c8e6c9;
+  color: #cfd8dc;
 }
 
 .footer-copy-text {
   margin-top: 8px;
-  color: #a5d6a7;
+  color: #90a4ae;
   font-size: 10px;
 }
-
