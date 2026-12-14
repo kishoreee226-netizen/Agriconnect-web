@@ -4,8 +4,8 @@
 
 .floating-mic-btn {
   position: fixed;
-  bottom: 45px !important;
-  right: 14px !important;
+  bottom: 24px;
+  right: 14px;
   width: 48px;
   height: 48px;
   border-radius: 50%;
