@@ -82,10 +82,10 @@ const bottomSheetData = {
       </ul>
 
       <div class="support-action-box">
-        <a href="https://wa.me/919000000000?text=%E0%B0%A8%E0%B0%AE%E0%B0%B8%E0%B1%8D%E0%B0%A4%E0%B1%87%20AgriConnect%20Support%2C%20%E0%B0%A8%E0%B0%BE%E0%B0%95%E0%B1%81%20%E0%B0%B8%E0%B0%B9%E0%B0%BE%E0%B0%AF%E0%B0%82%20%E0%B0%95%E0%B0%BE%E0%B0%B5%E0%B0%BE%E0%B0%B2%E0%B0%BF." target="_blank" rel="noopener noreferrer" class="support-btn wa">
+        <a href="https://wa.me/919948932297?text=%E0%B0%A8%E0%B0%AE%E0%B0%B8%E0%B1%8D%E0%B0%A4%E0%B1%87%20AgriConnect%20Support%2C%20%E0%B0%A8%E0%B0%BE%E0%B0%95%E0%B1%81%20%E0%B0%B8%E0%B0%B9%E0%B0%BE%E0%B0%AF%E0%B0%82%20%E0%B0%95%E0%B0%BE%E0%B0%B5%E0%B0%BE%E0%B0%B2%E0%B0%BF." target="_blank" rel="noopener noreferrer" class="support-btn wa">
           💬 WhatsApp ద్వారా సంప్రదించండి
         </a>
-        <a href="tel:+919000000000" class="support-btn call">
+        <a href="tel:+919948932297" class="support-btn call">
           📞 నేరుగా కాల్ చేయండి
         </a>
         <a href="mailto:agriconnect.office@gmail.com?subject=AgriConnect%20App%20Support" class="support-btn mail">
@@ -122,7 +122,7 @@ const bottomSheetData = {
           <li>మీ పోస్ట్‌లకు <b>Top Priority</b> (ముందుగా కనిపిస్తాయి)</li>
           <li>ప్రత్యేక మార్కెట్ ధరల అలర్ట్స్ & 24/7 సపోర్ట్</li>
         </ul>
-        <a href="https://wa.me/919000000000?text=%E0%B0%A8%E0%B0%AE%E0%B0%B8%E0%B1%8D%E0%B0%A4%E0%B1%87%20AgriConnect%2C%20%E0%B0%A8%E0%B1%87%E0%B0%A8%E0%B1%81%20Pro%20Subscription%20%E0%B0%AA%E0%B1%8D%E0%B0%B2%E0%B0%BE%E0%B0%A8%E0%B1%8D%20%E0%B0%A4%E0%B1%80%E0%B0%B8%E0%B1%81%E0%B0%95%E0%B1%8B%E0%B0%B5%E0%B0%BE%E0%B0%B2%E0%B0%A8%E0%B1%81%E0%B0%95%E0%B1%81%E0%B0%82%E0%B0%9F%E0%B1%81%E0%B0%A8%E0%B1%8D%E0%B0%A8%E0%B0%BE%E0%B0%A8%E0%B1%81." target="_blank" rel="noopener noreferrer" class="support-btn wa" style="display:block; text-align:center;">
+        <a href="https://wa.me/919948932297?text=%E0%B0%A8%E0%B0%AE%E0%B0%B8%E0%B1%8D%E0%B0%A4%E0%B1%87%20AgriConnect%2C%20%E0%B0%A8%E0%B1%87%E0%B0%A8%E0%B1%81%20Pro%20Subscription%20%E0%B0%AA%E0%B1%8D%E0%B0%B2%E0%B0%BE%E0%B0%A8%E0%B1%8D%20%E0%B0%A4%E0%B1%80%E0%B0%B8%E0%B1%81%E0%B0%95%E0%B1%8B%E0%B0%B5%E0%B0%BE%E0%B0%B2%E0%B0%A8%E0%B1%81%E0%B0%95%E0%B1%81%E0%B0%82%E0%B0%9F%E0%B1%81%E0%B0%A8%E0%B1%8D%E0%B0%A8%E0%B0%BE%E0%B0%A8%E0%B1%81." target="_blank" rel="noopener noreferrer" class="support-btn wa" style="display:block; text-align:center;">
           👑 WhatsApp ద్వారా Pro ప్లాన్ పొందండి
         </a>
       </div>
