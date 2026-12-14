@@ -88,7 +88,7 @@ const bottomSheetData = {
         <a href="tel:+919000000000" class="support-btn call">
           📞 నేరుగా కాల్ చేయండి
         </a>
-        <a href="mailto:agriconnect.support@gmail.com?subject=AgriConnect%20App%20Support" class="support-btn mail">
+        <a href="mailto:agriconnect.office@gmail.com?subject=AgriConnect%20App%20Support" class="support-btn mail">
           ✉️ Email పంపండి (agriconnect.office@gmail.com)
         </a>
       </div>
