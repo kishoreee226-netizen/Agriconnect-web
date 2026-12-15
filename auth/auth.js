@@ -12,13 +12,24 @@ window.AppState.currentRole = null;
     if (saved) {
       const parsed = JSON.parse(saved);
       if (parsed && parsed.phone) {
+        const primaryRole = String(parsed.roleType || parsed.userType || 'FARMER').toUpperCase();
+        const normalizedPrimary = (primaryRole === 'LABOUR_ONLY' || primaryRole.includes('LABOUR'))
+          ? 'LABOUR'
+          : (primaryRole.includes('PROVIDER') ? 'PROVIDER' : 'FARMER');
+
         window.AppState.isLoggedIn = true;
         window.AppState.userProfile = parsed;
-        window.AppState.userType = parsed.roleType || 'FARMER';
+        window.AppState.userType = normalizedPrimary;
         window.AppState.providerType = parsed.providerType || 'equipment';
-        
-        const savedRole = localStorage.getItem("agri_current_active_role");
-        window.AppState.currentRole = savedRole || ((parsed.roleType === 'LABOUR_ONLY' || parsed.roleType === 'LABOUR') ? 'LABOUR' : 'FARMER');
+
+        // Direct LABOUR లేదా PROVIDER అయితే ఎప్పుడూ వాళ్ల స్వంత రోల్‌నే ఉంచాలి
+        if (normalizedPrimary === 'LABOUR' || normalizedPrimary === 'PROVIDER') {
+          window.AppState.currentRole = normalizedPrimary;
+          localStorage.setItem("agri_current_active_role", normalizedPrimary);
+        } else {
+          const savedRole = localStorage.getItem("agri_current_active_role");
+          window.AppState.currentRole = savedRole || 'FARMER';
+        }
       }
     }
   } catch (e) {
@@ -56,7 +67,10 @@ window.registerUniversalUser = function(profileData) {
   }
 
   const cleanPhone = phone.trim();
-  const assignedRole = (roleType === 'LABOUR_ONLY' || roleType === 'LABOUR') ? 'LABOUR' : (roleType || 'FARMER');
+  const rawRole = String(roleType || 'FARMER').toUpperCase();
+  const assignedRole = (rawRole === 'LABOUR_ONLY' || rawRole.includes('LABOUR'))
+    ? 'LABOUR'
+    : (rawRole.includes('PROVIDER') ? 'PROVIDER' : 'FARMER');
 
   const profile = {
     name: name.trim(),
@@ -64,6 +78,7 @@ window.registerUniversalUser = function(profileData) {
     village: village.trim(),
     roleType: assignedRole,
     userType: assignedRole,
+    role: assignedRole,
     providerType: providerType || window.AppState.providerType || 'equipment',
     pin: cleanPin,
     updatedAt: new Date().toISOString()
@@ -102,20 +117,42 @@ window.loginWithPin = async function(phone, inputPin, expectedRole = 'FARMER') {
     alert("దయచేసి 4 అంకెల పిన్ నమోదు చేయండి."); return false;
   }
 
+  const normalizedExpected = String(expectedRole || 'FARMER').toUpperCase().includes('LABOUR')
+    ? 'LABOUR'
+    : (String(expectedRole || 'FARMER').toUpperCase().includes('PROVIDER') ? 'PROVIDER' : 'FARMER');
+
+  // Helper to apply clean login state
+  const applyVerifiedUserSession = (userObj) => {
+    const finalRole = normalizedExpected;
+    const syncedUser = {
+      ...userObj,
+      roleType: finalRole,
+      userType: finalRole,
+      role: finalRole
+    };
+
+    window.AppState.isLoggedIn = true;
+    window.AppState.userProfile = syncedUser;
+    window.AppState.userType = finalRole;
+    window.AppState.currentRole = finalRole;
+    window.AppState.providerType = syncedUser.providerType || 'equipment';
+
+    try {
+      localStorage.setItem("agri_user_profile", JSON.stringify(syncedUser));
+      localStorage.setItem("agri_last_user", JSON.stringify(syncedUser));
+      localStorage.setItem("agri_current_active_role", finalRole);
+    } catch (e) {}
+
+    return syncedUser;
+  };
+
   // A. LocalStorage Check
   try {
     const saved = localStorage.getItem("agri_user_profile") || localStorage.getItem("agri_last_user");
     if (saved) {
       const user = JSON.parse(saved);
       if (user.phone === cleanPhone && user.pin === cleanPin) {
-        const assignedRole = expectedRole || user.roleType || 'FARMER';
-        window.AppState.isLoggedIn = true;
-        window.AppState.userProfile = user;
-        window.AppState.userType = assignedRole;
-        window.AppState.currentRole = assignedRole;
-        localStorage.setItem("agri_user_profile", JSON.stringify(user));
-        localStorage.setItem("agri_current_active_role", assignedRole);
-        return user;
+        return applyVerifiedUserSession(user);
       }
     }
   } catch (e) {}
@@ -127,15 +164,7 @@ window.loginWithPin = async function(phone, inputPin, expectedRole = 'FARMER') {
       if (snap.exists) {
         const cloudUser = snap.data();
         if (cloudUser.pin === cleanPin) {
-          const assignedRole = expectedRole || cloudUser.roleType || 'FARMER';
-          window.AppState.isLoggedIn = true;
-          window.AppState.userProfile = cloudUser;
-          window.AppState.userType = assignedRole;
-          window.AppState.currentRole = assignedRole;
-          localStorage.setItem("agri_user_profile", JSON.stringify(cloudUser));
-          localStorage.setItem("agri_last_user", JSON.stringify(cloudUser));
-          localStorage.setItem("agri_current_active_role", assignedRole);
-          return cloudUser;
+          return applyVerifiedUserSession(cloudUser);
         } else {
           alert("తప్పుడు పిన్! దయచేసి సరైన 4 అంకెల పిన్ నమోదు చేయండి."); return false;
         }
@@ -156,11 +185,17 @@ window.logoutUser = function() {
   if (window.AppState) {
     window.AppState.isLoggedIn = false;
     window.AppState.userProfile = null;
+    window.AppState.userType = null;
+    window.AppState.providerType = null;
     window.AppState.currentRole = "GUEST";
   }
-  localStorage.removeItem("agri_user_profile");
-  localStorage.removeItem("agri_current_active_role");
-  
+  try {
+    localStorage.removeItem("agri_user_profile");
+    localStorage.removeItem("agri_last_user");
+    localStorage.removeItem("agri_current_active_role");
+    localStorage.removeItem("agri_user_role");
+  } catch (e) {}
+
   if (typeof window.applyUserRoleView === 'function') {
     window.applyUserRoleView();
   } else {
@@ -186,7 +221,10 @@ window.AuthModule = {
 
   open: function(options = {}) {
     const rawRole = (typeof options === 'string') ? options : (options.role || 'FARMER');
-    this.currentRole = (rawRole === 'LABOUR_ONLY' || rawRole === 'LABOUR') ? 'LABOUR' : rawRole;
+    const upperRole = String(rawRole).toUpperCase();
+    this.currentRole = (upperRole === 'LABOUR_ONLY' || upperRole.includes('LABOUR'))
+      ? 'LABOUR'
+      : (upperRole.includes('PROVIDER') ? 'PROVIDER' : 'FARMER');
     this.targetContainer = options.target || null;
 
     const modal = document.getElementById('agriAuthModal');
@@ -194,7 +232,7 @@ window.AuthModule = {
 
     const cfg = this.roleConfigs[this.currentRole] || this.roleConfigs.FARMER;
     modal.className = `agri-auth-overlay ${cfg.theme}`;
-    
+
     const iconEl = document.getElementById('authBadgeIcon');
     const badgeEl = document.getElementById('authBadgeText');
     if (iconEl) iconEl.innerText = cfg.icon;
