@@ -1,4 +1,4 @@
-// control/admin-hub.js - Clean Modular Admin Controller
+// control/admin-hub.js - Clean Modular Admin Controller with Pro Expiry, Online Presence & Force Update
 
 window.AdminHub = (function() {
   const MASTER_ADMIN_PIN = "852026";
@@ -25,6 +25,32 @@ window.AdminHub = (function() {
     if (r.includes('LABOUR')) return 'LABOUR';
     if (r.includes('PROVIDER') || r === 'EQUIPMENT' || r === 'TRANSPORT' || r === 'SEEDS') return 'PROVIDER';
     return 'FARMER';
+  }
+
+  function isUserOnlineRecently(u) {
+    if (!u.isOnline || !u.lastSeen) return false;
+    const diffMs = Date.now() - new Date(u.lastSeen).getTime();
+    return diffMs >= 0 && diffMs < 3 * 60 * 1000; // చివరి 3 నిమిషాలలో యాక్టివ్ గా ఉంటే Online
+  }
+
+  function formatShortDate(iso) {
+    if (!iso) return '-';
+    try {
+      const d = new Date(iso);
+      return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    } catch (e) {
+      return '-';
+    }
+  }
+
+  function formatLastSeen(iso) {
+    if (!iso) return 'తెలియదు';
+    try {
+      const d = new Date(iso);
+      return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    } catch (e) {
+      return '-';
+    }
   }
 
   function unlock() {
@@ -59,6 +85,7 @@ window.AdminHub = (function() {
       const cfg = doc.exists ? doc.data() : {};
       const appBadge = document.getElementById('appStatusBadge');
       const noticeBadge = document.getElementById('noticeStatusBadge');
+      const verBadge = document.getElementById('versionStatusBadge');
 
       if (cfg.isAppPaused) {
         appBadge.textContent = "⏸️ PAUSED";
@@ -76,6 +103,11 @@ window.AdminHub = (function() {
       } else {
         noticeBadge.textContent = "OFF";
         noticeBadge.className = "status-pill";
+      }
+
+      if (cfg.appVersion && verBadge) {
+        verBadge.textContent = cfg.appVersion;
+        document.getElementById('appVersionInput').value = cfg.appVersion;
       }
     });
   }
@@ -107,6 +139,21 @@ window.AdminHub = (function() {
       updatedAt: new Date().toISOString()
     }, { merge: true });
     alert(isActive ? "📢 గ్లోబల్ నోటిఫికేషన్ అందరికీ పంపబడింది!" : "నోటిఫికేషన్ ఆపివేయబడింది.");
+  }
+
+  async function pushAppUpdate() {
+    const db = getDB();
+    if (!db) return;
+    const ver = document.getElementById('appVersionInput').value.trim();
+    if (!ver) {
+      alert("దయచేసి కొత్త వెర్షన్ నంబర్ (ఉదా: v1.1) నమోదు చేయండి.");
+      return;
+    }
+    await db.collection('app_controls').doc('global').set({
+      appVersion: ver,
+      updatedAt: new Date().toISOString()
+    }, { merge: true });
+    alert(`🚀 వెర్షన్ ${ver} అప్‌డేట్ అలర్ట్ అందరు యూజర్లకు పంపబడింది!`);
   }
 
   async function loadAllData() {
@@ -153,9 +200,13 @@ window.AdminHub = (function() {
     const farmers = state.users.filter(u => normalizeRole(u.roleType || u.role) === 'FARMER');
     const labour = state.users.filter(u => normalizeRole(u.roleType || u.role) === 'LABOUR');
     const providers = state.users.filter(u => normalizeRole(u.roleType || u.role) === 'PROVIDER');
+    const onlineCount = state.users.filter(isUserOnlineRecently).length;
 
     const solved = state.tickets.filter(t => t.ticketStatus === 'SOLVED').length;
     const pending = state.tickets.filter(t => t.ticketStatus === 'PENDING').length;
+
+    const onlinePill = document.getElementById('onlineUsersPill');
+    if (onlinePill) onlinePill.textContent = `🟢 ${onlineCount} Online`;
 
     document.getElementById('statUsers').innerText = state.users.length;
     document.getElementById('statPro').innerText = state.users.filter(u => u.isPro).length;
@@ -215,6 +266,7 @@ window.AdminHub = (function() {
                       (u.phone || "").includes(query) ||
                       (u.village || "").toLowerCase().includes(query);
         if (!match) return false;
+        if (planFilter === 'ONLINE') return isUserOnlineRecently(u);
         if (planFilter === 'PRO') return Boolean(u.isPro);
         if (planFilter === 'FREE') return !u.isPro;
         if (planFilter === 'BLOCKED') return Boolean(u.isBlocked);
@@ -229,14 +281,21 @@ window.AdminHub = (function() {
       box.innerHTML = filtered.map(u => {
         const roleClass = tab === 'LABOUR' ? 'labour' : (tab === 'PROVIDER' ? 'provider' : 'farmer');
         const subCat = tab === 'PROVIDER' && u.providerType ? ` (${u.providerType})` : '';
+        const onlineNow = isUserOnlineRecently(u);
+        const expiryInfo = (u.isPro && u.proExpiryDate) ? ` | ⏳ గడువు: <b>${formatShortDate(u.proExpiryDate)}</b>` : '';
+
         return `
           <div class="data-card ${u.isBlocked ? 'blocked-user' : ''}">
             <div>
               <strong>${u.name || 'పేరు లేదు'}</strong> (${u.phone})
               <span class="badge ${roleClass}">${tab}${subCat}</span>
+              ${onlineNow ? '<span class="badge online">🟢 ONLINE</span>' : ''}
               ${u.isPro ? '<span class="badge pro">👑 PRO</span>' : ''}
               ${u.isBlocked ? '<span class="badge blocked">⛔ BLOCKED</span>' : ''}
-              <div class="card-meta">📍 ${u.village || '-'} &nbsp;|&nbsp; 🔑 PIN: <b>${u.pin || '----'}</b></div>
+              <div class="card-meta">
+                📍 ${u.village || '-'} &nbsp;|&nbsp; 🔑 PIN: <b>${u.pin || '----'}</b>${expiryInfo}
+                <br>🕒 చివరిసారి: ${onlineNow ? 'ఇప్పుడే యాక్టివ్' : formatLastSeen(u.lastSeen)}
+              </div>
             </div>
             <div class="action-btns">
               <button type="button" class="btn-sm btn-pro" onclick="AdminHub.togglePro('${u.id}', ${!u.isPro})">
@@ -339,11 +398,33 @@ window.AdminHub = (function() {
     }
   }
 
+  // Pro ఇచ్చేటప్పుడు 30 రోజులు / 365 రోజుల గడువు సెట్ చేయడం
   async function togglePro(phoneId, newStatus) {
     const db = getDB();
     if (!db) return;
-    await db.collection('users').doc(phoneId).update({ isPro: newStatus });
-    alert(newStatus ? "👑 Pro సభ్యత్వం యాక్టివేట్ చేయబడింది!" : "Pro సభ్యత్వం తొలగించబడింది.");
+
+    if (newStatus) {
+      const daysInput = prompt("Pro ప్లాన్ గడువు ఎన్ని రోజులు ఇవ్వాలి?\n• నెలవారీ ప్లాన్ కోసం 30 అని రాయండి\n• వార్షిక ప్లాన్ కోసం 365 అని రాయండి", "30");
+      if (daysInput === null) return;
+      const days = parseInt(daysInput.trim(), 10);
+      if (isNaN(days) || days <= 0) {
+        alert("దయచేసి సరైన రోజుల సంఖ్య (ఉదా: 30 లేదా 365) ఇవ్వండి.");
+        return;
+      }
+      const expiryDate = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+      await db.collection('users').doc(phoneId).update({
+        isPro: true,
+        proPlanDays: days,
+        proExpiryDate: expiryDate
+      });
+      alert(`👑 ${days} రోజుల Pro సభ్యత్వం యాక్టివేట్ చేయబడింది! (గడువు: ${formatShortDate(expiryDate)})`);
+    } else {
+      await db.collection('users').doc(phoneId).update({
+        isPro: false,
+        proExpiryDate: null
+      });
+      alert("Pro సభ్యత్వం తొలగించబడింది.");
+    }
     loadAllData();
   }
 
@@ -388,7 +469,6 @@ window.AdminHub = (function() {
     loadAllData();
   }
 
-  // Auto-resume unlocked session on refresh
   if (sessionStorage.getItem('agri_admin_unlocked') === 'true') {
     window.addEventListener('DOMContentLoaded', () => {
       document.getElementById('adminLoginSection')?.classList.add('hidden');
@@ -404,6 +484,7 @@ window.AdminHub = (function() {
     render,
     setAppPause,
     updateGlobalNotice,
+    pushAppUpdate,
     togglePro,
     changePin,
     toggleBlock,
