@@ -13,6 +13,41 @@ window.RoleController = {
     return document.getElementById("provider-hub-container") || document.getElementById("provider-container");
   },
 
+  // అసలు లాగిన్ అయిన ప్రొఫైల్ రోల్ గుర్తించడం (LABOUR లేదా PROVIDER అయితే true వస్తుంది)
+  getPrimaryRegisteredRole: function() {
+    const state = window.AppState || {};
+    let savedProfile = {};
+    try {
+      savedProfile = JSON.parse(localStorage.getItem("agri_user_profile") || "{}");
+    } catch (e) {}
+
+    const profile = state.userProfile || state.user || savedProfile || {};
+    return String(
+      profile.accountType ||
+      profile.role ||
+      profile.roleType ||
+      profile.userType ||
+      profile.type ||
+      state.userType ||
+      ""
+    ).toUpperCase().trim();
+  },
+
+  isDedicatedNonFarmer: function() {
+    const rawRole = this.getPrimaryRegisteredRole();
+    return (
+      rawRole === "LABOUR" ||
+      rawRole === "LABOURONLY" ||
+      rawRole === "LABOUR_ONLY" ||
+      rawRole.includes("LABOUR") ||
+      rawRole === "PROVIDER" ||
+      rawRole === "EQUIPMENT" ||
+      rawRole === "TRANSPORT" ||
+      rawRole === "SEEDS" ||
+      rawRole.includes("PROVIDER")
+    );
+  },
+
   // ఏకైక బాధ్యత: ఏది ఆన్ ఉండాలో, ఏది ఆఫ్ ఉండాలో నిర్ణయించడం
   applyUserRoleView: function() {
     const state = window.AppState;
@@ -25,7 +60,7 @@ window.RoleController = {
     const toolsBox = document.getElementById("agri-tools-box");
     const utilsBox = document.getElementById("utilitiesMountSlot");
 
-      // 1. లాగిన్ కానప్పుడు (Public Landing View)
+    // 1. లాగిన్ కానప్పుడు (Public Landing View)
     if (!state || !state.isLoggedIn) {
       this.removeProfileHeader();
       this.removeRoleSwitchBar();
@@ -35,10 +70,9 @@ window.RoleController = {
 
       // 🌾 రైతు ల్యాండింగ్ కార్డ్
       if (farmerBox) {
-        farmerBox.classList.remove("is-hidden"); // దాగి ఉన్న క్లాస్‌ను ఖచ్చితంగా తీసేయాలి
+        farmerBox.classList.remove("is-hidden");
         farmerBox.style.display = "block";
-        
-        // టెంప్లేట్ లోడ్ అవ్వడానికి కాస్త సమయం పట్టినా సేఫ్‌గా రెండర్ చేసే లాజిక్
+
         const tryRenderFarmer = () => {
           if (typeof window.renderFarmerLandingCard === "function") {
             window.renderFarmerLandingCard();
@@ -75,29 +109,50 @@ window.RoleController = {
       return;
     }
 
+    // 2. Direct Labour లేదా Provider లాగిన్ అయితే వారి రోల్‌నే లాక్ చేయడం
+    const isNonFarmer = this.isDedicatedNonFarmer();
+    if (isNonFarmer) {
+      const rawRole = this.getPrimaryRegisteredRole();
+      const lockedRole = rawRole.includes("LABOUR") ? "LABOUR" : "PROVIDER";
+      state.currentRole = lockedRole;
+      try {
+        localStorage.setItem("agri_current_active_role", lockedRole);
+      } catch (e) {}
+    }
 
-    // 2. లాగిన్ అయినప్పుడు: ప్రొఫైల్ బ్యానర్ & రోల్ స్విచ్ బార్
+    // ప్రొఫైల్ బ్యానర్ & బ్యాడ్జ్ అప్‌డేట్
     this.renderUserProfileBanner();
-        // 🌾 హెడర్/బ్యానర్‌లో పేరు పక్కన బ్యాడ్జ్ టెక్స్ట్ & కలర్ అప్‌డేట్
+
     const badgeEl = document.querySelector(".profile-banner-badge") || document.querySelector(".badge-role") || document.getElementById("profile-badge");
     const current = String(state.currentRole || "FARMER").toUpperCase();
 
     if (badgeEl) {
       if (current === "LABOUR") {
         badgeEl.textContent = "కూలీ (Labour)";
-        badgeEl.style.background = "#ea580c"; // కూలీ ఆరెంజ్ రంగు
+        badgeEl.style.background = "#ea580c";
       } else if (current === "PROVIDER") {
         badgeEl.textContent = "యజమాని (Provider)";
-        badgeEl.style.background = "#0284c7"; // యజమాని బ్లూ రంగు
+        badgeEl.style.background = "#0284c7";
       } else {
         badgeEl.textContent = "రైతు (Farmer)";
-        badgeEl.style.background = "#16a34a"; // రైతు ఆకుపచ్చ రంగు
+        badgeEl.style.background = "#16a34a";
       }
     }
 
-    // 🌾 శాశ్వత స్విచ్ బార్‌ను గ్యాప్‌లో మౌంట్ చేసి బటన్ కలర్ అప్‌డేట్ చేయడం
-    if (typeof window.mountFarmerPersistentSwitchBar === "function") {
-      window.mountFarmerPersistentSwitchBar();
+    // 3. 3-Modes Role Switcher Bar నియంత్రణ (కేవలం Farmer లాగిన్‌కు మాత్రమే)
+    const pSwitch = document.getElementById("persistent-role-switch-bar");
+    if (isNonFarmer) {
+      this.removeRoleSwitchBar();
+      if (pSwitch) {
+        pSwitch.style.display = "none";
+        pSwitch.remove();
+      }
+    } else {
+      if (typeof window.mountFarmerPersistentSwitchBar === "function") {
+        window.mountFarmerPersistentSwitchBar();
+      }
+      const updatedPSwitch = document.getElementById("persistent-role-switch-bar");
+      if (updatedPSwitch) updatedPSwitch.style.display = "flex";
     }
 
     // A. కూలీ మోడ్ (LABOUR)
@@ -105,6 +160,7 @@ window.RoleController = {
       if (farmerBox) farmerBox.style.display = "none";
       if (providerBox) providerBox.style.display = "none";
       if (labourBox) {
+        labourBox.classList.remove("is-hidden");
         labourBox.style.display = "block";
         if (typeof window.renderLabourWidget === "function") window.renderLabourWidget();
       }
@@ -116,11 +172,12 @@ window.RoleController = {
       if (utilsBox) utilsBox.style.display = "none";
     }
 
-    // B. యజమాని మోడ్ (PROVIDER) - రైతు, కూలీ కంటైనర్లు పూర్తిగా ఆఫ్
+    // B. యజమాని మోడ్ (PROVIDER)
     else if (state.currentRole === "PROVIDER") {
       if (farmerBox) farmerBox.style.display = "none";
       if (labourBox) labourBox.style.display = "none";
       if (providerBox) {
+        providerBox.classList.remove("is-hidden");
         providerBox.style.display = "block";
         if (typeof window.renderProviderDashboardView === "function") {
           window.renderProviderDashboardView(providerBox, state.providerType || "equipment");
@@ -139,6 +196,7 @@ window.RoleController = {
       if (labourBox) labourBox.style.display = "none";
       if (providerBox) providerBox.style.display = "none";
       if (farmerBox) {
+        farmerBox.classList.remove("is-hidden");
         farmerBox.style.display = "block";
         if (typeof window.renderFarmerWidget === "function") window.renderFarmerWidget();
       }
@@ -153,22 +211,17 @@ window.RoleController = {
     if (window.WalletModule && typeof window.WalletModule.render === "function") {
       window.WalletModule.render();
     }
-      // 🌾 రైతు ఇతర మోడ్‌లలోకి వెళ్ళినప్పుడు బ్యాక్ బటన్ విజిబిలిటీ లాజిక్
-    const profile = state.userProfile || state.user || {};
-    const baseRole = String(profile.accountType || profile.role || profile.roleType || profile.userType || '').toUpperCase().trim();
-    
-    // కూలీ లేదా ప్రొవైడర్ లాగిన్ అయితే ఇది false అవుతుంది, రైతు అయితే true అవుతుంది
-    const isRealFarmer = !(baseRole === "LABOUR" || baseRole === "LABOURONLY" || baseRole === "LABOUR_ONLY" || baseRole === "PROVIDER");
 
+    // 🌾 రైతు ఇతర మోడ్‌లలోకి వెళ్ళినప్పుడు బ్యాక్ బటన్ విజిబిలిటీ లాజిక్
+    const isRealFarmer = !isNonFarmer;
     const lBack = document.getElementById("labour-back-to-farmer-bar");
     const pBack = document.getElementById("provider-back-to-farmer-bar");
 
     if (lBack) lBack.style.display = isRealFarmer ? "block" : "none";
     if (pBack) pBack.style.display = isRealFarmer ? "block" : "none";
-
   },
 
-    renderUserProfileBanner: function() {
+  renderUserProfileBanner: function() {
     let banner = document.getElementById("user-profile-banner");
     const state = window.AppState;
     const user = state ? (state.userProfile || state.user) : null;
@@ -182,7 +235,6 @@ window.RoleController = {
       banner = fragment.querySelector(".user-profile-banner");
       banner.id = "user-profile-banner";
 
-      // పాత 'role-container' తో పనిలేదు, నేరుగా ప్రధాన కంటైనర్ లోనే చేరుతుంది
       const mount = document.querySelector(".container") || document.body;
       mount.prepend(banner);
     }
@@ -190,7 +242,7 @@ window.RoleController = {
     let roleText = "రైతు (Farmer)";
     let badgeColor = "#16a34a";
 
-    const activeRole = String(state.currentRole || 'FARMER').toUpperCase();
+    const activeRole = String(state.currentRole || "FARMER").toUpperCase();
     if (activeRole === "LABOUR") {
       roleText = "కూలీ (Labour)";
       badgeColor = "#ea580c";
@@ -218,43 +270,9 @@ window.RoleController = {
     if (banner) banner.remove();
   },
 
-      renderRoleSwitchBar: function() {
+  renderRoleSwitchBar: function() {
     const state = window.AppState;
-    if (!state || !state.isLoggedIn) {
-      this.removeRoleSwitchBar();
-      return;
-    }
-
-    const profile = state.userProfile || state.user || {};
-
-    // లాగిన్ డేటాలో రోల్ ఏ ప్రాపర్టీలో ఉన్నా రీడ్ చేయడం
-    const rawRole = String(
-      profile.role || 
-      profile.roleType || 
-      profile.userType || 
-      profile.type || 
-      profile.accountType || 
-      state.userType || 
-      ''
-    ).toUpperCase().trim();
-
-    // కూలీ లేదా యజమాని డైరెక్ట్ లాగిన్ అయితే స్విచ్ బటన్లు దాగిపోతాయి
-    const isDedicatedLabour = (
-      rawRole === "LABOUR" || 
-      rawRole === "LABOURONLY" || 
-      rawRole === "LABOUR_ONLY" || 
-      rawRole.includes("LABOUR")
-    );
-    
-    const isDedicatedProvider = (
-      rawRole === "PROVIDER" || 
-      rawRole === "EQUIPMENT" || 
-      rawRole === "TRANSPORT" || 
-      rawRole === "SEEDS" || 
-      rawRole.includes("PROVIDER")
-    );
-
-    if (isDedicatedLabour || isDedicatedProvider) {
+    if (!state || !state.isLoggedIn || this.isDedicatedNonFarmer()) {
       this.removeRoleSwitchBar();
       return;
     }
@@ -268,7 +286,6 @@ window.RoleController = {
       switchContainer = fragment.querySelector(".role-switch-container");
       switchContainer.id = "role-switch-container";
 
-      // ప్రొఫైల్ బ్యానర్ కింద ఇన్సర్ట్ చేయడం
       const userBanner = document.getElementById("user-profile-banner");
       if (userBanner && userBanner.parentNode) {
         userBanner.parentNode.insertBefore(switchContainer, userBanner.nextSibling);
@@ -302,16 +319,16 @@ window.RoleController = {
     if (switchContainer) switchContainer.remove();
   },
 
-    switchRoleMode: function(targetRole) {
+  switchRoleMode: function(targetRole) {
+    // Direct Labour లేదా Provider యూజర్లకు మోడ్ స్విచింగ్ పూర్తిగా నిరోధించబడుతుంది
+    if (this.isDedicatedNonFarmer()) return;
+
     if (!window.AppState) window.AppState = {};
     window.AppState.currentRole = targetRole;
 
-    // తాత్కాలిక మోడ్ మాత్రమే సేవ్ అవుతుంది, అసలు ప్రొఫైల్ మారదు
     localStorage.setItem("agri_current_active_role", targetRole);
-
     this.applyUserRoleView();
 
-    // 🌾 రైతు డాష్‌బోర్డ్ బటన్ల యాక్టివ్ స్టేట్ అప్‌డేట్
     if (typeof window.updateFarmerSwitchBarActiveState === "function") {
       window.updateFarmerSwitchBarActiveState();
     }
