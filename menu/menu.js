@@ -33,7 +33,7 @@ window.closeAgriMenu = function() {
   }
 };
 
-// 2. Bottom popup content (About Us, Why Choose Us & Help & Support)
+// 2. Bottom popup content (About Us, Why Choose Us, Help & Support, Subscription, Feedback & Raise Ticket)
 const bottomSheetData = {
   about: {
     title: "About Us (మా గురించి)",
@@ -50,7 +50,7 @@ const bottomSheetData = {
         <li><b>🌾 కొనుగోలుదారులకు నేరుగా పంట విక్రయం:</b> మధ్యవర్తుల మోసాలు లేకుండా పండించిన పంటను నేరుగా ట్రేడర్స్ మరియు బయర్లకు అత్యుత్తమ మార్కెట్ ధర వద్ద విక్రయించవచ్చు.</li>
         <li><b>🌱 సేంద్రీయ వ్యవసాయం & సలహాలు:</b> భూసారాన్ని రక్షించే ఆర్గానిక్ పంటలకు ప్రత్యేక మార్కెట్ గుర్తింపు, అలాగే వరి, మిర్చి, పత్తి పంటలకు ఆశించే చీడపీడల నివారణ సూచనలు.</li>
         <li><b>📊 డిజిటల్ సాగు ఖర్చులు & కూలీల డైరీ:</b> సాగు పెట్టుబడులు, లేబర్ హాజరు డైరీ, పొలం కొలతలు మరియు సబ్సిడీ పథకాల సమాచారం ఎల్లప్పుడూ భద్రం.</li>
-        <li><b>🎯 రైతే రాజు - సాంకేతికతే బలం:</b> ఆర్టిఫిషియల్ ఇంటెలిజెన్స్, శాటిలైట్ మానిటరింగ్ మరియు వాయిస్ టెక్నాలజీతో ప్రతి రైతును ఆర్థికంగా బలోపేతం చేయడమే లక్ష్యం.</li>
+        <li><b>🎯 రైతే రాజు - సాంకేతికతే బలం:</b> ఆర్టిఫిషియల్ ఇంటెలిజన్స్, శాటిలైట్ మానిటరింగ్ మరియు వాయిస్ టెక్నాలజీతో ప్రతి రైతును ఆర్థికంగా బలోపేతం చేయడమే లక్ష్యం.</li>
       </ul>
     `
   },
@@ -69,7 +69,7 @@ const bottomSheetData = {
       </ul>
     `
   },
-   support: {
+  support: {
     title: "Help & Support (సహాయ కేంద్రం)",
     html: `
       <h5>🎧 మీకు ఏ సహాయం కావాలి?</h5>
@@ -95,7 +95,7 @@ const bottomSheetData = {
     `
   },
 
-   subscription: {
+  subscription: {
     title: "👑 AgriConnect Pro ప్లాన్స్",
     html: `
       <h5>🌾 రైతులకు ప్రత్యేక ప్రీమియం సేవలు</h5>
@@ -178,6 +178,33 @@ const bottomSheetData = {
         </button>
       </div>
     `
+  },
+
+  ticket: {
+    title: "🎫 Raise Ticket (సమస్య తెలపండి)",
+    html: `
+      <h5>🛠️ మీ సమస్యను మాకు నివేదించండి</h5>
+      <p>మీ ఖాతా, PIN, Pro Subscription లేదా బుకింగ్‌కు సంబంధించి ఏదైనా సమస్య ఉంటే ఇక్కడ పంపండి. అడ్మిన్ బృందం త్వరలో పరిష్కరిస్తుంది.</p>
+
+      <div style="display:flex; flex-direction:column; gap:10px; margin-top:10px;">
+        <select id="tktCategorySelect" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; background:#fff;">
+          <option value="Login / PIN సమస్య">🔑 Login / PIN సమస్య</option>
+          <option value="Pro Subscription / చెల్లింపు">👑 Pro Subscription / చెల్లింపు</option>
+          <option value="బుకింగ్ / ఆర్డర్ సమస్య">🚜 బుకింగ్ / ఆర్డర్ సమస్య</option>
+          <option value="ఇతర సాంకేతిక సహాయం">🛠️ ఇతర సాంకేతిక సహాయం</option>
+        </select>
+
+        <input type="text" id="tktUserName" placeholder="మీ పేరు" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; box-sizing:border-box;">
+
+        <input type="tel" id="tktUserPhone" maxlength="10" inputmode="numeric" placeholder="10 అంకెల మొబైల్ నంబర్" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; box-sizing:border-box;">
+
+        <textarea id="tktUserMsg" rows="4" placeholder="మీకు ఎదురైన సమస్య వివరాలను క్లుప్తంగా రాయండి..." style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; box-sizing:border-box;"></textarea>
+
+        <button type="button" id="tktSubmitBtn" onclick="window.submitAgriTicket()" style="width:100%; background:#1b5e20; color:#ffffff; border:none; padding:12px; border-radius:8px; font-size:14px; font-weight:700; cursor:pointer;">
+          🎫 టికెట్ పంపండి (Submit Ticket)
+        </button>
+      </div>
+    `
   }
 };
 
@@ -192,6 +219,22 @@ window.openMenuBottomPopup = function(key) {
 
   titleEl.innerText = data.title;
   bodyEl.innerHTML = data.html;
+
+  // Raise Ticket ఓపెన్ చేసినప్పుడు లాగిన్ అయిన యూజర్ వివరాలు ఆటోమేటిక్‌గా నింపడం
+  if (key === 'ticket') {
+    let user = window.AppState?.userProfile;
+    if (!user) {
+      try {
+        user = JSON.parse(localStorage.getItem('agri_user_profile') || 'null');
+      } catch (e) {}
+    }
+    if (user) {
+      const nameInput = document.getElementById('tktUserName');
+      const phoneInput = document.getElementById('tktUserPhone');
+      if (nameInput && user.name) nameInput.value = user.name;
+      if (phoneInput && user.phone) phoneInput.value = user.phone;
+    }
+  }
 
   window.closeAgriMenu();
   overlay.classList.add('active');
@@ -378,3 +421,60 @@ window.submitAgriFeedback = async function() {
   }
 };
 
+// 8. Submit Support Ticket to Firebase Firestore (support_tickets)
+window.submitAgriTicket = async function() {
+  const category = document.getElementById('tktCategorySelect')?.value || 'General';
+  const nameInput = document.getElementById('tktUserName')?.value.trim();
+  const phoneInput = document.getElementById('tktUserPhone')?.value.trim();
+  const message = document.getElementById('tktUserMsg')?.value.trim();
+  const btn = document.getElementById('tktSubmitBtn');
+
+  let user = window.AppState?.userProfile;
+  if (!user) {
+    try {
+      user = JSON.parse(localStorage.getItem('agri_user_profile') || 'null');
+    } catch (e) {}
+  }
+
+  const finalName = nameInput || user?.name || 'వినియోగదారుడు';
+  const finalPhone = (phoneInput || user?.phone || '').trim();
+  const rawRole = String(user?.roleType || user?.role || window.AppState?.currentRole || 'FARMER').toUpperCase();
+  const finalRole = rawRole.includes('LABOUR') ? 'LABOUR' : (rawRole.includes('PROVIDER') ? 'PROVIDER' : 'FARMER');
+
+  if (!finalPhone || finalPhone.length !== 10 || !/^[0-9]{10}$/.test(finalPhone)) {
+    alert("దయచేసి సరైన 10 అంకెల మొబైల్ నంబర్ నమోదు చేయండి.");
+    return;
+  }
+  if (!message) {
+    alert("దయచేసి మీ సమస్య వివరాలను రాయండి.");
+    return;
+  }
+
+  if (btn) {
+    btn.disabled = true;
+    btn.innerText = "టికెట్ పంపుతోంది...";
+  }
+
+  try {
+    if (typeof firebase !== 'undefined' && firebase.firestore) {
+      await firebase.firestore().collection('support_tickets').add({
+        name: finalName,
+        phone: finalPhone,
+        role: finalRole,
+        category: category,
+        message: message,
+        status: 'PENDING',
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    }
+    alert("✅ మీ టికెట్ విజయవంతంగా నమోదైంది! అడ్మిన్ త్వరలో పరిష్కరిస్తారు.");
+    window.closeMenuBottomPopup();
+  } catch (err) {
+    console.error("Ticket submit error:", err);
+    alert("క్షమించండి, టికెట్ పంపడంలో సమస్య వచ్చింది. మళ్ళీ ప్రయత్నించండి.");
+    if (btn) {
+      btn.disabled = false;
+      btn.innerText = "🎫 టికెట్ పంపండి (Submit Ticket)";
+    }
+  }
+};
