@@ -5,21 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AgriConnect</title>
 
-<!-- PWA banner install & touch link-->
-  <link rel="manifest" href="/Agriconnect-web/manifest.json?v=1.0">
+  <!-- Fast Preconnect to Firebase & CDN Servers -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+
+  <!-- PWA Banner Install & Touch Link -->
+  <link rel="manifest" href="/Agriconnect-web/manifest.json?v=1.1">
   <meta name="theme-color" content="#1b5e20">
   <link rel="icon" type="image/png" href="/Agriconnect-web/favicon.png">
   <link rel="apple-touch-icon" href="/Agriconnect-web/icon-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
 
   <!-- Core & Module Stylesheets -->
-  <link rel="stylesheet" href="style.css?v=1.0">
+  <link rel="stylesheet" href="style.css?v=1.1">
   <link rel="stylesheet" href="config/config.css?v=1.5">
   <link rel="stylesheet" href="voice/voice.css?v=2.2">
 
-  <!-- Free Leaflet Map Library for Farm Pin Selection -->
+  <!-- Free Leaflet Map Library (Deferred so it never blocks initial page load) -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 </head>
 
 <body>
@@ -56,20 +61,45 @@
   <!-- App Footer Slot -->
   <footer id="appMainFooter" class="app-footer"></footer>
 
+  <!-- PWA Direct Install Banner -->
+  <div id="pwaInstallBanner" style="display:none; position:fixed; bottom:84px; left:12px; right:12px; background:#1b5e20; color:#ffffff; padding:12px 14px; border-radius:14px; box-shadow:0 6px 20px rgba(0,0,0,0.28); z-index:10050; align-items:center; justify-content:space-between; gap:10px; border:1.5px solid #86efac;">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <img src="/Agriconnect-web/icon-192.png" alt="App" style="width:36px; height:36px; border-radius:8px; background:#ffffff; padding:2px;">
+      <div>
+        <div style="font-size:13px; font-weight:700;">AgriConnect యాప్ ఇన్‌స్టాల్ చేయండి</div>
+        <div style="font-size:11px; color:#dcfce7;">హోమ్ స్క్రీన్ నుండి నేరుగా వాడుకోండి</div>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+      <button id="pwaInstallBtn" type="button" style="background:#ffffff; color:#1b5e20; border:none; padding:7px 12px; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer;">ఇన్‌స్టాల్</button>
+      <button id="pwaCloseBtn" type="button" style="background:transparent; color:#dcfce7; border:none; font-size:16px; cursor:pointer; padding:4px;">✕</button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       0. EARLY CLICK GUARD (Prevents ReferenceError Before Scripts Load)
+       ========================================================= -->
+  <script>
+    window.__menuClickQueued = false;
+    window.openAgriMenu = function () {
+      window.__menuClickQueued = true;
+    };
+  </script>
+
   <!-- =========================================================
        1. FIREBASE & GLOBAL STATE (Must Load First)
        ========================================================= -->
   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=1.0"></script>
-  <script src="firebase-db.js?v=1.0"></script>
-  <script src="state.js?v=1.0"></script>
+  <script src="firebase-config.js?v=1.1"></script>
+  <script src="firebase-db.js?v=1.1"></script>
+  <script src="state.js?v=1.1"></script>
 
   <!-- =========================================================
        2. HTML & CSS TEMPLATE LOADERS (Injects UI into Slots)
        ========================================================= -->
   <script src="config/config-loader.js?v=1.5"></script>
-  <script src="menu/menu-loader.js?v=1.0"></script>
+  <script src="menu/menu-loader.js?v=1.1"></script>
   <script src="voice/voice-loader.js?v=2.2"></script>
   <script src="tools/tools-loader.js?v=1.0"></script>
   <script src="utilities/utilities-loader.js?v=1.0"></script>
@@ -95,70 +125,77 @@
   <script src="provider/provider.js?v=1.0"></script>
   <script src="role/role.js?v=1.0"></script>
 
-<!-- PWA Direct Install Banner -->
-<div id="pwaInstallBanner" style="display:none; position:fixed; bottom:84px; left:12px; right:12px; background:#1b5e20; color:#ffffff; padding:12px 14px; border-radius:14px; box-shadow:0 6px 20px rgba(0,0,0,0.28); z-index:10050; align-items:center; justify-content:space-between; gap:10px; border:1.5px solid #86efac;">
-  <div style="display:flex; align-items:center; gap:10px;">
-    <img src="/Agriconnect-web/icon-192.png" alt="App" style="width:36px; height:36px; border-radius:8px; background:#ffffff; padding:2px;">
-    <div>
-      <div style="font-size:13px; font-weight:700;">AgriConnect యాప్ ఇన్‌స్టాల్ చేయండి</div>
-      <div style="font-size:11px; color:#dcfce7;">హోమ్ స్క్రీన్ నుండి నేరుగా వాడుకోండి</div>
-    </div>
-  </div>
-  <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-    <button id="pwaInstallBtn" type="button" style="background:#ffffff; color:#1b5e20; border:none; padding:7px 12px; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer;">ఇన్‌స్టాల్</button>
-    <button id="pwaCloseBtn" type="button" style="background:transparent; color:#dcfce7; border:none; font-size:16px; cursor:pointer; padding:4px;">✕</button>
-  </div>
-</div>
+  <!-- =========================================================
+       4. GLOBAL APP CONTROL ENGINE (Admin Hub Real-Time Sync)
+       ========================================================= -->
+  <script src="control/app-control.js?v=1.1"></script>
 
-<script>
-  if ('serviceWorker' in navigator) {
+  <!-- =========================================================
+       5. PWA SERVICE WORKER & INSTALL HANDLER
+       ========================================================= -->
+  <script>
+    // Auto-open menu if user tapped hamburger while scripts were loading
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/Agriconnect-web/sw.js', { scope: '/Agriconnect-web/' })
-        .catch((err) => console.log('SW registration failed:', err));
+      if (window.__menuClickQueued && typeof window.openAgriMenu === 'function') {
+        window.__menuClickQueued = false;
+        window.openAgriMenu();
+      }
     });
-  }
 
-  let deferredPrompt;
-  const installBanner = document.getElementById('pwaInstallBanner');
-  const installBtn = document.getElementById('pwaInstallBtn');
-  const closeBtn = document.getElementById('pwaCloseBtn');
-
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    deferredPrompt = e;
-    if (!window.matchMedia('(display-mode: standalone)').matches) {
-      installBanner.style.display = 'flex';
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/Agriconnect-web/sw.js', { scope: '/Agriconnect-web/' })
+          .catch((err) => console.log('SW registration failed:', err));
+      });
     }
-  });
 
-  if (installBtn) {
-    installBtn.addEventListener('click', async () => {
-      if (!deferredPrompt) return;
+    let deferredPrompt;
+    const installBanner = document.getElementById('pwaInstallBanner');
+    const installBtn = document.getElementById('pwaInstallBtn');
+    const closeBtn = document.getElementById('pwaCloseBtn');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (!window.matchMedia('(display-mode: standalone)').matches) {
+        installBanner.style.display = 'flex';
+      }
+    });
+
+    if (installBtn) {
+      installBtn.addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        installBanner.style.display = 'none';
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+      });
+    }
+
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => {
+        installBanner.style.display = 'none';
+      });
+    }
+
+    window.addEventListener('appinstalled', () => {
       installBanner.style.display = 'none';
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
       deferredPrompt = null;
     });
-  }
+  </script>
 
-  if (closeBtn) {
-    closeBtn.addEventListener('click', () => {
-      installBanner.style.display = 'none';
-    });
-  }
-
-  window.addEventListener('appinstalled', () => {
-    installBanner.style.display = 'none';
-    deferredPrompt = null;
-  });
-</script>
-
-<!-- Global App Control Engine (Zero-Touch Plugin) -->
-<script src="control/app-control.js"></script>
-
-  <!-- Mobile Debug Console (Eruda - లైవ్ కి వెళ్ళేటప్పుడు దీన్ని తీసేయవచ్చు) -->
-  <script src="https://cdn.jsdelivr.net/npm/eruda"></script>
-  <script>eruda.init();</script>
-
+  <!-- =========================================================
+       6. CONDITIONAL ERUDA DEBUGGER (Only opens with ?debug=1)
+       ========================================================= -->
+  <script>
+    if (new URLSearchParams(window.location.search).get('debug') === '1') {
+      const erudaScript = document.createElement('script');
+      erudaScript.src = 'https://cdn.jsdelivr.net/npm/eruda';
+      erudaScript.onload = () => {
+        if (window.eruda) eruda.init();
+      };
+      document.body.appendChild(erudaScript);
+    }
+  </script>
 </body>
 </html>
