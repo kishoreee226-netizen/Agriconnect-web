@@ -51,11 +51,11 @@ window.AdminHub = (function() {
     }
   }
 
-  function buildWhatsAppLink(phone, text) {
+    function buildWhatsAppLink(phone, text) {
     const cleanPhone = String(phone || '').replace(/\D/g, '');
     if (cleanPhone.length < 10) return '#';
     const fullPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
-    return `https://wa.me/${fullPhone}?text=${encodeURIComponent(text)}`;
+    return `https://api.whatsapp.com/send?phone=${fullPhone}&text=${encodeURIComponent(text)}`;
   }
 
   function unlock() {
