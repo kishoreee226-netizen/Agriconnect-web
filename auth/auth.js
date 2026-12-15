@@ -12,7 +12,7 @@ window.AppState.currentRole = null;
     if (saved) {
       const parsed = JSON.parse(saved);
       if (parsed && parsed.phone) {
-        const primaryRole = String(parsed.roleType || parsed.userType || 'FARMER').toUpperCase();
+        const primaryRole = String(parsed.roleType || parsed.userType || parsed.role || 'FARMER').toUpperCase();
         const normalizedPrimary = (primaryRole === 'LABOUR_ONLY' || primaryRole.includes('LABOUR'))
           ? 'LABOUR'
           : (primaryRole.includes('PROVIDER') ? 'PROVIDER' : 'FARMER');
@@ -72,6 +72,8 @@ window.registerUniversalUser = function(profileData) {
     ? 'LABOUR'
     : (rawRole.includes('PROVIDER') ? 'PROVIDER' : 'FARMER');
 
+  const resolvedProviderType = providerType || window.AppState.providerType || 'equipment';
+
   const profile = {
     name: name.trim(),
     phone: cleanPhone,
@@ -79,7 +81,7 @@ window.registerUniversalUser = function(profileData) {
     roleType: assignedRole,
     userType: assignedRole,
     role: assignedRole,
-    providerType: providerType || window.AppState.providerType || 'equipment',
+    providerType: resolvedProviderType,
     pin: cleanPin,
     updatedAt: new Date().toISOString()
   };
@@ -87,7 +89,7 @@ window.registerUniversalUser = function(profileData) {
   window.AppState.isLoggedIn = true;
   window.AppState.userType = assignedRole;
   window.AppState.currentRole = assignedRole;
-  window.AppState.providerType = profile.providerType;
+  window.AppState.providerType = resolvedProviderType;
   window.AppState.userProfile = profile;
 
   try {
@@ -121,21 +123,24 @@ window.loginWithPin = async function(phone, inputPin, expectedRole = 'FARMER') {
     ? 'LABOUR'
     : (String(expectedRole || 'FARMER').toUpperCase().includes('PROVIDER') ? 'PROVIDER' : 'FARMER');
 
-  // Helper to apply clean login state
+  // Helper to apply clean login state with Provider Category Sync
   const applyVerifiedUserSession = (userObj) => {
     const finalRole = normalizedExpected;
+    const resolvedProviderType = window.AppState?.providerType || userObj.providerType || 'equipment';
+
     const syncedUser = {
       ...userObj,
       roleType: finalRole,
       userType: finalRole,
-      role: finalRole
+      role: finalRole,
+      providerType: resolvedProviderType
     };
 
     window.AppState.isLoggedIn = true;
     window.AppState.userProfile = syncedUser;
     window.AppState.userType = finalRole;
     window.AppState.currentRole = finalRole;
-    window.AppState.providerType = syncedUser.providerType || 'equipment';
+    window.AppState.providerType = resolvedProviderType;
 
     try {
       localStorage.setItem("agri_user_profile", JSON.stringify(syncedUser));
@@ -238,6 +243,16 @@ window.AuthModule = {
     if (iconEl) iconEl.innerText = cfg.icon;
     if (badgeEl) badgeEl.innerText = cfg.label;
 
+    // Provider కేటగిరీ డ్రాప్‌డౌన్ (పరికరాలు / రవాణా / విత్తనాలు) విజిబిలిటీ & ప్రీ-సెలెక్ట్
+    const provCatBox = document.getElementById('regProviderCategoryBox');
+    const provSelect = document.getElementById('regProviderTypeSelect');
+    if (provCatBox) {
+      provCatBox.style.display = (this.currentRole === 'PROVIDER') ? 'block' : 'none';
+    }
+    if (provSelect && window.AppState?.providerType) {
+      provSelect.value = window.AppState.providerType;
+    }
+
     const savedUser = window.AppState && window.AppState.userProfile;
     const phoneRow = document.getElementById('authPhoneRow');
     const phoneInput = document.getElementById('authMobileInput');
@@ -306,9 +321,10 @@ window.AuthModule = {
     const phone = document.getElementById('regPhoneInput')?.value;
     const village = document.getElementById('regVillageInput')?.value;
     const pin = document.getElementById('regPinInput')?.value;
+    const providerType = document.getElementById('regProviderTypeSelect')?.value || window.AppState?.providerType || 'equipment';
 
     const ok = window.registerUniversalUser({
-      name, phone, village, pin, roleType: this.currentRole
+      name, phone, village, pin, roleType: this.currentRole, providerType
     });
 
     if (ok) {
