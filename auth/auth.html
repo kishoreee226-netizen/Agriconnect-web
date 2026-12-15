@@ -1,7 +1,7 @@
 <!-- auth/auth.html - Universal Auth View -->
 <div id="agriAuthModal" class="agri-auth-overlay role-theme-farmer">
   <div class="agri-auth-card">
-    
+
     <div id="authRoleBadge" class="auth-header-badge">
       <span id="authBadgeIcon">🌾</span>
       <span id="authBadgeText">రైతు లాగిన్</span>
@@ -46,6 +46,17 @@
         <label class="auth-label">గ్రామం / ఊరు</label>
         <input type="text" id="regVillageInput" class="auth-text-field" placeholder="గ్రామం పేరు">
       </div>
+
+      <!-- Provider Category Selector (కేవలం యజమానుల రిజిస్ట్రేషన్‌లో మాత్రమే కనిపిస్తుంది) -->
+      <div class="auth-input-group" id="regProviderCategoryBox" style="display: none;">
+        <label class="auth-label">వ్యాపార విభాగం (Category)</label>
+        <select id="regProviderTypeSelect" class="auth-text-field">
+          <option value="equipment">🚜 పరికరాల యజమాని (Equipment)</option>
+          <option value="transport">🚚 రవాణా యజమాని (Transport)</option>
+          <option value="seeds">🌱 విత్తనాలు & ఎరువుల డీలర్ (Seeds)</option>
+        </select>
+      </div>
+
       <div class="auth-input-group">
         <label class="auth-label">కొత్త 4 అంకెల పిన్ సెట్ చేయండి</label>
         <input type="password" id="regPinInput" class="auth-text-field auth-pin-field" maxlength="4" placeholder="••••" inputmode="numeric">
