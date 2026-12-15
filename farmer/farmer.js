@@ -12,75 +12,7 @@ window.renderFarmerLandingCard = function() {
   mount.style.display = "block";
 };
 
-// 1. Tab Switcher (Dynamic Live-Sync Scroll Wrapper)
-function wrapFarmerPaneWithScrollBox(paneId, headingTitle) {
-  const pane = document.getElementById(paneId);
-  if (!pane) return;
-
-  const syncCardsToBox = () => {
-    let box = pane.querySelector('.farmer-items-box');
-    let scrollArea = pane.querySelector('.farmer-items-scroll');
-
-    // బాక్స్ లేకపోతే కొత్తగా తయారు చేయండి
-    if (!box || !scrollArea) {
-      box = document.createElement('div');
-      box.className = 'farmer-items-box';
-
-      const header = document.createElement('div');
-      header.className = 'farmer-items-box-header';
-      header.innerHTML = `
-        <span style="flex:1; min-width:0;">${headingTitle} <span class="farmer-items-count">(0)</span></span>
-        <span class="scroll-hint-badge" style="font-size:11px; color:#64748b; font-weight:600; white-space:nowrap; margin-left:8px;">↕️ స్క్రోల్</span>
-      `;
-
-      scrollArea = document.createElement('div');
-      scrollArea.className = 'farmer-items-scroll';
-
-      box.appendChild(header);
-      box.appendChild(scrollArea);
-    }
-
-    // pane లో బయట ఉన్న కొత్త కార్డులను (placeholder కాకుండా) scrollArea లోకి మార్చండి
-    const directChildren = Array.from(pane.children).filter(el => el !== box);
-    if (directChildren.length > 0) {
-      // అసలు కార్డులు వస్తే పాత placeholder కార్డును తీసేయండి
-      const hasRealCards = directChildren.some(el => !el.classList.contains('tab-placeholder-card'));
-      if (hasRealCards) {
-        scrollArea.querySelectorAll('.tab-placeholder-card').forEach(p => p.remove());
-      }
-
-      directChildren.forEach(child => {
-        if (hasRealCards && child.classList.contains('tab-placeholder-card')) {
-          child.remove();
-        } else {
-          scrollArea.appendChild(child);
-        }
-      });
-    }
-
-    if (!pane.contains(box)) {
-      pane.appendChild(box);
-    }
-
-    // అసలు కార్డుల సంఖ్యను అప్‌డేట్ చేయండి
-    const realCount = Array.from(scrollArea.children).filter(el => !el.classList.contains('tab-placeholder-card')).length;
-    const countSpan = box.querySelector('.farmer-items-count');
-    if (countSpan) countSpan.textContent = `(${realCount})`;
-  };
-
-  // వెంటనే రన్ చేయండి
-  syncCardsToBox();
-
-  // Firestore నుండి ఆలస్యంగా డేటా వచ్చినా ఆటోమేటిక్‌గా బాక్స్‌లోకి తీసుకునే Observer
-  if (!pane.__scrollObserverAttached) {
-    pane.__scrollObserverAttached = true;
-    const observer = new MutationObserver(() => {
-      syncCardsToBox();
-    });
-    observer.observe(pane, { childList: true });
-  }
-}
-
+// 1. Tab Switcher (Clean & Direct)
 window.switchFarmerTab = function(tab) {
   const panes = ['labour', 'equipment', 'seeds', 'transport'];
 
@@ -100,21 +32,12 @@ window.switchFarmerTab = function(tab) {
     }
   });
 
-  if (tab === 'equipment') {
-    wrapFarmerPaneWithScrollBox('farmer-pane-equipment', '🚜 అందుబాటులో ఉన్న పరికరాల లిస్ట్');
-    if (typeof window.renderEquipmentWidget === 'function') {
-      window.renderEquipmentWidget('farmer-pane-equipment');
-    }
-  } else if (tab === 'seeds') {
-    wrapFarmerPaneWithScrollBox('farmer-pane-seeds', '🌱 అందుబాటులో ఉన్న విత్తనాల లిస్ట్');
-    if (typeof window.renderSeedsWidget === 'function') {
-      window.renderSeedsWidget('farmer-pane-seeds');
-    }
-  } else if (tab === 'transport') {
-    wrapFarmerPaneWithScrollBox('farmer-pane-transport', '🚛 అందుబాటులో ఉన్న రవాణా వాహనాల లిస్ట్');
-    if (typeof window.renderTransportWidget === 'function') {
-      window.renderTransportWidget('farmer-pane-transport');
-    }
+  if (tab === 'equipment' && typeof window.renderEquipmentWidget === 'function') {
+    window.renderEquipmentWidget('farmer-pane-equipment');
+  } else if (tab === 'seeds' && typeof window.renderSeedsWidget === 'function') {
+    window.renderSeedsWidget('farmer-pane-seeds');
+  } else if (tab === 'transport' && typeof window.renderTransportWidget === 'function') {
+    window.renderTransportWidget('farmer-pane-transport');
   }
 };
 
