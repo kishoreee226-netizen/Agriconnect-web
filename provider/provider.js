@@ -105,7 +105,7 @@ function renderProviderSpotAlerts(currentPType) {
   });
 }
 
-// 3. Unified 4-Digit PIN Auth Bridge (పాత ప్రత్యేక పాపప్ తీసేసి AuthModule కి కనెక్ట్ చేసాము)
+// 3. Unified 4-Digit PIN Auth Bridge
 window.openProviderModal = function(category) {
   const pCategory = (typeof category === 'string' && category) ? category : (selectedProviderType || 'equipment');
   selectedProviderType = pCategory;
@@ -113,10 +113,8 @@ window.openProviderModal = function(category) {
   if (!window.AppState) window.AppState = {};
   window.AppState.providerType = pCategory;
 
-  // పాత ప్రత్యేక పాపప్ ఏదైనా ఓపెన్ అయి ఉంటే మూసివేయడం
   window.closeProviderModal();
 
-  // ఇప్పటికే Provider గా లాగిన్ అయి ఉంటే నేరుగా డ్యాష్‌బోర్డ్ చూపించండి
   if (window.AuthModule && window.AuthModule.isLoggedIn() && window.AppState.currentRole === 'PROVIDER') {
     if (window.RoleController && typeof window.RoleController.applyUserRoleView === 'function') {
       window.RoleController.applyUserRoleView();
@@ -126,7 +124,6 @@ window.openProviderModal = function(category) {
     return;
   }
 
-  // Farmer & Labour లాగే ఒకే 4-Digit PIN Auth Modal ఓపెన్ చేయండి
   if (window.AuthModule && typeof window.AuthModule.open === 'function') {
     window.AuthModule.open({ role: 'PROVIDER' });
   } else if (typeof window.openLoginModal === 'function') {
@@ -145,7 +142,6 @@ window.selectProviderTab = function(type) {
   window.AppState.providerType = selectedProviderType;
 };
 
-// పాత handleProviderLogin ఎక్కడైనా కాల్ అయితే AuthModule కి మళ్లిస్తుంది
 window.handleProviderLogin = function(e) {
   if (e && e.preventDefault) e.preventDefault();
   window.openProviderModal(selectedProviderType);
@@ -226,9 +222,14 @@ window.handleSaveProviderItem = async function(e) {
     window.db.collection("provider_items").doc(autoId).set(newItem).catch(err => console.warn("Firebase save error:", err));
   }
 
-  let items = JSON.parse(localStorage.getItem('agri_provider_items') || '[]');
-  items.unshift(newItem);
-  localStorage.setItem('agri_provider_items', JSON.stringify(items));
+  // గ్లోబల్ లిస్ట్ మరియు పర్సనల్ లిస్ట్ రెండింటిలోనూ జోడించడం
+  let allItems = JSON.parse(localStorage.getItem('agri_provider_items') || '[]');
+  allItems.unshift(newItem);
+  localStorage.setItem('agri_provider_items', JSON.stringify(allItems));
+
+  let myItems = JSON.parse(localStorage.getItem('agri_my_provider_items') || '[]');
+  myItems.unshift(newItem);
+  localStorage.setItem('agri_my_provider_items', JSON.stringify(myItems));
 
   window.closeAddServiceModal();
   window.renderProviderItemsList(type);
@@ -240,7 +241,7 @@ window.handleSaveProviderItem = async function(e) {
   alert("🎉 విజయవంతంగా చేర్చబడింది!");
 };
 
-// 5. Render Provider Saved Items (Pure Template Cloning - Category Fix)
+// 5. Render Provider Saved Items (Isolated Storage - Does Not Overwrite Global List)
 window.renderProviderItemsList = async function(type) {
   const container = document.getElementById('provider-items-list');
   const boxTpl = document.getElementById('provider-items-box-template');
@@ -264,7 +265,8 @@ window.renderProviderItemsList = async function(type) {
           const d = doc.data();
           rawItems.push({ ...d, id: d.id || doc.id });
         });
-        localStorage.setItem('agri_provider_items', JSON.stringify(rawItems));
+        // గ్లోబల్ 'agri_provider_items' ను చెడగొట్టకుండా ప్రత్యేక కీ లో సేవ్ చేస్తున్నాము
+        localStorage.setItem('agri_my_provider_items', JSON.stringify(rawItems));
       }
     } catch (e) {
       console.warn("Firebase fallback to local:", e);
@@ -273,7 +275,7 @@ window.renderProviderItemsList = async function(type) {
 
   if (rawItems.length === 0) {
     try {
-      rawItems = JSON.parse(localStorage.getItem('agri_provider_items') || '[]');
+      rawItems = JSON.parse(localStorage.getItem('agri_my_provider_items') || localStorage.getItem('agri_provider_items') || '[]');
     } catch (err) {}
   }
 
@@ -324,13 +326,17 @@ window.deleteProviderItem = async function(id, type, itemName) {
     } catch (err) {}
   }
 
-  let localItems = JSON.parse(localStorage.getItem('agri_provider_items') || '[]');
-  localItems = localItems.filter(item => {
+  const filterFn = item => {
     if (item.id && id && !id.startsWith("idx_")) return item.id !== id;
     return item.name !== itemName;
-  });
+  };
 
+  let localItems = JSON.parse(localStorage.getItem('agri_provider_items') || '[]').filter(filterFn);
   localStorage.setItem('agri_provider_items', JSON.stringify(localItems));
+
+  let myItems = JSON.parse(localStorage.getItem('agri_my_provider_items') || '[]').filter(filterFn);
+  localStorage.setItem('agri_my_provider_items', JSON.stringify(myItems));
+
   window.renderProviderItemsList(type);
 };
 
@@ -472,43 +478,67 @@ window.updateBookingStatusByProvider = async function(bookingId, newStatus) {
 
 window.acceptBookingOrder = (id) => window.updateBookingStatusByProvider(id, 'ACCEPTED');
 
-// 8. 🚜 🌱 🚚 రైతు ట్యాబ్‌లలో ప్రొవైడర్ ఐటమ్స్ రెండరింగ్ (Pure Template)
-function renderFarmerCategoryWidget(containerId, categoryType) {
+// 8. 🚜 🌱 🚚 రైతు ట్యాబ్‌లలో ప్రొవైడర్ ఐటమ్స్ రెండరింగ్ (Firestore Live + Local Fallback)
+async function renderFarmerCategoryWidget(containerId, categoryType) {
   const mount = document.getElementById(containerId);
   const itemTpl = document.getElementById("farmer-category-item-template");
   if (!mount || !itemTpl) return;
 
-  let allItems = [];
+  const drawCards = (itemsList) => {
+    const filtered = (itemsList || []).filter(it =>
+      String(it.type || it.category || 'equipment').toLowerCase() === categoryType
+    );
+
+    if (filtered.length === 0) return;
+
+    mount.replaceChildren();
+
+    filtered.forEach(item => {
+      const card = itemTpl.content.cloneNode(true);
+      card.querySelector(".market-item-name").textContent = item.name;
+      card.querySelector(".market-item-owner").textContent = `👤 యజమాని: ${item.owner} (${item.village || 'సమీప ప్రాంతం'})`;
+      card.querySelector(".market-item-meta").textContent = `లభ్యత: ${item.status || 'అందుబాటులో ఉంది'}`;
+      card.querySelector(".market-item-rate").textContent = item.rate;
+
+      card.querySelector(".market-btn-call").href = `tel:${item.phone}`;
+      card.querySelector(".market-btn-wa").href = `https://wa.me/91${item.phone}`;
+
+      card.querySelector(".market-btn-book").onclick = function() {
+        if (typeof window.openBookingModal === 'function') {
+          window.openBookingModal(item.name, item.owner, item.rate, item.phone);
+        }
+      };
+
+      mount.appendChild(card);
+    });
+  };
+
+  // 1. ముందుగా localStorage లో ఉన్నవి వెంటనే చూపించండి (Instant Load)
+  let localItems = [];
   try {
-    allItems = JSON.parse(localStorage.getItem('agri_provider_items') || '[]');
-  } catch (e) { allItems = []; }
-
-  const filtered = allItems.filter(it => it.type === categoryType || it.category === categoryType);
-
-  if (filtered.length === 0) {
-    return;
+    localItems = JSON.parse(localStorage.getItem('agri_provider_items') || '[]');
+  } catch (e) { localItems = []; }
+  if (localItems.length > 0) {
+    drawCards(localItems);
   }
 
-  mount.replaceChildren();
-
-  filtered.forEach(item => {
-    const card = itemTpl.content.cloneNode(true);
-    card.querySelector(".market-item-name").textContent = item.name;
-    card.querySelector(".market-item-owner").textContent = `👤 యజమాని: ${item.owner} (${item.village || 'సమీప ప్రాంతం'})`;
-    card.querySelector(".market-item-meta").textContent = `లభ్యత: ${item.status || 'అందుబాటులో ఉంది'}`;
-    card.querySelector(".market-item-rate").textContent = item.rate;
-
-    card.querySelector(".market-btn-call").href = `tel:${item.phone}`;
-    card.querySelector(".market-btn-wa").href = `https://wa.me/91${item.phone}`;
-
-    card.querySelector(".market-btn-book").onclick = function() {
-      if (typeof window.openBookingModal === 'function') {
-        window.openBookingModal(item.name, item.owner, item.rate, item.phone);
+  // 2. Firebase Firestore నుండి అందరు యజమానుల మొత్తం ఐటమ్స్ తెచ్చి అప్‌డేట్ చేయండి
+  if (window.db) {
+    try {
+      const snap = await window.db.collection("provider_items").get();
+      if (!snap.empty) {
+        let cloudItems = [];
+        snap.forEach(doc => {
+          const d = doc.data();
+          cloudItems.push({ ...d, id: d.id || doc.id });
+        });
+        localStorage.setItem('agri_provider_items', JSON.stringify(cloudItems));
+        drawCards(cloudItems);
       }
-    };
-
-    mount.appendChild(card);
-  });
+    } catch (err) {
+      console.warn("Firestore provider_items fetch error:", err);
+    }
+  }
 }
 
 window.renderEquipmentWidget = function(paneId) {
