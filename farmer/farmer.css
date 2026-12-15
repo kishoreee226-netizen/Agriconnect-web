@@ -682,54 +682,65 @@
   box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25);
 }
 
-/* 8. Available Items Box & 4-Card Scroll Container (Equipment, Seeds, Transport) */
-.farmer-items-box {
+/* 8. Direct CSS Scroll Box for Equipment, Seeds & Transport Panes */
+#farmer-pane-equipment,
+#farmer-pane-seeds,
+#farmer-pane-transport {
   background: #f8fafc;
   border: 1.5px solid #cbd5e1;
   border-radius: 12px;
   padding: 10px;
   margin-top: 4px;
   margin-bottom: 12px;
+  max-height: 480px; /* సుమారు 4 కార్డుల తర్వాత లోపలే స్క్రోల్ అవుతుంది */
+  overflow-y: auto;
   box-sizing: border-box;
 }
 
-.farmer-items-box-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+/* ఆటోమేటిక్ హెడ్డింగ్ బ్యానర్ (DOM ని కదిలించకుండానే వస్తుంది) */
+#farmer-pane-equipment::before {
+  content: "🚜 అందుబాటులో ఉన్న పరికరాల లిస్ట్ (↕️ స్క్రోల్)";
+  display: block;
   font-size: 13px;
   font-weight: 800;
   color: #166534;
   padding-bottom: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   border-bottom: 1px dashed #cbd5e1;
 }
 
-.farmer-items-count {
-  color: #15803d;
+#farmer-pane-seeds::before {
+  content: "🌱 అందుబాటులో ఉన్న విత్తనాల లిస్ట్ (↕️ స్క్రోల్)";
+  display: block;
+  font-size: 13px;
   font-weight: 800;
+  color: #166534;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px dashed #cbd5e1;
 }
 
-/* 4 కార్డుల ఎత్తు (సుమారు 460px) తర్వాత లోపలే స్క్రోల్ అవుతుంది */
-.farmer-items-scroll {
-  max-height: 460px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-right: 4px;
+#farmer-pane-transport::before {
+  content: "🚛 అందుబాటులో ఉన్న రవాణా వాహనాల లిస్ట్ (↕️ స్క్రోల్)";
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  color: #166534;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px dashed #cbd5e1;
 }
 
-.farmer-items-scroll::-webkit-scrollbar {
+/* సన్నటి ఆకుపచ్చ స్క్రోల్ బార్ */
+#farmer-pane-equipment::-webkit-scrollbar,
+#farmer-pane-seeds::-webkit-scrollbar,
+#farmer-pane-transport::-webkit-scrollbar {
   width: 5px;
 }
 
-.farmer-items-scroll::-webkit-scrollbar-track {
-  background: #f1f5f9;
-  border-radius: 6px;
-}
-
-.farmer-items-scroll::-webkit-scrollbar-thumb {
+#farmer-pane-equipment::-webkit-scrollbar-thumb,
+#farmer-pane-seeds::-webkit-scrollbar-thumb,
+#farmer-pane-transport::-webkit-scrollbar-thumb {
   background: #86efac;
   border-radius: 6px;
 }
