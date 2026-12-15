@@ -27,6 +27,11 @@ body { margin: 0; background: #f1f5f9; color: #1e293b; padding-bottom: 40px; }
   position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.12);
 }
 .topbar h3 { margin: 0; font-size: 17px; }
+.topbar-right { display: flex; align-items: center; gap: 8px; }
+.online-pill {
+  background: rgba(255,255,255,0.16); color: #bbf7d0; font-size: 12px;
+  font-weight: 800; padding: 5px 10px; border-radius: 14px;
+}
 .btn-lock {
   background: rgba(255,255,255,0.18); color: #fff; border: none;
   padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 13px;
@@ -58,14 +63,14 @@ body { margin: 0; background: #f1f5f9; color: #1e293b; padding-bottom: 40px; }
 
 /* Master Control Panels */
 .control-grid {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 14px; margin-bottom: 18px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px; margin-bottom: 18px;
 }
 .control-panel {
-  background: #fff; padding: 16px; border-radius: 14px;
+  background: #fff; padding: 14px; border-radius: 14px;
   border: 1px solid #e2e8f0; box-shadow: 0 2px 6px rgba(0,0,0,0.04);
 }
-.control-panel h4 { margin: 0 0 10px; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+.control-panel h4 { margin: 0 0 10px; font-size: 14.5px; display: flex; align-items: center; gap: 6px; }
 .control-input {
   width: 100%; padding: 9px 11px; border: 1.5px solid #cbd5e1;
   border-radius: 8px; font-size: 13.5px; margin-bottom: 10px;
@@ -79,6 +84,7 @@ body { margin: 0; background: #f1f5f9; color: #1e293b; padding-bottom: 40px; }
 .btn-resume { background: #16a34a; }
 .btn-send { background: #0284c7; }
 .btn-clear { background: #64748b; }
+.btn-update { background: #7c3aed; }
 
 .status-pill {
   display: inline-block; padding: 3px 9px; border-radius: 12px;
@@ -121,7 +127,7 @@ body { margin: 0; background: #f1f5f9; color: #1e293b; padding-bottom: 40px; }
 .data-card.ticket-solved { border-left: 4px solid #16a34a; background: #f8fafc; }
 .data-card.ticket-pending { border-left: 4px solid #f59e0b; }
 
-.card-meta { font-size: 12.5px; color: #475569; margin-top: 5px; }
+.card-meta { font-size: 12px; color: #475569; margin-top: 5px; line-height: 1.5; }
 .card-msg { margin: 5px 0 0; font-size: 13.5px; color: #1e293b; line-height: 1.4; }
 .tkt-cat { font-size: 12px; font-weight: 700; color: #0284c7; margin-top: 4px; }
 .item-rate { color: #16a34a; font-weight: 700; }
@@ -137,6 +143,7 @@ body { margin: 0; background: #f1f5f9; color: #1e293b; padding-bottom: 40px; }
 .badge.blocked { background: #dc2626; color: #fff; }
 .badge.pending { background: #fef3c7; color: #b45309; }
 .badge.solved { background: #dcfce7; color: #15803d; }
+.badge.online { background: #dcfce7; color: #15803d; }
 
 .action-btns { display: flex; gap: 6px; flex-wrap: wrap; }
 .btn-sm {
