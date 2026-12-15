@@ -1,4 +1,4 @@
-// control/app-control.js - Complete Zero-Touch Global Control, Pro Expiry, Force Update, Ticket Alert & Live Presence Engine
+// control/app-control.js - Complete Zero-Touch Global Control, Role-Targeted Notice, Pro Expiry, Verified Badge, Force Update, Ticket Alert & Live Presence Engine
 
 (function initAgriControlEngine() {
   const LOCAL_APP_VERSION_KEY = "agri_client_app_version";
@@ -38,7 +38,12 @@
     .agri-pro-pill {
       background: linear-gradient(135deg, #f59e0b, #d97706);
       color: #fff; font-size: 11px; font-weight: 800;
-      padding: 2px 8px; border-radius: 10px; margin-left: 6px;
+      padding: 2px 8px; border-radius: 10px; margin-left: 5px;
+      display: inline-block; vertical-align: middle;
+    }
+    .agri-verified-pill {
+      background: #0284c7; color: #fff; font-size: 10.5px; font-weight: 800;
+      padding: 2px 7px; border-radius: 10px; margin-left: 5px;
       display: inline-block; vertical-align: middle;
     }
     .agri-upgrade-mini-btn {
@@ -49,7 +54,7 @@
   `;
   document.head.appendChild(style);
 
-  // 2. Global Banners, Update Bar, Ticket Toast & Pause Overlay DOM లో జతచేయడం
+  // 2. DOM Elements జతచేయడం
   function ensureControlElements() {
     if (!document.getElementById('agri-update-bar')) {
       const updateBar = document.createElement('div');
@@ -95,7 +100,6 @@
     }
   }
 
-  // Force Cache Clear & Hard Reload
   let latestServerVersion = "";
   window.forceAgriAppReload = async function() {
     if (latestServerVersion) {
@@ -110,7 +114,45 @@
     window.location.reload(true);
   };
 
-  // 3. Firestore నుండి Global App Controls (Lock, Notice & Force Update Version) వినడం
+  function getActiveNormalizedRole() {
+    let raw = window.AppState?.currentRole || window.AppState?.userProfile?.roleType || window.AppState?.userProfile?.role;
+    if (!raw) {
+      try {
+        const saved = JSON.parse(localStorage.getItem("agri_user_profile") || "{}");
+        raw = localStorage.getItem("agri_current_active_role") || saved.roleType || saved.role || "FARMER";
+      } catch (e) {
+        raw = "FARMER";
+      }
+    }
+    const r = String(raw).toUpperCase();
+    if (r.includes("LABOUR")) return "LABOUR";
+    if (r.includes("PROVIDER")) return "PROVIDER";
+    return "FARMER";
+  }
+
+  let latestGlobalConfig = null;
+  function applyGlobalNoticeBanner() {
+    const cfg = latestGlobalConfig;
+    const noticeBar = document.getElementById('agri-global-notice-bar');
+    const noticeText = document.getElementById('agri-global-notice-text');
+    if (!noticeBar || !noticeText || !cfg) return;
+
+    if (cfg.globalNoticeActive && cfg.globalNoticeText) {
+      const targetRole = String(cfg.globalNoticeTarget || 'ALL').toUpperCase();
+      const myRole = getActiveNormalizedRole();
+
+      if (targetRole === 'ALL' || targetRole === myRole) {
+        noticeText.textContent = `📢 ${cfg.globalNoticeText}`;
+        noticeBar.style.display = 'flex';
+      } else {
+        noticeBar.style.display = 'none';
+      }
+    } else {
+      noticeBar.style.display = 'none';
+    }
+  }
+
+  // 3. Firestore నుండి Global Controls వినడం
   function startGlobalControlListener() {
     if (!window.db || !window.db.collection) {
       setTimeout(startGlobalControlListener, 1000);
@@ -122,8 +164,9 @@
     window.db.collection('app_controls').doc('global').onSnapshot((doc) => {
       if (!doc.exists) return;
       const cfg = doc.data();
+      latestGlobalConfig = cfg;
 
-      // A. App Lock / Pause
+      // App Pause / Lock
       const pauseEl = document.getElementById('agri-app-pause-overlay');
       const reasonEl = document.getElementById('agri-pause-reason');
       if (pauseEl) {
@@ -135,19 +178,10 @@
         }
       }
 
-      // B. Global Notification Banner
-      const noticeBar = document.getElementById('agri-global-notice-bar');
-      const noticeText = document.getElementById('agri-global-notice-text');
-      if (noticeBar && noticeText) {
-        if (cfg.globalNoticeActive && cfg.globalNoticeText) {
-          noticeText.textContent = `📢 ${cfg.globalNoticeText}`;
-          noticeBar.style.display = 'flex';
-        } else {
-          noticeBar.style.display = 'none';
-        }
-      }
+      // Role-Targeted Global Notice
+      applyGlobalNoticeBanner();
 
-      // C. Force App Update Version Check
+      // Force App Update Version Check
       if (cfg.appVersion) {
         latestServerVersion = String(cfg.appVersion).trim();
         const savedVersion = localStorage.getItem(LOCAL_APP_VERSION_KEY);
@@ -168,9 +202,10 @@
   let heartbeatTimer = null;
   let lastWatchedPhone = "";
 
-  // 4. Logged-in User Live Pro (with Auto-Expiry), Block, Ticket Solved & Online Presence
   function watchCurrentUserControls() {
     setInterval(() => {
+      applyGlobalNoticeBanner();
+
       let phone = "";
       try {
         const saved = JSON.parse(localStorage.getItem("agri_user_profile") || "{}");
@@ -185,7 +220,7 @@
         return;
       }
 
-      injectProBadgeIntoBanner();
+      injectBadgesIntoBanner();
 
       if (phone !== lastWatchedPhone && window.db) {
         lastWatchedPhone = phone;
@@ -193,7 +228,7 @@
         if (unsubTickets) unsubTickets();
         if (heartbeatTimer) clearInterval(heartbeatTimer);
 
-        // A. Live Presence Heartbeat (lastSeen & isOnline)
+        // Live Online Presence
         const updatePresence = (onlineState) => {
           window.db.collection('users').doc(phone).update({
             isOnline: onlineState,
@@ -203,22 +238,20 @@
         updatePresence(true);
         heartbeatTimer = setInterval(() => {
           if (!document.hidden) updatePresence(true);
-        }, 60000); // ప్రతి 60 సెకన్లకు అప్‌డేట్
+        }, 60000);
         window.addEventListener('beforeunload', () => updatePresence(false));
 
-        // B. User Pro Expiry, PIN & Block Listener
+        // User Pro Expiry, Verified, PIN & Block Listener
         unsubUser = window.db.collection('users').doc(phone).onSnapshot((doc) => {
           if (!doc.exists) return;
           const userData = doc.data();
 
-          // Block Check
           if (userData.isBlocked === true) {
             alert("⛔ మీ ఖాతా తాత్కాలికంగా నిలిపివేయబడింది. దయచేసి AgriConnect సపోర్ట్‌ను సంప్రదించండి.");
             if (typeof window.logoutUser === 'function') window.logoutUser();
             return;
           }
 
-          // Pro Auto-Expiry Check
           let isProActive = Boolean(userData.isPro);
           if (isProActive && userData.proExpiryDate) {
             const expiryTime = new Date(userData.proExpiryDate).getTime();
@@ -234,16 +267,17 @@
 
           if (window.AppState && window.AppState.userProfile) {
             window.AppState.userProfile.isPro = isProActive;
+            window.AppState.userProfile.isVerified = Boolean(userData.isVerified);
             window.AppState.userProfile.proExpiryDate = userData.proExpiryDate || null;
             if (userData.pin) window.AppState.userProfile.pin = userData.pin;
             try {
               localStorage.setItem("agri_user_profile", JSON.stringify(window.AppState.userProfile));
             } catch (e) {}
           }
-          injectProBadgeIntoBanner();
+          injectBadgesIntoBanner();
         });
 
-        // C. User Support Ticket Solved Listener
+        // Ticket Solved Notification Listener
         unsubTickets = window.db.collection('support_tickets')
           .where('phone', '==', phone)
           .onSnapshot((snap) => {
@@ -266,23 +300,29 @@
     }, 1500);
   }
 
-  function injectProBadgeIntoBanner() {
+  function injectBadgesIntoBanner() {
     const banner = document.getElementById("user-profile-banner");
     if (!banner) return;
     const nameEl = banner.querySelector(".user-name-text");
     if (!nameEl) return;
 
     const isPro = Boolean(window.AppState?.userProfile?.isPro);
+    const isVerified = Boolean(window.AppState?.userProfile?.isVerified);
     const existingTag = banner.querySelector(".agri-pro-dynamic-tag");
     if (existingTag) existingTag.remove();
 
     const tag = document.createElement("span");
     tag.className = "agri-pro-dynamic-tag";
-    if (isPro) {
-      tag.innerHTML = `<span class="agri-pro-pill">👑 PRO</span>`;
-    } else {
-      tag.innerHTML = `<button type="button" class="agri-upgrade-mini-btn" onclick="if(window.openMenuBottomPopup) openMenuBottomPopup('subscription')">👑 Pro పొందండి</button>`;
+    let html = "";
+    if (isVerified) {
+      html += `<span class="agri-verified-pill">☑️ Verified</span>`;
     }
+    if (isPro) {
+      html += `<span class="agri-pro-pill">👑 PRO</span>`;
+    } else {
+      html += `<button type="button" class="agri-upgrade-mini-btn" onclick="if(window.openMenuBottomPopup) openMenuBottomPopup('subscription')">👑 Pro పొందండి</button>`;
+    }
+    tag.innerHTML = html;
     nameEl.appendChild(tag);
   }
 
