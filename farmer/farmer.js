@@ -12,7 +12,50 @@ window.renderFarmerLandingCard = function() {
   mount.style.display = "block";
 };
 
-// 1. Tab Switcher
+// 1. Tab Switcher (With Auto Heading Box & 4-Card Scroll Wrapper)
+function wrapFarmerPaneWithScrollBox(paneId, headingTitle) {
+  const pane = document.getElementById(paneId);
+  if (!pane) return;
+
+  const applyWrapper = () => {
+    // ఇప్పటికే బాక్స్ ఉంటే కేవలం కౌంట్ అప్‌డేట్ చేయండి
+    const existingScroll = pane.querySelector('.farmer-items-scroll');
+    if (existingScroll) {
+      const countSpan = pane.querySelector('.farmer-items-count');
+      if (countSpan) countSpan.textContent = `(${existingScroll.children.length})`;
+      return;
+    }
+
+    // లోపల కార్డులు లోడ్ అయ్యాయో లేదో చెక్ చేయండి
+    const children = Array.from(pane.children);
+    if (children.length === 0) return;
+
+    const box = document.createElement('div');
+    box.className = 'farmer-items-box';
+
+    const header = document.createElement('div');
+    header.className = 'farmer-items-box-header';
+    header.innerHTML = `
+      <span>${headingTitle} <span class="farmer-items-count">(${children.length})</span></span>
+      <span style="font-size:11px; color:#64748b; font-weight:600;">↕️ స్క్రోల్ చేయండి</span>
+    `;
+
+    const scrollArea = document.createElement('div');
+    scrollArea.className = 'farmer-items-scroll';
+
+    children.forEach(child => scrollArea.appendChild(child));
+
+    box.appendChild(header);
+    box.appendChild(scrollArea);
+    pane.appendChild(box);
+  };
+
+  // వెంటనే మరియు Firestore నుండి డేటా వచ్చిన తర్వాత కూడా వర్తించేలా
+  applyWrapper();
+  setTimeout(applyWrapper, 150);
+  setTimeout(applyWrapper, 600);
+}
+
 window.switchFarmerTab = function(tab) {
   const panes = ['labour', 'equipment', 'seeds', 'transport'];
 
@@ -34,10 +77,13 @@ window.switchFarmerTab = function(tab) {
 
   if (tab === 'equipment' && typeof window.renderEquipmentWidget === 'function') {
     window.renderEquipmentWidget('farmer-pane-equipment');
+    wrapFarmerPaneWithScrollBox('farmer-pane-equipment', '🚜 అందుబాటులో ఉన్న పరికరాల లిస్ట్');
   } else if (tab === 'seeds' && typeof window.renderSeedsWidget === 'function') {
     window.renderSeedsWidget('farmer-pane-seeds');
+    wrapFarmerPaneWithScrollBox('farmer-pane-seeds', '🌱 అందుబాటులో ఉన్న విత్తనాల లిస్ట్');
   } else if (tab === 'transport' && typeof window.renderTransportWidget === 'function') {
     window.renderTransportWidget('farmer-pane-transport');
+    wrapFarmerPaneWithScrollBox('farmer-pane-transport', '🚛 అందుబాటులో ఉన్న రవాణా వాహనాల లిస్ట్');
   }
 };
 
