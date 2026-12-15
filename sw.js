@@ -1,5 +1,6 @@
-const CACHE_NAME = 'agriconnect-v3';
+const CACHE_NAME = 'agriconnect-v4';
 const ASSETS_TO_CACHE = [
+  // Core Shell
   '/Agriconnect-web/',
   '/Agriconnect-web/index.html',
   '/Agriconnect-web/style.css',
@@ -14,6 +15,17 @@ const ASSETS_TO_CACHE = [
   '/Agriconnect-web/terms.html',
   '/Agriconnect-web/privacy.html',
 
+  // Config & Auth Modules
+  '/Agriconnect-web/config/config.js',
+  '/Agriconnect-web/auth/auth.css',
+  '/Agriconnect-web/auth/auth.js',
+  '/Agriconnect-web/auth/auth-loader.js',
+
+  // Role Controller Module
+  '/Agriconnect-web/role/role.css',
+  '/Agriconnect-web/role/role.js',
+  '/Agriconnect-web/role/role-loader.js',
+
   // Farmer Module
   '/Agriconnect-web/farmer/farmer.css',
   '/Agriconnect-web/farmer/farmer.js',
@@ -27,10 +39,21 @@ const ASSETS_TO_CACHE = [
   // Labour Module
   '/Agriconnect-web/labour/labour.css',
   '/Agriconnect-web/labour/labour.js',
-  '/Agriconnect-web/labour/labour-loader.js'
+  '/Agriconnect-web/labour/labour-loader.js',
+
+  // Mandi, Weather & Wallet Modules
+  '/Agriconnect-web/mandi/mandi.css',
+  '/Agriconnect-web/mandi/mandi.js',
+  '/Agriconnect-web/mandi/mandi-loader.js',
+  '/Agriconnect-web/weather/weather.css',
+  '/Agriconnect-web/weather/weather.js',
+  '/Agriconnect-web/weather/weather-loader.js',
+  '/Agriconnect-web/wallet/wallet.css',
+  '/Agriconnect-web/wallet/wallet.js',
+  '/Agriconnect-web/wallet/wallet-loader.js'
 ];
 
-// 1. Install Event: Cache Core & Module Assets Safely
+// 1. Install Event: Cache Core & All Module Assets Safely
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
@@ -53,9 +76,20 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// 3. Fetch Event: Network-first with Dynamic Cache Fallback
+// 3. Fetch Event: Network-first with Dynamic Cache Fallback (Safe for Maps & Firebase)
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+
+  const url = event.request.url;
+  // Firebase, Google Maps, మరియు బయటి అనలిటిక్స్ రిక్వెస్ట్‌లను నేరుగా నెట్‌వర్క్‌కే వదిలేయండి
+  if (
+    url.includes('firestore.googleapis.com') ||
+    url.includes('firebase') ||
+    url.includes('maps.googleapis.com') ||
+    url.includes('maps.gstatic.com')
+  ) {
+    return;
+  }
 
   event.respondWith(
     fetch(event.request)
