@@ -32,6 +32,11 @@ window.switchFarmerTab = function(tab) {
     }
   });
 
+  if (tab === 'labour') {
+    if (typeof renderFarmerAcceptedList === 'function') renderFarmerAcceptedList();
+    if (typeof window.renderBookingRecords === 'function') window.renderBookingRecords();
+  } else if (tab === 'equipment' && typeof window.renderEquipmentWidget === 'function') {
+
   if (tab === 'equipment' && typeof window.renderEquipmentWidget === 'function') {
     window.renderEquipmentWidget('farmer-pane-equipment');
   } else if (tab === 'seeds' && typeof window.renderSeedsWidget === 'function') {
@@ -116,20 +121,59 @@ window.renderFarmerWidget = function() {
 
 window.renderFarmerLabourPane = window.renderFarmerWidget;
 
-// 4. Accepted List & Slot Tracking (Pure Template Cloning)
+// 4. Accepted List & Slot Tracking (Instant Preload + Live Firestore Sync)
+window.__farmerPostedJobsListenerStarted = false;
+
+function initFarmerPostedJobsLiveSync() {
+  if (window.__farmerPostedJobsListenerStarted || !window.db) return;
+  window.__farmerPostedJobsListenerStarted = true;
+
+  window.db.collection("farmer_posted_jobs")
+    .orderBy("createdAt", "desc")
+    .onSnapshot(snap => {
+      if (!snap.empty) {
+        let cloudJobs = [];
+        snap.forEach(doc => {
+          const d = doc.data();
+          cloudJobs.push({ ...d, docId: doc.id });
+        });
+        localStorage.setItem("agri_farmer_posted_jobs", JSON.stringify(cloudJobs));
+
+        // కూలీలు ట్యాబ్ ఓపెన్ అయి ఉంటే వెంటనే స్క్రీన్‌పై అప్‌డేట్ చేస్తుంది
+        const labourPane = document.getElementById("farmer-pane-labour");
+        if (labourPane && !labourPane.classList.contains("is-hidden")) {
+          renderFarmerAcceptedList();
+        }
+      }
+    }, err => console.warn("Farmer posted jobs live sync error:", err));
+}
+
+// పేజీ లోడ్ అవ్వగానే బ్యాక్‌గ్రౌండ్‌లో లైవ్ డేటా సిద్ధం చేస్తుంది
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initFarmerPostedJobsLiveSync);
+} else {
+  initFarmerPostedJobsLiveSync();
+}
+
 function renderFarmerAcceptedList() {
+  initFarmerPostedJobsLiveSync();
+
   const wrap = document.getElementById("farmer-accepted-section-wrapper");
   const shellTpl = document.getElementById("farmer-accepted-template");
   if (!wrap || !shellTpl) return;
 
   wrap.replaceChildren(shellTpl.content.cloneNode(true));
 
-  let postedJobs = [];
+  let allPostedJobs = [];
   try {
-    postedJobs = JSON.parse(localStorage.getItem("agri_farmer_posted_jobs") || "[]");
+    allPostedJobs = JSON.parse(localStorage.getItem("agri_farmer_posted_jobs") || "[]");
   } catch (e) {
-    postedJobs = [];
+    allPostedJobs = [];
   }
+
+  // ప్రస్తుతం లాగిన్ అయిన రైతు ఫోన్ నంబర్ ప్రకారం ఫిల్టర్
+  const myPhone = String(window.AppState?.userProfile?.phone || "").trim();
+  const postedJobs = allPostedJobs.filter(j => !myPhone || !j.farmerPhone || String(j.farmerPhone).trim() === myPhone);
 
   const trackerBox = wrap.querySelector("#slot-tracker-container");
   const acceptedList = wrap.querySelector("#accepted-list");
