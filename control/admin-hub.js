@@ -1,4 +1,4 @@
-// control/admin-hub.js - Clean Modular Admin Controller with Pro Expiry, Online Presence & Force Update
+// control/admin-hub.js - Complete Modular Admin Controller
 
 window.AdminHub = (function() {
   const MASTER_ADMIN_PIN = "852026";
@@ -30,14 +30,13 @@ window.AdminHub = (function() {
   function isUserOnlineRecently(u) {
     if (!u.isOnline || !u.lastSeen) return false;
     const diffMs = Date.now() - new Date(u.lastSeen).getTime();
-    return diffMs >= 0 && diffMs < 3 * 60 * 1000; // చివరి 3 నిమిషాలలో యాక్టివ్ గా ఉంటే Online
+    return diffMs >= 0 && diffMs < 3 * 60 * 1000;
   }
 
   function formatShortDate(iso) {
     if (!iso) return '-';
     try {
-      const d = new Date(iso);
-      return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+      return new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
     } catch (e) {
       return '-';
     }
@@ -46,11 +45,17 @@ window.AdminHub = (function() {
   function formatLastSeen(iso) {
     if (!iso) return 'తెలియదు';
     try {
-      const d = new Date(iso);
-      return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      return new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
     } catch (e) {
       return '-';
     }
+  }
+
+  function buildWhatsAppLink(phone, text) {
+    const cleanPhone = String(phone || '').replace(/\D/g, '');
+    if (cleanPhone.length < 10) return '#';
+    const fullPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
+    return `https://wa.me/${fullPhone}?text=${encodeURIComponent(text)}`;
   }
 
   function unlock() {
@@ -97,9 +102,12 @@ window.AdminHub = (function() {
       }
 
       if (cfg.globalNoticeActive && cfg.globalNoticeText) {
-        noticeBadge.textContent = "● ACTIVE";
+        const tgt = cfg.globalNoticeTarget || 'ALL';
+        noticeBadge.textContent = `● ${tgt}`;
         noticeBadge.className = "status-pill status-live";
         document.getElementById('globalNoticeInput').value = cfg.globalNoticeText;
+        const sel = document.getElementById('noticeTargetSelect');
+        if (sel) sel.value = tgt;
       } else {
         noticeBadge.textContent = "OFF";
         noticeBadge.className = "status-pill";
@@ -129,16 +137,18 @@ window.AdminHub = (function() {
     const db = getDB();
     if (!db) return;
     const text = document.getElementById('globalNoticeInput').value.trim();
+    const target = document.getElementById('noticeTargetSelect')?.value || 'ALL';
     if (isActive && !text) {
       alert("దయచేసి నోటిఫికేషన్ సందేశం నమోదు చేయండి.");
       return;
     }
     await db.collection('app_controls').doc('global').set({
       globalNoticeActive: isActive,
+      globalNoticeTarget: isActive ? target : "ALL",
       globalNoticeText: isActive ? text : "",
       updatedAt: new Date().toISOString()
     }, { merge: true });
-    alert(isActive ? "📢 గ్లోబల్ నోటిఫికేషన్ అందరికీ పంపబడింది!" : "నోటిఫికేషన్ ఆపివేయబడింది.");
+    alert(isActive ? `📢 నోటిఫికేషన్ (${target}) కు పంపబడింది!` : "నోటిఫికేషన్ ఆపివేయబడింది.");
   }
 
   async function pushAppUpdate() {
@@ -189,6 +199,7 @@ window.AdminHub = (function() {
       });
 
       updateKPIs();
+      renderVillageStats();
       render();
     } catch (err) {
       console.error(err);
@@ -206,7 +217,7 @@ window.AdminHub = (function() {
     const pending = state.tickets.filter(t => t.ticketStatus === 'PENDING').length;
 
     const onlinePill = document.getElementById('onlineUsersPill');
-    if (onlinePill) onlinePill.textContent = `🟢 ${onlineCount} Online`;
+    if (onlinePill) onlinePill.textContent = `🟢 ${onlineCount}`;
 
     document.getElementById('statUsers').innerText = state.users.length;
     document.getElementById('statPro').innerText = state.users.filter(u => u.isPro).length;
@@ -221,6 +232,64 @@ window.AdminHub = (function() {
     document.getElementById('cnt-TICKETS').innerText = state.tickets.length;
     document.getElementById('cnt-FEEDBACKS').innerText = state.feedbacks.length;
     document.getElementById('cnt-ITEMS').innerText = state.items.length;
+  }
+
+  // గ్రామం వారీగా టాప్ 5 గణాంకాలు
+  function renderVillageStats() {
+    const strip = document.getElementById('villageStatsStrip');
+    if (!strip) return;
+
+    const counts = {};
+    state.users.forEach(u => {
+      const v = String(u.village || '').trim();
+      if (v) {
+        const key = v.charAt(0).toUpperCase() + v.slice(1).toLowerCase();
+        counts[key] = (counts[key] || 0) + 1;
+      }
+    });
+
+    const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    if (!sorted.length) {
+      strip.innerHTML = `<span class="village-strip-title">📍 టాప్ గ్రామాలు:</span><span class="village-chip">డేటా లేదు</span>`;
+      return;
+    }
+
+    strip.innerHTML = `<span class="village-strip-title">📍 టాప్ గ్రామాలు:</span>` +
+      sorted.map(([village, cnt]) => `<span class="village-chip">${village} (${cnt})</span>`).join('');
+  }
+
+  // 1-Click Excel / CSV Export
+  function exportCSV() {
+    if (!state.users.length) {
+      alert("ఎక్స్‌పోర్ట్ చేయడానికి యూజర్ల డేటా లేదు.");
+      return;
+    }
+
+    const headers = ["Name", "Phone", "Role", "SubCategory", "Village", "PIN", "IsPro", "ProExpiry", "IsVerified", "IsBlocked", "LastSeen"];
+    const rows = state.users.map(u => [
+      `"${String(u.name || '').replace(/"/g, '""')}"`,
+      `"${u.phone || ''}"`,
+      `"${normalizeRole(u.roleType || u.role)}"`,
+      `"${u.providerType || ''}"`,
+      `"${String(u.village || '').replace(/"/g, '""')}"`,
+      `"${u.pin || ''}"`,
+      u.isPro ? "YES" : "NO",
+      `"${formatShortDate(u.proExpiryDate)}"`,
+      u.isVerified ? "YES" : "NO",
+      u.isBlocked ? "YES" : "NO",
+      `"${formatLastSeen(u.lastSeen)}"`
+    ].join(","));
+
+    const csvContent = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `AgriConnect_Users_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   }
 
   function switchTab(tab, btn) {
@@ -241,7 +310,7 @@ window.AdminHub = (function() {
     ticketStatusFilter.classList.toggle('hidden', tab !== 'TICKETS');
 
     if (isUserTab) {
-      searchInput.placeholder = "🔍 పేరు లేదా మొబైల్ నంబర్ ద్వారా వెతకండి...";
+      searchInput.placeholder = "🔍 పేరు, మొబైల్ నంబర్, లేదా గ్రామం ద్వారా వెతకండి...";
     } else if (tab === 'TICKETS') {
       searchInput.placeholder = "🔍 పేరు, ఫోన్ నంబర్, లేదా సమస్య ద్వారా వెతకండి...";
     } else if (tab === 'FEEDBACKS') {
@@ -267,6 +336,7 @@ window.AdminHub = (function() {
                       (u.village || "").toLowerCase().includes(query);
         if (!match) return false;
         if (planFilter === 'ONLINE') return isUserOnlineRecently(u);
+        if (planFilter === 'VERIFIED') return Boolean(u.isVerified);
         if (planFilter === 'PRO') return Boolean(u.isPro);
         if (planFilter === 'FREE') return !u.isPro;
         if (planFilter === 'BLOCKED') return Boolean(u.isBlocked);
@@ -283,6 +353,7 @@ window.AdminHub = (function() {
         const subCat = tab === 'PROVIDER' && u.providerType ? ` (${u.providerType})` : '';
         const onlineNow = isUserOnlineRecently(u);
         const expiryInfo = (u.isPro && u.proExpiryDate) ? ` | ⏳ గడువు: <b>${formatShortDate(u.proExpiryDate)}</b>` : '';
+        const waUrl = buildWhatsAppLink(u.phone, `నమస్తే ${u.name || ''} గారు, AgriConnect అడ్మిన్ బృందం నుండి సంప్రదిస్తున్నాము.`);
 
         return `
           <div class="data-card ${u.isBlocked ? 'blocked-user' : ''}">
@@ -290,6 +361,7 @@ window.AdminHub = (function() {
               <strong>${u.name || 'పేరు లేదు'}</strong> (${u.phone})
               <span class="badge ${roleClass}">${tab}${subCat}</span>
               ${onlineNow ? '<span class="badge online">🟢 ONLINE</span>' : ''}
+              ${u.isVerified ? '<span class="badge verified">☑️ VERIFIED</span>' : ''}
               ${u.isPro ? '<span class="badge pro">👑 PRO</span>' : ''}
               ${u.isBlocked ? '<span class="badge blocked">⛔ BLOCKED</span>' : ''}
               <div class="card-meta">
@@ -298,11 +370,15 @@ window.AdminHub = (function() {
               </div>
             </div>
             <div class="action-btns">
+              <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 WhatsApp</a>
+              <button type="button" class="btn-sm btn-verify" onclick="AdminHub.toggleVerified('${u.id}', ${!u.isVerified})">
+                ${u.isVerified ? 'Unverify' : '☑️ Verify'}
+              </button>
               <button type="button" class="btn-sm btn-pro" onclick="AdminHub.togglePro('${u.id}', ${!u.isPro})">
                 ${u.isPro ? 'Pro తొలగించు' : '👑 Pro ఇవ్వండి'}
               </button>
               <button type="button" class="btn-sm btn-pin" onclick="AdminHub.changePin('${u.id}', '${u.pin || ''}')">
-                🔑 PIN మార్చు
+                🔑 PIN
               </button>
               <button type="button" class="btn-sm btn-block" onclick="AdminHub.toggleBlock('${u.id}', ${!u.isBlocked})">
                 ${u.isBlocked ? 'Unblock' : '⛔ Block'}
@@ -334,6 +410,8 @@ window.AdminHub = (function() {
       box.innerHTML = filtered.map(t => {
         const isSolved = t.ticketStatus === 'SOLVED';
         const rClass = t.senderRole === 'LABOUR' ? 'labour' : (t.senderRole === 'PROVIDER' ? 'provider' : 'farmer');
+        const waUrl = buildWhatsAppLink(t.senderPhone, `నమస్తే ${t.name || ''} గారు, మీరు AgriConnect లో పంపిన "${t.category || 'సమస్య'}" టికెట్ గురించి మాట్లాడుతున్నాము.`);
+
         return `
           <div class="data-card ${isSolved ? 'ticket-solved' : 'ticket-pending'}">
             <div style="flex:1; min-width:220px;">
@@ -344,6 +422,7 @@ window.AdminHub = (function() {
               <p class="card-msg">${t.message || ''}</p>
             </div>
             <div class="action-btns">
+              ${t.senderPhone ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 WhatsApp</a>` : ''}
               <button type="button" class="btn-sm btn-solve" onclick="AdminHub.toggleTicket('${t.id}', '${isSolved ? 'PENDING' : 'SOLVED'}')">
                 ${isSolved ? '⏳ Re-open' : '✅ Solve చేయండి'}
               </button>
@@ -386,19 +465,32 @@ window.AdminHub = (function() {
         return;
       }
 
-      box.innerHTML = filtered.map(it => `
-        <div class="data-card">
-          <div>
-            <strong>${it.name}</strong> — <span class="item-rate">${it.rate}</span>
-            <div class="card-meta">👤 ${it.owner} (${it.phone}) | 📍 ${it.village || '-'}</div>
+      box.innerHTML = filtered.map(it => {
+        const waUrl = buildWhatsAppLink(it.phone, `నమస్తే ${it.owner || ''} గారు, AgriConnect లో మీ "${it.name}" లిస్టింగ్ గురించి సంప్రదిస్తున్నాము.`);
+        return `
+          <div class="data-card">
+            <div>
+              <strong>${it.name}</strong> — <span class="item-rate">${it.rate}</span>
+              <div class="card-meta">👤 ${it.owner} (${it.phone}) | 📍 ${it.village || '-'}</div>
+            </div>
+            <div class="action-btns">
+              ${it.phone ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 WhatsApp</a>` : ''}
+              <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('provider_items', '${it.id}')">తొలగించు</button>
+            </div>
           </div>
-          <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('provider_items', '${it.id}')">తొలగించు</button>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
   }
 
-  // Pro ఇచ్చేటప్పుడు 30 రోజులు / 365 రోజుల గడువు సెట్ చేయడం
+  async function toggleVerified(phoneId, newStatus) {
+    const db = getDB();
+    if (!db) return;
+    await db.collection('users').doc(phoneId).update({ isVerified: newStatus });
+    alert(newStatus ? "☑️ Verified బ్యాడ్జ్ యాక్టివేట్ చేయబడింది!" : "Verified బ్యాడ్జ్ తొలగించబడింది.");
+    loadAllData();
+  }
+
   async function togglePro(phoneId, newStatus) {
     const db = getDB();
     if (!db) return;
@@ -480,11 +572,13 @@ window.AdminHub = (function() {
   return {
     unlock,
     lock,
+    exportCSV,
     switchTab,
     render,
     setAppPause,
     updateGlobalNotice,
     pushAppUpdate,
+    toggleVerified,
     togglePro,
     changePin,
     toggleBlock,
