@@ -21,7 +21,7 @@ window.renderProviderDashboardView = function(container, type) {
 
   mount.replaceChildren(tpl.content.cloneNode(true));
 
-  const pType = type || window.AppState?.providerType || 'equipment';
+  const pType = type || window.AppState?.providerType || window.AppState?.userProfile?.providerType || 'equipment';
   selectedProviderType = pType;
 
   const titles = {
@@ -47,6 +47,22 @@ window.renderProviderDashboardView = function(container, type) {
 
   window.renderProviderItemsList(pType);
   window.renderIncomingBookingsForProvider('provider-incoming-requests');
+};
+
+// డ్యాష్‌బోర్డ్ లోపల కేటగిరీ మార్చుకునే హెల్పర్ (Equipment / Transport / Seeds)
+window.switchProviderCategory = function(type) {
+  selectedProviderType = type || 'equipment';
+  if (!window.AppState) window.AppState = {};
+  window.AppState.providerType = selectedProviderType;
+
+  if (window.AppState.userProfile) {
+    window.AppState.userProfile.providerType = selectedProviderType;
+    try {
+      localStorage.setItem("agri_user_profile", JSON.stringify(window.AppState.userProfile));
+    } catch (e) {}
+  }
+
+  window.renderProviderDashboardView(null, selectedProviderType);
 };
 
 // ⚡ రైతు పంపిన అత్యవసర స్పాట్ బుకింగ్‌లు
@@ -89,19 +105,33 @@ function renderProviderSpotAlerts(currentPType) {
   });
 }
 
-// 3. Provider Auth Modal
-window.openProviderModal = function() {
-  let modal = document.getElementById('provider-auth-modal');
-  if (!modal) {
-    const tpl = document.getElementById('provider-auth-modal-template');
-    if (tpl) {
-      document.body.appendChild(tpl.content.cloneNode(true));
-      modal = document.getElementById('provider-auth-modal');
+// 3. Unified 4-Digit PIN Auth Bridge (పాత ప్రత్యేక పాపప్ తీసేసి AuthModule కి కనెక్ట్ చేసాము)
+window.openProviderModal = function(category) {
+  const pCategory = (typeof category === 'string' && category) ? category : (selectedProviderType || 'equipment');
+  selectedProviderType = pCategory;
+
+  if (!window.AppState) window.AppState = {};
+  window.AppState.providerType = pCategory;
+
+  // పాత ప్రత్యేక పాపప్ ఏదైనా ఓపెన్ అయి ఉంటే మూసివేయడం
+  window.closeProviderModal();
+
+  // ఇప్పటికే Provider గా లాగిన్ అయి ఉంటే నేరుగా డ్యాష్‌బోర్డ్ చూపించండి
+  if (window.AuthModule && window.AuthModule.isLoggedIn() && window.AppState.currentRole === 'PROVIDER') {
+    if (window.RoleController && typeof window.RoleController.applyUserRoleView === 'function') {
+      window.RoleController.applyUserRoleView();
+    } else {
+      window.renderProviderDashboardView(null, pCategory);
     }
+    return;
   }
-  selectedProviderType = 'equipment';
-  window.selectProviderTab('equipment');
-  if (modal) modal.classList.remove('is-hidden');
+
+  // Farmer & Labour లాగే ఒకే 4-Digit PIN Auth Modal ఓపెన్ చేయండి
+  if (window.AuthModule && typeof window.AuthModule.open === 'function') {
+    window.AuthModule.open({ role: 'PROVIDER' });
+  } else if (typeof window.openLoginModal === 'function') {
+    window.openLoginModal('PROVIDER');
+  }
 };
 
 window.closeProviderModal = function() {
@@ -110,67 +140,15 @@ window.closeProviderModal = function() {
 };
 
 window.selectProviderTab = function(type) {
-  selectedProviderType = type;
-  const eqBtn = document.getElementById('p-tab-equipment');
-  const trBtn = document.getElementById('p-tab-transport');
-  const sdBtn = document.getElementById('p-tab-seeds');
-  const submitBtn = document.getElementById('prov-submit-btn');
-
-  if (eqBtn) eqBtn.classList.remove('active');
-  if (trBtn) trBtn.classList.remove('active');
-  if (sdBtn) sdBtn.classList.remove('active');
-
-  const configs = {
-    equipment: { theme: 'theme-equipment', text: '🚜 పరికరాల ఓనర్‌గా డాష్‌బోర్డ్‌కు వెళ్లండి ➔', btn: eqBtn },
-    transport: { theme: 'theme-transport', text: '🚚 రవాణా ఓనర్‌గా డాష్‌బోర్డ్‌కు వెళ్లండి ➔', btn: trBtn },
-    seeds: { theme: 'theme-seeds', text: '🌱 విత్తనాల డీలర్‌గా డాష్‌బోర్డ్‌కు వెళ్లండి ➔', btn: sdBtn }
-  };
-
-  const curr = configs[type] || configs.equipment;
-  if (curr.btn) curr.btn.classList.add('active');
-  if (submitBtn) {
-    submitBtn.classList.remove('theme-equipment', 'theme-transport', 'theme-seeds');
-    submitBtn.classList.add(curr.theme);
-    submitBtn.textContent = curr.text;
-  }
+  selectedProviderType = type || 'equipment';
+  if (!window.AppState) window.AppState = {};
+  window.AppState.providerType = selectedProviderType;
 };
 
+// పాత handleProviderLogin ఎక్కడైనా కాల్ అయితే AuthModule కి మళ్లిస్తుంది
 window.handleProviderLogin = function(e) {
   if (e && e.preventDefault) e.preventDefault();
-  const name = document.getElementById('prov-name')?.value.trim() || "";
-  const phone = document.getElementById('prov-phone')?.value.trim() || "";
-  const village = document.getElementById('prov-village')?.value.trim() || "";
-
-  if (!/^[0-9]{10}$/.test(phone)) {
-    alert("దయచేసి సరైన 10 అంకెల మొబైల్ నంబర్ నమోదు చేయండి!");
-    return;
-  }
-
-  const profile = {
-    name: name,
-    phone: phone,
-    village: village,
-    roleType: 'PROVIDER',
-    userType: 'PROVIDER',
-    providerType: selectedProviderType
-  };
-
-  if (!window.AppState) window.AppState = {};
-  window.AppState.isLoggedIn = true;
-  window.AppState.userType = 'PROVIDER';
-  window.AppState.currentRole = 'PROVIDER';
-  window.AppState.providerType = selectedProviderType;
-  window.AppState.userProfile = profile;
-
-  try {
-    localStorage.setItem("agri_user_profile", JSON.stringify(profile));
-    localStorage.setItem("agri_current_active_role", 'PROVIDER');
-  } catch (err) {}
-
-  window.closeProviderModal();
-  if (window.RoleController && typeof window.RoleController.applyUserRoleView === 'function') {
-    window.RoleController.applyUserRoleView();
-  }
+  window.openProviderModal(selectedProviderType);
 };
 
 // 4. Add Service Item Modal (Pure Template Cloning)
