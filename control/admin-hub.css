@@ -1,4 +1,4 @@
-/* control/admin-hub.css - Clean Admin Hub Styles */
+/* control/admin-hub.css - Complete Modular Admin Hub Styles */
 
 * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
 body { margin: 0; background: #f1f5f9; color: #1e293b; padding-bottom: 40px; }
@@ -26,15 +26,19 @@ body { margin: 0; background: #f1f5f9; color: #1e293b; padding-bottom: 40px; }
   display: flex; justify-content: space-between; align-items: center;
   position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.12);
 }
-.topbar h3 { margin: 0; font-size: 17px; }
-.topbar-right { display: flex; align-items: center; gap: 8px; }
+.topbar h3 { margin: 0; font-size: 16.5px; }
+.topbar-right { display: flex; align-items: center; gap: 7px; }
 .online-pill {
-  background: rgba(255,255,255,0.16); color: #bbf7d0; font-size: 12px;
-  font-weight: 800; padding: 5px 10px; border-radius: 14px;
+  background: rgba(255,255,255,0.16); color: #bbf7d0; font-size: 11.5px;
+  font-weight: 800; padding: 5px 9px; border-radius: 14px;
+}
+.btn-export {
+  background: #f59e0b; color: #fff; border: none;
+  padding: 6px 10px; border-radius: 8px; cursor: pointer; font-weight: 800; font-size: 12px;
 }
 .btn-lock {
   background: rgba(255,255,255,0.18); color: #fff; border: none;
-  padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 13px;
+  padding: 6px 10px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 12px;
 }
 
 .container { max-width: 980px; margin: 16px auto; padding: 0 14px; }
@@ -42,7 +46,7 @@ body { margin: 0; background: #f1f5f9; color: #1e293b; padding-bottom: 40px; }
 /* KPI Stats Grid (3 Columns x 2 Rows) */
 .stats-grid {
   display: grid; grid-template-columns: repeat(3, 1fr);
-  gap: 8px; margin-bottom: 14px;
+  gap: 8px; margin-bottom: 12px;
 }
 .stat-card {
   background: #fff; padding: 10px 8px; border-radius: 10px;
@@ -61,6 +65,18 @@ body { margin: 0; background: #f1f5f9; color: #1e293b; padding-bottom: 40px; }
 }
 .stat-card .num { font-size: 19px; font-weight: 800; color: #0f172a; margin-top: 3px; }
 
+/* Village Breakdown Bar */
+.village-strip {
+  background: #fff; padding: 10px 14px; border-radius: 12px;
+  border: 1px solid #e2e8f0; margin-bottom: 14px;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.village-strip-title { font-size: 12px; font-weight: 800; color: #1b5e20; }
+.village-chip {
+  background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534;
+  font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 12px;
+}
+
 /* Master Control Panels */
 .control-grid {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -73,7 +89,7 @@ body { margin: 0; background: #f1f5f9; color: #1e293b; padding-bottom: 40px; }
 .control-panel h4 { margin: 0 0 10px; font-size: 14.5px; display: flex; align-items: center; gap: 6px; }
 .control-input {
   width: 100%; padding: 9px 11px; border: 1.5px solid #cbd5e1;
-  border-radius: 8px; font-size: 13.5px; margin-bottom: 10px;
+  border-radius: 8px; font-size: 13.5px; margin-bottom: 8px; background: #fff;
 }
 .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .btn-ctrl {
@@ -137,6 +153,7 @@ body { margin: 0; background: #f1f5f9; color: #1e293b; padding-bottom: 40px; }
   font-size: 11px; font-weight: 800; background: #e2e8f0; margin-left: 4px;
 }
 .badge.pro { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+.badge.verified { background: #e0f2fe; color: #0369a1; border: 1px solid #0284c7; }
 .badge.farmer { background: #dcfce7; color: #166534; }
 .badge.labour { background: #ffedd5; color: #9a3412; }
 .badge.provider { background: #e0f2fe; color: #075985; }
@@ -148,9 +165,11 @@ body { margin: 0; background: #f1f5f9; color: #1e293b; padding-bottom: 40px; }
 .action-btns { display: flex; gap: 6px; flex-wrap: wrap; }
 .btn-sm {
   padding: 6px 10px; border-radius: 6px; border: none;
-  font-size: 12px; font-weight: 700; cursor: pointer;
+  font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-block;
 }
 .btn-pro { background: #f59e0b; color: #fff; }
+.btn-verify { background: #0ea5e9; color: #fff; }
+.btn-wa { background: #16a34a; color: #fff; }
 .btn-pin { background: #0284c7; color: #fff; }
 .btn-solve { background: #16a34a; color: #fff; }
 .btn-block { background: #475569; color: #fff; }
