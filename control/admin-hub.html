@@ -37,17 +37,36 @@
 
     .container { max-width: 980px; margin: 16px auto; padding: 0 14px; }
 
-    /* KPI Stats Grid */
+/* KPI Stats Grid (3 Columns x 2 Rows) */
     .stats-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
-      gap: 10px; margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
     }
     .stat-card {
-      background: #fff; padding: 12px 14px; border-radius: 12px;
-      border-left: 4px solid #16a34a; box-shadow: 0 2px 5px rgba(0,0,0,0.04);
+      background: #fff;
+      padding: 10px 8px;
+      border-radius: 10px;
+      border-top: 3px solid #16a34a;
+      border-left: none;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.04);
+      text-align: center;
     }
-    .stat-card h4 { margin: 0; font-size: 11.5px; color: #64748b; }
-    .stat-card .num { font-size: 21px; font-weight: 800; color: #0f172a; margin-top: 4px; }
+    .stat-card h4 {
+      margin: 0;
+      font-size: 11px;
+      color: #64748b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .stat-card .num {
+      font-size: 19px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-top: 3px;
+    }
 
     /* Master Control Panels */
     .control-grid {
