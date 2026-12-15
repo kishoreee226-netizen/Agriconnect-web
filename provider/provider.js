@@ -478,21 +478,87 @@ window.updateBookingStatusByProvider = async function(bookingId, newStatus) {
 
 window.acceptBookingOrder = (id) => window.updateBookingStatusByProvider(id, 'ACCEPTED');
 
-// 8. 🚜 🌱 🚚 రైతు ట్యాబ్‌లలో ప్రొవైడర్ ఐటమ్స్ రెండరింగ్ (Firestore Live + Local Fallback)
-async function renderFarmerCategoryWidget(containerId, categoryType) {
+// 8. 🚜 🌱 🚚 రైతు ట్యాబ్‌లలో ప్రొవైడర్ ఐటమ్స్ రెండరింగ్ (Instant Preload + Live Count Header)
+window.__cachedProviderItems = JSON.parse(localStorage.getItem('agri_provider_items') || '[]');
+window.__providerItemsListenerStarted = false;
+
+function initGlobalProviderItemsSync() {
+  if (window.__providerItemsListenerStarted || !window.db) return;
+  window.__providerItemsListenerStarted = true;
+
+  // యాప్ ఓపెన్ అయిన వెంటనే బ్యాక్‌గ్రౌండ్‌లో లైవ్ డేటా తెచ్చుకుంటుంది
+  window.db.collection("provider_items").onSnapshot(snap => {
+    let cloudItems = [];
+    snap.forEach(doc => {
+      const d = doc.data();
+      cloudItems.push({ ...d, id: d.id || doc.id });
+    });
+    window.__cachedProviderItems = cloudItems;
+    localStorage.setItem('agri_provider_items', JSON.stringify(cloudItems));
+
+    // ఏదైనా ట్యాబ్ ప్రస్తుతం ఓపెన్ అయి ఉంటే వెంటనే అప్‌డేట్ చేస్తుంది
+    const activeTabs = [
+      { id: 'farmer-pane-equipment', cat: 'equipment' },
+      { id: 'farmer-pane-seeds', cat: 'seeds' },
+      { id: 'farmer-pane-transport', cat: 'transport' }
+    ];
+    activeTabs.forEach(t => {
+      const el = document.getElementById(t.id);
+      if (el && !el.classList.contains('is-hidden')) {
+        renderFarmerCategoryWidget(t.id, t.cat);
+      }
+    });
+  }, err => console.warn("Provider live sync error:", err));
+}
+
+// పేజీ లోడ్ అవ్వగానే బ్యాక్‌గ్రౌండ్ సింక్ మొదలుపెట్టండి
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initGlobalProviderItemsSync);
+} else {
+  initGlobalProviderItemsSync();
+}
+
+function renderFarmerCategoryWidget(containerId, categoryType) {
+  initGlobalProviderItemsSync();
+
   const mount = document.getElementById(containerId);
   const itemTpl = document.getElementById("farmer-category-item-template");
   if (!mount || !itemTpl) return;
 
-  const drawCards = (itemsList) => {
-    const filtered = (itemsList || []).filter(it =>
-      String(it.type || it.category || 'equipment').toLowerCase() === categoryType
-    );
+  const titles = {
+    equipment: '🚜 అందుబాటులో ఉన్న పరికరాల లిస్ట్',
+    seeds: '🌱 అందుబాటులో ఉన్న విత్తనాల లిస్ట్',
+    transport: '🚛 అందుబాటులో ఉన్న రవాణా వాహనాల లిస్ట్'
+  };
 
-    if (filtered.length === 0) return;
+  const itemsList = window.__cachedProviderItems.length > 0
+    ? window.__cachedProviderItems
+    : JSON.parse(localStorage.getItem('agri_provider_items') || '[]');
 
-    mount.replaceChildren();
+  const filtered = itemsList.filter(it =>
+    String(it.type || it.category || 'equipment').toLowerCase() === categoryType
+  );
 
+  // హెడ్డింగ్ + కౌంట్ + స్క్రోల్ బాక్స్ నిర్మాణం
+  const box = document.createElement('div');
+  box.className = 'farmer-items-box';
+
+  const header = document.createElement('div');
+  header.className = 'farmer-items-box-header';
+  header.innerHTML = `
+    <span style="flex:1; min-width:0;">${titles[categoryType] || '📋 లిస్ట్'} <span class="farmer-items-count">(${filtered.length})</span></span>
+    <span style="font-size:11px; color:#64748b; font-weight:600; white-space:nowrap; margin-left:8px;">↕️ స్క్రోల్</span>
+  `;
+
+  const scrollArea = document.createElement('div');
+  scrollArea.className = 'farmer-items-scroll';
+
+  if (filtered.length === 0) {
+    const emptyMsg = document.createElement('div');
+    emptyMsg.className = 'empty-state-text';
+    emptyMsg.textContent = 'ప్రస్తుతం అందుబాటులో వివరాలు లేవు.';
+    scrollArea.appendChild(emptyMsg);
+  } else {
     filtered.forEach(item => {
       const card = itemTpl.content.cloneNode(true);
       card.querySelector(".market-item-name").textContent = item.name;
@@ -509,36 +575,13 @@ async function renderFarmerCategoryWidget(containerId, categoryType) {
         }
       };
 
-      mount.appendChild(card);
+      scrollArea.appendChild(card);
     });
-  };
-
-  // 1. ముందుగా localStorage లో ఉన్నవి వెంటనే చూపించండి (Instant Load)
-  let localItems = [];
-  try {
-    localItems = JSON.parse(localStorage.getItem('agri_provider_items') || '[]');
-  } catch (e) { localItems = []; }
-  if (localItems.length > 0) {
-    drawCards(localItems);
   }
 
-  // 2. Firebase Firestore నుండి అందరు యజమానుల మొత్తం ఐటమ్స్ తెచ్చి అప్‌డేట్ చేయండి
-  if (window.db) {
-    try {
-      const snap = await window.db.collection("provider_items").get();
-      if (!snap.empty) {
-        let cloudItems = [];
-        snap.forEach(doc => {
-          const d = doc.data();
-          cloudItems.push({ ...d, id: d.id || doc.id });
-        });
-        localStorage.setItem('agri_provider_items', JSON.stringify(cloudItems));
-        drawCards(cloudItems);
-      }
-    } catch (err) {
-      console.warn("Firestore provider_items fetch error:", err);
-    }
-  }
+  box.appendChild(header);
+  box.appendChild(scrollArea);
+  mount.replaceChildren(box);
 }
 
 window.renderEquipmentWidget = function(paneId) {
