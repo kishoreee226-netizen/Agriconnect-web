@@ -1,4 +1,4 @@
-// auth/auth.js - Complete Auth Engine & UI Controller
+// auth/auth.js - Complete Auth Engine & Strict Role-Locked UI Controller
 
 // --- 1. Global State & Session Init ---
 window.AppState = window.AppState || {};
@@ -6,16 +6,26 @@ window.AppState.isLoggedIn = false;
 window.AppState.userProfile = null;
 window.AppState.currentRole = null;
 
+function normalizeRoleName(raw) {
+  const val = String(raw || 'FARMER').toUpperCase().trim();
+  if (val === 'LABOUR_ONLY' || val.includes('LABOUR')) return 'LABOUR';
+  if (val.includes('PROVIDER') || val === 'EQUIPMENT' || val === 'TRANSPORT' || val === 'SEEDS') return 'PROVIDER';
+  return 'FARMER';
+}
+
+function getTeluguRoleLabel(role) {
+  if (role === 'LABOUR') return 'కూలీ (Labour)';
+  if (role === 'PROVIDER') return 'యజమాని (Provider)';
+  return 'రైతు (Farmer)';
+}
+
 (function initUserSession() {
   try {
     const saved = localStorage.getItem("agri_user_profile");
     if (saved) {
       const parsed = JSON.parse(saved);
       if (parsed && parsed.phone) {
-        const primaryRole = String(parsed.roleType || parsed.userType || parsed.role || 'FARMER').toUpperCase();
-        const normalizedPrimary = (primaryRole === 'LABOUR_ONLY' || primaryRole.includes('LABOUR'))
-          ? 'LABOUR'
-          : (primaryRole.includes('PROVIDER') ? 'PROVIDER' : 'FARMER');
+        const normalizedPrimary = normalizeRoleName(parsed.roleType || parsed.userType || parsed.role);
 
         window.AppState.isLoggedIn = true;
         window.AppState.userProfile = parsed;
@@ -51,8 +61,8 @@ window.getActiveUserPhone = function() {
   return "";
 };
 
-// --- 2. Registration & Cloud Sync ---
-window.registerUniversalUser = function(profileData) {
+// --- 2. Registration & Cloud Sync (With Duplicate Role Check) ---
+window.registerUniversalUser = async function(profileData) {
   const { name, phone, village, roleType, pin, providerType } = profileData;
 
   if (!name || !name.trim()) { alert("దయచేసి మీ పేరు నమోదు చేయండి."); return false; }
@@ -67,12 +77,23 @@ window.registerUniversalUser = function(profileData) {
   }
 
   const cleanPhone = phone.trim();
-  const rawRole = String(roleType || 'FARMER').toUpperCase();
-  const assignedRole = (rawRole === 'LABOUR_ONLY' || rawRole.includes('LABOUR'))
-    ? 'LABOUR'
-    : (rawRole.includes('PROVIDER') ? 'PROVIDER' : 'FARMER');
-
+  const assignedRole = normalizeRoleName(roleType);
   const resolvedProviderType = providerType || window.AppState.providerType || 'equipment';
+
+  // Firestore లో ఈ నంబర్ ఇప్పటికే వేరే రోల్‌తో రిజిస్టర్ అయి ఉంటే ఆపడం
+  if (window.db && window.db.collection) {
+    try {
+      const existingSnap = await window.db.collection("users").doc(cleanPhone).get();
+      if (existingSnap.exists) {
+        const oldData = existingSnap.data();
+        const oldRole = normalizeRoleName(oldData.roleType || oldData.userType || oldData.role);
+        if (oldRole !== assignedRole) {
+          alert(`⚠️ ఈ మొబైల్ నంబర్ ఇప్పటికే "${getTeluguRoleLabel(oldRole)}" గా నమోదు చేయబడింది. దయచేసి ఆ విభాగంలోనే లాగిన్ అవ్వండి.`);
+          return false;
+        }
+      }
+    } catch (e) {}
+  }
 
   const profile = {
     name: name.trim(),
@@ -107,7 +128,7 @@ window.registerUniversalUser = function(profileData) {
   return true;
 };
 
-// --- 3. Fast Login with 4-Digit PIN ---
+// --- 3. Fast Login with 4-Digit PIN & Strict Role Verification ---
 window.loginWithPin = async function(phone, inputPin, expectedRole = 'FARMER') {
   const cleanPhone = (phone || "").toString().trim();
   const cleanPin = (inputPin || "").toString().trim();
@@ -119,69 +140,76 @@ window.loginWithPin = async function(phone, inputPin, expectedRole = 'FARMER') {
     alert("దయచేసి 4 అంకెల పిన్ నమోదు చేయండి."); return false;
   }
 
-  const normalizedExpected = String(expectedRole || 'FARMER').toUpperCase().includes('LABOUR')
-    ? 'LABOUR'
-    : (String(expectedRole || 'FARMER').toUpperCase().includes('PROVIDER') ? 'PROVIDER' : 'FARMER');
+  const normalizedExpected = normalizeRoleName(expectedRole);
 
-  // Helper to apply clean login state with Provider Category Sync
-  const applyVerifiedUserSession = (userObj) => {
-    const finalRole = normalizedExpected;
-    const resolvedProviderType = window.AppState?.providerType || userObj.providerType || 'equipment';
+  // Helper: యూజర్ రిజిస్టర్ అయిన రోల్ vs లాగిన్ అవుతున్న కార్డు రోల్ సరిపోల్చడం
+  const verifyAndApplySession = (userObj) => {
+    const registeredRole = normalizeRoleName(userObj.roleType || userObj.userType || userObj.role);
 
+    if (registeredRole !== normalizedExpected) {
+      alert(`⚠️ ఈ మొబైల్ నంబర్ "${getTeluguRoleLabel(registeredRole)}" ఖాతాగా మాత్రమే నమోదు చేయబడింది.\n\nదయచేసి "${getTeluguRoleLabel(registeredRole)}" కార్డు ద్వారా లాగిన్ అవ్వండి.`);
+      return false;
+    }
+
+    const resolvedProviderType = userObj.providerType || window.AppState?.providerType || 'equipment';
     const syncedUser = {
       ...userObj,
-      roleType: finalRole,
-      userType: finalRole,
-      role: finalRole,
+      roleType: registeredRole,
+      userType: registeredRole,
+      role: registeredRole,
       providerType: resolvedProviderType
     };
 
     window.AppState.isLoggedIn = true;
     window.AppState.userProfile = syncedUser;
-    window.AppState.userType = finalRole;
-    window.AppState.currentRole = finalRole;
+    window.AppState.userType = registeredRole;
+    window.AppState.currentRole = registeredRole;
     window.AppState.providerType = resolvedProviderType;
 
     try {
       localStorage.setItem("agri_user_profile", JSON.stringify(syncedUser));
       localStorage.setItem("agri_last_user", JSON.stringify(syncedUser));
-      localStorage.setItem("agri_current_active_role", finalRole);
+      localStorage.setItem("agri_current_active_role", registeredRole);
     } catch (e) {}
 
     return syncedUser;
   };
 
-  // A. LocalStorage Check
-  try {
-    const saved = localStorage.getItem("agri_user_profile") || localStorage.getItem("agri_last_user");
-    if (saved) {
-      const user = JSON.parse(saved);
-      if (user.phone === cleanPhone && user.pin === cleanPin) {
-        return applyVerifiedUserSession(user);
-      }
-    }
-  } catch (e) {}
-
-  // B. Firebase Firestore Cloud Check
+  // A. Firebase Firestore Cloud Check (ముందుగా క్లౌడ్ నుండి అసలు రోల్ చెక్ చేయడం)
   if (window.db && window.db.collection) {
     try {
       const snap = await window.db.collection("users").doc(cleanPhone).get();
       if (snap.exists) {
         const cloudUser = snap.data();
         if (cloudUser.pin === cleanPin) {
-          return applyVerifiedUserSession(cloudUser);
+          return verifyAndApplySession(cloudUser);
         } else {
-          alert("తప్పుడు పిన్! దయచేసి సరైన 4 అంకెల పిన్ నమోదు చేయండి."); return false;
+          alert("తప్పుడు పిన్! దయచేసి సరైన 4 అంకెల పిన్ నమోదు చేయండి.");
+          return false;
         }
-      } else {
-        alert("ఈ మొబైల్ నంబర్ నమోదు కాలేదు. దయచేసి రిజిస్టర్ అవ్వండి."); return false;
       }
     } catch (err) {
-      console.error(err);
+      console.error("Cloud login check error:", err);
     }
   }
 
-  alert("లాగిన్ వివరాలు సరిపోలలేదు. దయచేసి నమోదు చేసుకోండి.");
+  // B. LocalStorage Fallback Check
+  try {
+    const saved = localStorage.getItem("agri_user_profile") || localStorage.getItem("agri_last_user");
+    if (saved) {
+      const user = JSON.parse(saved);
+      if (user.phone === cleanPhone) {
+        if (user.pin === cleanPin) {
+          return verifyAndApplySession(user);
+        } else {
+          alert("తప్పుడు పిన్! దయచేసి సరైన 4 అంకెల పిన్ నమోదు చేయండి.");
+          return false;
+        }
+      }
+    }
+  } catch (e) {}
+
+  alert("ఈ మొబైల్ నంబర్ నమోదు కాలేదు. దయచేసి కొత్త ఖాతా నమోదు చేసుకోండి.");
   return false;
 };
 
@@ -226,10 +254,7 @@ window.AuthModule = {
 
   open: function(options = {}) {
     const rawRole = (typeof options === 'string') ? options : (options.role || 'FARMER');
-    const upperRole = String(rawRole).toUpperCase();
-    this.currentRole = (upperRole === 'LABOUR_ONLY' || upperRole.includes('LABOUR'))
-      ? 'LABOUR'
-      : (upperRole.includes('PROVIDER') ? 'PROVIDER' : 'FARMER');
+    this.currentRole = normalizeRoleName(rawRole);
     this.targetContainer = options.target || null;
 
     const modal = document.getElementById('agriAuthModal');
@@ -243,7 +268,7 @@ window.AuthModule = {
     if (iconEl) iconEl.innerText = cfg.icon;
     if (badgeEl) badgeEl.innerText = cfg.label;
 
-    // Provider కేటగిరీ డ్రాప్‌డౌన్ (పరికరాలు / రవాణా / విత్తనాలు) విజిబిలిటీ & ప్రీ-సెలెక్ట్
+    // Provider కేటగిరీ డ్రాప్‌డౌన్ (పరికరాలు / రవాణా / విత్తనాలు)
     const provCatBox = document.getElementById('regProviderCategoryBox');
     const provSelect = document.getElementById('regProviderTypeSelect');
     if (provCatBox) {
@@ -261,7 +286,7 @@ window.AuthModule = {
     if (pinInput) pinInput.value = '';
 
     // కేవలం అదే రోల్ కు సంబంధించిన యూజర్ డేటా ఉంటేనే ఆటోమేటిక్ గా పిన్ స్క్రీన్ వస్తుంది
-    if (savedUser && savedUser.phone && (savedUser.roleType === this.currentRole || savedUser.userType === this.currentRole)) {
+    if (savedUser && savedUser.phone && normalizeRoleName(savedUser.roleType || savedUser.userType) === this.currentRole) {
       if (phoneRow) phoneRow.style.display = 'none';
       if (phoneInput) phoneInput.value = savedUser.phone;
       if (subText) subText.innerText = `${savedUser.name || 'వినియోగదారుడు'} (${savedUser.phone})`;
@@ -316,14 +341,14 @@ window.AuthModule = {
     }
   },
 
-  submitRegister: function() {
+  submitRegister: async function() {
     const name = document.getElementById('regNameInput')?.value;
     const phone = document.getElementById('regPhoneInput')?.value;
     const village = document.getElementById('regVillageInput')?.value;
     const pin = document.getElementById('regPinInput')?.value;
     const providerType = document.getElementById('regProviderTypeSelect')?.value || window.AppState?.providerType || 'equipment';
 
-    const ok = window.registerUniversalUser({
+    const ok = await window.registerUniversalUser({
       name, phone, village, pin, roleType: this.currentRole, providerType
     });
 
