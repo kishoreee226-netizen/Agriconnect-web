@@ -151,7 +151,6 @@
 
       <!-- Global Remote Controls (App Lock/Resume & Global Notification) -->
       <div class="control-grid">
-        <!-- App Pause / Resume -->
         <div class="control-panel">
           <h4>
             ⏸️ యాప్ లాక్ / రెజ్యూమ్
@@ -164,7 +163,6 @@
           </div>
         </div>
 
-        <!-- Global Notification Broadcast -->
         <div class="control-panel">
           <h4>
             📢 గ్లోబల్ నోటిఫికేషన్
@@ -185,7 +183,7 @@
         <button class="tab-btn" onclick="switchAdminTab('items', this)">🚜 Provider ఐటమ్స్</button>
       </div>
 
-      <!-- Search Filter (Users Tab) -->
+      <!-- Search Filter -->
       <input type="text" id="userSearchInput" class="search-bar" placeholder="🔍 పేరు, మొబైల్ నంబర్, లేదా గ్రామం ద్వారా వెతకండి..." oninput="renderAdminTab()">
 
       <!-- Dynamic Content List -->
@@ -193,33 +191,30 @@
     </div>
   </div>
 
-  <!-- Firebase SDK -->
+  <!-- Firebase SDK + మీ ప్రాజెక్ట్ లో ఉన్న firebase-config.js & firebase-db.js -->
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="../firebase-config.js"></script>
+  <script src="../firebase-db.js"></script>
 
   <script>
-    // మీ index.html లో ఉన్న Firebase Config వివరాలు ఇక్కడ పేస్ట్ చేయండి
-    const firebaseConfig = {
-      apiKey: "YOUR_API_KEY",
-      authDomain: "YOUR_PROJECT.firebaseapp.com",
-      projectId: "YOUR_PROJECT_ID",
-      storageBucket: "YOUR_PROJECT.appspot.com",
-      messagingSenderId: "YOUR_SENDER_ID",
-      appId: "YOUR_APP_ID"
-    };
-
-    if (!firebase.apps.length) {
-      firebase.initializeApp(firebaseConfig);
-    }
-    const db = firebase.firestore();
-
-    // మీ రహస్య 6-అంకెల Master Admin PIN (దీన్ని మీకు నచ్చిన 6 అంకెలకు మార్చుకోండి)
+    // మీ రహస్య 6-అంకెల Master Admin PIN
     const MASTER_ADMIN_PIN = "852026";
 
     let allUsers = [];
     let allFeedbacks = [];
     let allItems = [];
     let currentTab = 'users';
+
+    // మీ firebase-config.js నుండి window.db లేదా firebase.firestore() తీసుకోవడం
+    function getFirestoreDB() {
+      if (window.db && typeof window.db.collection === 'function') return window.db;
+      if (typeof firebase !== 'undefined' && firebase.firestore) {
+        window.db = firebase.firestore();
+        return window.db;
+      }
+      return null;
+    }
 
     function unlockAdmin() {
       const pin = document.getElementById('adminPinInput').value.trim();
@@ -241,16 +236,21 @@
     if (sessionStorage.getItem('agri_admin_unlocked') === 'true') {
       document.getElementById('adminLoginSection').classList.add('hidden');
       document.getElementById('adminDashboardSection').classList.remove('hidden');
-      initControlHub();
+      window.addEventListener('DOMContentLoaded', initControlHub);
     }
 
     function initControlHub() {
-      listenGlobalControlState();
+      const db = getFirestoreDB();
+      if (!db) {
+        setTimeout(initControlHub, 400);
+        return;
+      }
+      listenGlobalControlState(db);
       loadAllAdminData();
     }
 
-    // 1. Live Global Controls State (App Pause & Notice)
-    function listenGlobalControlState() {
+    // 1. Live Global Controls State
+    function listenGlobalControlState(db) {
       db.collection('app_controls').doc('global').onSnapshot((doc) => {
         const cfg = doc.exists ? doc.data() : {};
         const appBadge = document.getElementById('appStatusBadge');
@@ -277,6 +277,8 @@
     }
 
     async function setAppPauseState(shouldPause) {
+      const db = getFirestoreDB();
+      if (!db) return;
       const reason = document.getElementById('pauseReasonInput').value.trim() ||
         "యాప్‌లో కొత్త అప్‌డేట్స్ జరుగుతున్నాయి. దయచేసి కొద్దిసేపటి తర్వాత మళ్ళీ ప్రయత్నించండి.";
       await db.collection('app_controls').doc('global').set({
@@ -288,6 +290,8 @@
     }
 
     async function updateGlobalNotice(isActive) {
+      const db = getFirestoreDB();
+      if (!db) return;
       const text = document.getElementById('globalNoticeInput').value.trim();
       if (isActive && !text) {
         alert("దయచేసి నోటిఫికేషన్ సందేశం నమోదు చేయండి.");
@@ -303,6 +307,8 @@
 
     // 2. Load Users, Feedbacks & Provider Items
     async function loadAllAdminData() {
+      const db = getFirestoreDB();
+      if (!db) return;
       try {
         const [uSnap, fSnap, iSnap] = await Promise.all([
           db.collection('users').get(),
@@ -402,12 +408,16 @@
     }
 
     async function toggleProStatus(phoneId, newStatus) {
+      const db = getFirestoreDB();
+      if (!db) return;
       await db.collection('users').doc(phoneId).update({ isPro: newStatus });
       alert(newStatus ? "👑 Pro సభ్యత్వం యాక్టివేట్ చేయబడింది!" : "Pro సభ్యత్వం తొలగించబడింది.");
       loadAllAdminData();
     }
 
     async function changeUserPin(phoneId, oldPin) {
+      const db = getFirestoreDB();
+      if (!db) return;
       const newPin = prompt(`యూజర్ (${phoneId}) కొత్త 4-అంకెల PIN నమోదు చేయండి (పాత PIN: ${oldPin}):`);
       if (newPin === null) return;
       const cleanPin = newPin.trim();
@@ -421,12 +431,16 @@
     }
 
     async function toggleBlockUser(phoneId, shouldBlock) {
+      const db = getFirestoreDB();
+      if (!db) return;
       await db.collection('users').doc(phoneId).update({ isBlocked: shouldBlock });
       alert(shouldBlock ? "⛔ యూజర్ ఖాతా బ్లాక్ చేయబడింది!" : "✅ యూజర్ ఖాతా అన్‌బ్లాక్ చేయబడింది.");
       loadAllAdminData();
     }
 
     async function deleteDocItem(col, docId) {
+      const db = getFirestoreDB();
+      if (!db) return;
       if (!confirm("ఖచ్చితంగా డిలీట్ చేయాలనుకుంటున్నారా?")) return;
       await db.collection(col).doc(docId).delete();
       loadAllAdminData();
