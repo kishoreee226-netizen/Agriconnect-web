@@ -12,7 +12,7 @@ window.renderFarmerLandingCard = function() {
   mount.style.display = "block";
 };
 
-// 1. Tab Switcher (Clean & Direct)
+// 1. Tab Switcher (Clean & Error-Free)
 window.switchFarmerTab = function(tab) {
   const panes = ['labour', 'equipment', 'seeds', 'transport'];
 
@@ -36,8 +36,6 @@ window.switchFarmerTab = function(tab) {
     if (typeof renderFarmerAcceptedList === 'function') renderFarmerAcceptedList();
     if (typeof window.renderBookingRecords === 'function') window.renderBookingRecords();
   } else if (tab === 'equipment' && typeof window.renderEquipmentWidget === 'function') {
-
-  if (tab === 'equipment' && typeof window.renderEquipmentWidget === 'function') {
     window.renderEquipmentWidget('farmer-pane-equipment');
   } else if (tab === 'seeds' && typeof window.renderSeedsWidget === 'function') {
     window.renderSeedsWidget('farmer-pane-seeds');
