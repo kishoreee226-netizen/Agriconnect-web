@@ -378,32 +378,3 @@ window.openLoginModal = function(role) {
 window.closeLoginModal = function() {
   window.AuthModule.close();
 };
-
-// --- 7. Live Pro Status Sync from Firestore ---
-window.syncUserProStatus = function() {
-  const phone = window.getActiveUserPhone();
-  if (!phone || !window.db || !window.db.collection) return;
-
-  window.db.collection("users").doc(phone).onSnapshot((doc) => {
-    if (!doc.exists) return;
-    const data = doc.data();
-    const isProNow = Boolean(data.isPro);
-
-    if (window.AppState && window.AppState.userProfile) {
-      window.AppState.userProfile.isPro = isProNow;
-      try {
-        localStorage.setItem("agri_user_profile", JSON.stringify(window.AppState.userProfile));
-      } catch (e) {}
-    }
-
-    if (window.RoleController && typeof window.RoleController.renderUserProfileBanner === "function") {
-      window.RoleController.renderUserProfileBanner();
-    }
-  });
-};
-
-document.addEventListener("DOMContentLoaded", () => {
-  setTimeout(() => {
-    if (window.AppState?.isLoggedIn) window.syncUserProStatus();
-  }, 1000);
-});
