@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agriconnect-v5';
+const CACHE_NAME = 'agriconnect-v2';
 const ASSETS_TO_CACHE = [
   '/Agriconnect-web/',
   '/Agriconnect-web/index.html',
