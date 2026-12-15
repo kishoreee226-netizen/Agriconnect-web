@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgriConnect - Master Control Hub</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f1f5f9; color: #1e293b; padding-bottom: 40px; }
+
+    /* Master Login Screen */
+    .admin-login-box {
+      max-width: 380px; margin: 70px auto; background: #fff; padding: 28px;
+      border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); text-align: center;
+    }
+    .admin-login-box h2 { margin: 8px 0 6px; color: #1b5e20; }
+    .admin-login-box input {
+      width: 100%; padding: 12px; font-size: 20px; text-align: center; letter-spacing: 5px;
+      border: 1.5px solid #cbd5e1; border-radius: 10px; margin: 16px 0;
+    }
+    .btn-primary {
+      width: 100%; background: #1b5e20; color: #fff; border: none; padding: 12px;
+      border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+
+    /* Top Header */
+    .topbar {
+      background: #1b5e20; color: #fff; padding: 14px 18px;
+      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    .topbar h3 { margin: 0; font-size: 17px; }
+    .btn-lock {
+      background: rgba(255,255,255,0.18); color: #fff; border: none;
+      padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 13px;
+    }
+
+    .container { max-width: 960px; margin: 16px auto; padding: 0 14px; }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px; margin-bottom: 16px;
+    }
+    .stat-card {
+      background: #fff; padding: 12px 14px; border-radius: 12px;
+      border-left: 4px solid #16a34a; box-shadow: 0 2px 5px rgba(0,0,0,0.04);
+    }
+    .stat-card h4 { margin: 0; font-size: 12px; color: #64748b; }
+    .stat-card .num { font-size: 22px; font-weight: 800; color: #0f172a; margin-top: 4px; }
+
+    /* Master Control Panels (App Lock & Global Notice) */
+    .control-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px; margin-bottom: 18px;
+    }
+    .control-panel {
+      background: #fff; padding: 16px; border-radius: 14px;
+      border: 1px solid #e2e8f0; box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+    .control-panel h4 { margin: 0 0 10px; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+    .control-input {
+      width: 100%; padding: 9px 11px; border: 1.5px solid #cbd5e1;
+      border-radius: 8px; font-size: 13.5px; margin-bottom: 10px;
+    }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-ctrl {
+      flex: 1; padding: 9px 12px; border: none; border-radius: 8px;
+      font-weight: 700; font-size: 13px; cursor: pointer; color: #fff;
+    }
+    .btn-pause { background: #dc2626; }
+    .btn-resume { background: #16a34a; }
+    .btn-send { background: #0284c7; }
+    .btn-clear { background: #64748b; }
+
+    .status-pill {
+      display: inline-block; padding: 3px 9px; border-radius: 12px;
+      font-size: 11px; font-weight: 800; margin-left: auto;
+    }
+    .status-live { background: #dcfce7; color: #166534; }
+    .status-paused { background: #fee2e2; color: #991b1b; }
+
+    /* Navigation Tabs & Search */
+    .tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 4px; }
+    .tab-btn {
+      background: #fff; border: 1px solid #cbd5e1; padding: 8px 15px;
+      border-radius: 20px; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap;
+    }
+    .tab-btn.active { background: #1b5e20; color: #fff; border-color: #1b5e20; }
+
+    .search-bar {
+      width: 100%; padding: 10px 14px; border: 1.5px solid #cbd5e1;
+      border-radius: 10px; font-size: 14px; margin-bottom: 12px; background: #fff;
+    }
+
+    /* Data Cards */
+    .data-card {
+      background: #fff; padding: 14px; border-radius: 12px; margin-bottom: 10px;
+      border: 1px solid #e2e8f0; display: flex; justify-content: space-between;
+      align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    .data-card.blocked-user { background: #fef2f2; border-color: #fca5a5; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 6px;
+      font-size: 11px; font-weight: 800; background: #e2e8f0; margin-left: 4px;
+    }
+    .badge.pro { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+    .badge.farmer { background: #dcfce7; color: #166534; }
+    .badge.labour { background: #ffedd5; color: #9a3412; }
+    .badge.provider { background: #e0f2fe; color: #075985; }
+    .badge.blocked { background: #dc2626; color: #fff; }
+
+    .action-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn-sm {
+      padding: 6px 10px; border-radius: 6px; border: none;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .btn-pro { background: #f59e0b; color: #fff; }
+    .btn-pin { background: #0284c7; color: #fff; }
+    .btn-block { background: #475569; color: #fff; }
+    .btn-del { background: #ef4444; color: #fff; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- 1. MASTER ADMIN PIN LOCK -->
+  <div id="adminLoginSection" class="admin-login-box">
+    <div style="font-size:40px;">🛡️</div>
+    <h2>AgriConnect Control Hub</h2>
+    <p style="font-size:13px; color:#64748b; margin:0;">నిర్వాహక పాస్‌కోడ్ (Master PIN) నమోదు చేయండి</p>
+    <input type="password" id="adminPinInput" maxlength="6" placeholder="••••••" inputmode="numeric">
+    <button class="btn-primary" onclick="unlockAdmin()">కంట్రోల్ ప్యానెల్ తెరవండి</button>
+  </div>
+
+  <!-- 2. MAIN CONTROL DASHBOARD -->
+  <div id="adminDashboardSection" class="hidden">
+    <div class="topbar">
+      <h3>🎛️ AgriConnect Control Hub</h3>
+      <button class="btn-lock" onclick="lockAdmin()">🔒 లాక్</button>
+    </div>
+
+    <div class="container">
+      <!-- Live Stats -->
+      <div class="stats-grid">
+        <div class="stat-card"><h4>మొత్తం యూజర్లు</h4><div class="num" id="statUsers">0</div></div>
+        <div class="stat-card" style="border-color:#f59e0b;"><h4>👑 Pro సభ్యులు</h4><div class="num" id="statPro">0</div></div>
+        <div class="stat-card" style="border-color:#0284c7;"><h4>🚜 పరికరాలు/సేవలు</h4><div class="num" id="statItems">0</div></div>
+        <div class="stat-card" style="border-color:#8b5cf6;"><h4>💬 అభిప్రాయాలు</h4><div class="num" id="statFeedbacks">0</div></div>
+      </div>
+
+      <!-- Global Remote Controls (App Lock/Resume & Global Notification) -->
+      <div class="control-grid">
+        <!-- App Pause / Resume -->
+        <div class="control-panel">
+          <h4>
+            ⏸️ యాప్ లాక్ / రెజ్యూమ్
+            <span id="appStatusBadge" class="status-pill status-live">● LIVE</span>
+          </h4>
+          <input type="text" id="pauseReasonInput" class="control-input" placeholder="విరామం కారణం (ఉదా: యాప్ అప్‌డేట్ జరుగుతోంది...)">
+          <div class="btn-row">
+            <button class="btn-ctrl btn-pause" onclick="setAppPauseState(true)">⏸️ App Pause (Lock)</button>
+            <button class="btn-ctrl btn-resume" onclick="setAppPauseState(false)">▶️ App Resume</button>
+          </div>
+        </div>
+
+        <!-- Global Notification Broadcast -->
+        <div class="control-panel">
+          <h4>
+            📢 గ్లోబల్ నోటిఫికేషన్
+            <span id="noticeStatusBadge" class="status-pill">OFF</span>
+          </h4>
+          <input type="text" id="globalNoticeInput" class="control-input" placeholder="అందరికీ కనిపించే సందేశం రాయండి...">
+          <div class="btn-row">
+            <button class="btn-ctrl btn-send" onclick="updateGlobalNotice(true)">📢 అందరికీ పంపండి</button>
+            <button class="btn-ctrl btn-clear" onclick="updateGlobalNotice(false)">✕ ఆపివేయండి</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchAdminTab('users', this)">👥 Farmers / Labour / Providers</button>
+        <button class="tab-btn" onclick="switchAdminTab('feedbacks', this)">💬 Feedbacks & రేటింగ్స్</button>
+        <button class="tab-btn" onclick="switchAdminTab('items', this)">🚜 Provider ఐటమ్స్</button>
+      </div>
+
+      <!-- Search Filter (Users Tab) -->
+      <input type="text" id="userSearchInput" class="search-bar" placeholder="🔍 పేరు, మొబైల్ నంబర్, లేదా గ్రామం ద్వారా వెతకండి..." oninput="renderAdminTab()">
+
+      <!-- Dynamic Content List -->
+      <div id="adminContentList">డేటా లోడ్ అవుతోంది...</div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+  <script>
+    // మీ index.html లో ఉన్న Firebase Config వివరాలు ఇక్కడ పేస్ట్ చేయండి
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    const db = firebase.firestore();
+
+    // మీ రహస్య 6-అంకెల Master Admin PIN (దీన్ని మీకు నచ్చిన 6 అంకెలకు మార్చుకోండి)
+    const MASTER_ADMIN_PIN = "852026";
+
+    let allUsers = [];
+    let allFeedbacks = [];
+    let allItems = [];
+    let currentTab = 'users';
+
+    function unlockAdmin() {
+      const pin = document.getElementById('adminPinInput').value.trim();
+      if (pin === MASTER_ADMIN_PIN) {
+        sessionStorage.setItem('agri_admin_unlocked', 'true');
+        document.getElementById('adminLoginSection').classList.add('hidden');
+        document.getElementById('adminDashboardSection').classList.remove('hidden');
+        initControlHub();
+      } else {
+        alert("తప్పుడు Master Admin PIN!");
+      }
+    }
+
+    function lockAdmin() {
+      sessionStorage.removeItem('agri_admin_unlocked');
+      location.reload();
+    }
+
+    if (sessionStorage.getItem('agri_admin_unlocked') === 'true') {
+      document.getElementById('adminLoginSection').classList.add('hidden');
+      document.getElementById('adminDashboardSection').classList.remove('hidden');
+      initControlHub();
+    }
+
+    function initControlHub() {
+      listenGlobalControlState();
+      loadAllAdminData();
+    }
+
+    // 1. Live Global Controls State (App Pause & Notice)
+    function listenGlobalControlState() {
+      db.collection('app_controls').doc('global').onSnapshot((doc) => {
+        const cfg = doc.exists ? doc.data() : {};
+        const appBadge = document.getElementById('appStatusBadge');
+        const noticeBadge = document.getElementById('noticeStatusBadge');
+
+        if (cfg.isAppPaused) {
+          appBadge.textContent = "⏸️ PAUSED";
+          appBadge.className = "status-pill status-paused";
+          if (cfg.pauseMessage) document.getElementById('pauseReasonInput').value = cfg.pauseMessage;
+        } else {
+          appBadge.textContent = "● LIVE";
+          appBadge.className = "status-pill status-live";
+        }
+
+        if (cfg.globalNoticeActive && cfg.globalNoticeText) {
+          noticeBadge.textContent = "● ACTIVE";
+          noticeBadge.className = "status-pill status-live";
+          document.getElementById('globalNoticeInput').value = cfg.globalNoticeText;
+        } else {
+          noticeBadge.textContent = "OFF";
+          noticeBadge.className = "status-pill";
+        }
+      });
+    }
+
+    async function setAppPauseState(shouldPause) {
+      const reason = document.getElementById('pauseReasonInput').value.trim() ||
+        "యాప్‌లో కొత్త అప్‌డేట్స్ జరుగుతున్నాయి. దయచేసి కొద్దిసేపటి తర్వాత మళ్ళీ ప్రయత్నించండి.";
+      await db.collection('app_controls').doc('global').set({
+        isAppPaused: shouldPause,
+        pauseMessage: reason,
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+      alert(shouldPause ? "⏸️ యాప్ తాత్కాలికంగా లాక్ చేయబడింది!" : "▶️ యాప్ తిరిగి ప్రారంభించబడింది (LIVE)!");
+    }
+
+    async function updateGlobalNotice(isActive) {
+      const text = document.getElementById('globalNoticeInput').value.trim();
+      if (isActive && !text) {
+        alert("దయచేసి నోటిఫికేషన్ సందేశం నమోదు చేయండి.");
+        return;
+      }
+      await db.collection('app_controls').doc('global').set({
+        globalNoticeActive: isActive,
+        globalNoticeText: isActive ? text : "",
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+      alert(isActive ? "📢 గ్లోబల్ నోటిఫికేషన్ అందరికీ పంపబడింది!" : "నోటిఫికేషన్ ఆపివేయబడింది.");
+    }
+
+    // 2. Load Users, Feedbacks & Provider Items
+    async function loadAllAdminData() {
+      try {
+        const [uSnap, fSnap, iSnap] = await Promise.all([
+          db.collection('users').get(),
+          db.collection('feedbacks').get(),
+          db.collection('provider_items').get()
+        ]);
+
+        allUsers = uSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        allFeedbacks = fSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        allItems = iSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+        document.getElementById('statUsers').innerText = allUsers.length;
+        document.getElementById('statPro').innerText = allUsers.filter(u => u.isPro).length;
+        document.getElementById('statItems').innerText = allItems.length;
+        document.getElementById('statFeedbacks').innerText = allFeedbacks.length;
+
+        renderAdminTab();
+      } catch (err) {
+        console.error(err);
+        document.getElementById('adminContentList').innerHTML = `<p style="color:red;">డేటా లోడ్ చేయడంలో సమస్య: ${err.message}</p>`;
+      }
+    }
+
+    function switchAdminTab(tab, btn) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      document.getElementById('userSearchInput').style.display = (tab === 'users') ? 'block' : 'none';
+      renderAdminTab();
+    }
+
+    function renderAdminTab() {
+      const box = document.getElementById('adminContentList');
+      if (currentTab === 'users') {
+        const query = (document.getElementById('userSearchInput')?.value || "").toLowerCase().trim();
+        const filtered = allUsers.filter(u =>
+          (u.name || "").toLowerCase().includes(query) ||
+          (u.phone || "").includes(query) ||
+          (u.village || "").toLowerCase().includes(query)
+        );
+
+        if (!filtered.length) { box.innerHTML = "<p>యూజర్లు కనుగొనబడలేదు.</p>"; return; }
+
+        box.innerHTML = filtered.map(u => {
+          const role = (u.roleType || u.role || 'FARMER').toUpperCase();
+          const roleClass = role.includes('LABOUR') ? 'labour' : (role.includes('PROVIDER') ? 'provider' : 'farmer');
+          const subCat = role.includes('PROVIDER') && u.providerType ? ` (${u.providerType})` : '';
+          return `
+            <div class="data-card ${u.isBlocked ? 'blocked-user' : ''}">
+              <div>
+                <strong>${u.name || 'పేరు లేదు'}</strong> (${u.phone})
+                <span class="badge ${roleClass}">${role}${subCat}</span>
+                ${u.isPro ? '<span class="badge pro">👑 PRO</span>' : ''}
+                ${u.isBlocked ? '<span class="badge blocked">⛔ BLOCKED</span>' : ''}
+                <div style="font-size:12.5px; color:#475569; margin-top:5px;">
+                  📍 ${u.village || '-'} &nbsp;|&nbsp; 🔑 PIN: <b>${u.pin || '----'}</b>
+                </div>
+              </div>
+              <div class="action-btns">
+                <button class="btn-sm btn-pro" onclick="toggleProStatus('${u.id}', ${!u.isPro})">
+                  ${u.isPro ? 'Pro తొలగించు' : '👑 Pro ఇవ్వండి'}
+                </button>
+                <button class="btn-sm btn-pin" onclick="changeUserPin('${u.id}', '${u.pin || ''}')">
+                  🔑 PIN మార్చు
+                </button>
+                <button class="btn-sm btn-block" onclick="toggleBlockUser('${u.id}', ${!u.isBlocked})">
+                  ${u.isBlocked ? 'Unblock' : '⛔ Block'}
+                </button>
+                <button class="btn-sm btn-del" onclick="deleteDocItem('users', '${u.id}')">డిలీట్</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else if (currentTab === 'feedbacks') {
+        if (!allFeedbacks.length) { box.innerHTML = "<p>ఇంకా అభిప్రాయాలు రాలేదు.</p>"; return; }
+        box.innerHTML = allFeedbacks.map(f => `
+          <div class="data-card">
+            <div>
+              <strong>${f.name || 'Farmer'}</strong> — ${'⭐'.repeat(f.rating || 5)}
+              <p style="margin:6px 0 0; font-size:13.5px; color:#334155;">${f.message}</p>
+            </div>
+            <button class="btn-sm btn-del" onclick="deleteDocItem('feedbacks', '${f.id}')">డిలీట్</button>
+          </div>
+        `).join('');
+      } else if (currentTab === 'items') {
+        if (!allItems.length) { box.innerHTML = "<p>ఇంకా పరికరాలు జోడించబడలేదు.</p>"; return; }
+        box.innerHTML = allItems.map(it => `
+          <div class="data-card">
+            <div>
+              <strong>${it.name}</strong> — <span style="color:#16a34a; font-weight:700;">${it.rate}</span>
+              <div style="font-size:12px; color:#64748b; margin-top:4px;">👤 ${it.owner} (${it.phone}) | 📍 ${it.village || '-'}</div>
+            </div>
+            <button class="btn-sm btn-del" onclick="deleteDocItem('provider_items', '${it.id}')">తొలగించు</button>
+          </div>
+        `).join('');
+      }
+    }
+
+    async function toggleProStatus(phoneId, newStatus) {
+      await db.collection('users').doc(phoneId).update({ isPro: newStatus });
+      alert(newStatus ? "👑 Pro సభ్యత్వం యాక్టివేట్ చేయబడింది!" : "Pro సభ్యత్వం తొలగించబడింది.");
+      loadAllAdminData();
+    }
+
+    async function changeUserPin(phoneId, oldPin) {
+      const newPin = prompt(`యూజర్ (${phoneId}) కొత్త 4-అంకెల PIN నమోదు చేయండి (పాత PIN: ${oldPin}):`);
+      if (newPin === null) return;
+      const cleanPin = newPin.trim();
+      if (!/^[0-9]{4}$/.test(cleanPin)) {
+        alert("దయచేసి ఖచ్చితంగా 4 అంకెల సంఖ్యను మాత్రమే ఇవ్వండి.");
+        return;
+      }
+      await db.collection('users').doc(phoneId).update({ pin: cleanPin });
+      alert(`🔑 కొత్త PIN (${cleanPin}) అప్‌డేట్ చేయబడింది!`);
+      loadAllAdminData();
+    }
+
+    async function toggleBlockUser(phoneId, shouldBlock) {
+      await db.collection('users').doc(phoneId).update({ isBlocked: shouldBlock });
+      alert(shouldBlock ? "⛔ యూజర్ ఖాతా బ్లాక్ చేయబడింది!" : "✅ యూజర్ ఖాతా అన్‌బ్లాక్ చేయబడింది.");
+      loadAllAdminData();
+    }
+
+    async function deleteDocItem(col, docId) {
+      if (!confirm("ఖచ్చితంగా డిలీట్ చేయాలనుకుంటున్నారా?")) return;
+      await db.collection(col).doc(docId).delete();
+      loadAllAdminData();
+    }
+  </script>
+</body>
+</html>
