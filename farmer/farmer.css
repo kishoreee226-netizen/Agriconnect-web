@@ -148,21 +148,27 @@
   color: #64748b;
 }
 
-/* 4. Form Styles */
+/* 4. Form Styles (Mobile Responsive & Right-Cut Fixed) */
 .farmer-form {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .form-row, .form-row-spaced {
   display: flex;
-  gap: 10px;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .farmer-input, .input-date-fixed {
-  flex: 1;
-  padding: 9px 12px;
+  flex: 1 1 0%;
+  min-width: 0;
+  width: 100%;
+  padding: 9px 10px;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   font-size: 13px;
@@ -172,23 +178,33 @@
 .form-action-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.form-action-row .input-date-fixed {
+  flex: 1 1 120px;
+  min-width: 0;
 }
 
 .btn-gps, .btn-village {
-  padding: 8px 12px;
+  padding: 8px 10px;
   border-radius: 8px;
   border: 1px solid #cbd5e1;
   background: #f8fafc;
   font-size: 12px;
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .gps-status-text {
   font-size: 11px;
   color: #166534;
   font-weight: bold;
+  width: 100%;
 }
 
 .btn-farmer-post {
@@ -201,6 +217,7 @@
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
+  box-sizing: border-box;
 }
 
 /* 5. Slot Tracking & Lists */
