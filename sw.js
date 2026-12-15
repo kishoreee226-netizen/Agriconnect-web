@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agriconnect-v7';
+const CACHE_NAME = 'agriconnect-v8';
 const ASSETS_TO_CACHE = [
   // Core Shell & Firebase Config
   '/Agriconnect-web/',
@@ -58,13 +58,16 @@ const ASSETS_TO_CACHE = [
   '/Agriconnect-web/wallet/wallet.js',
   '/Agriconnect-web/wallet/wallet-loader.js',
 
-  // Tools & Utilities Modules
+  // Tools, Utilities & Voice Modules
   '/Agriconnect-web/tools/tools.css',
   '/Agriconnect-web/tools/tools.js',
   '/Agriconnect-web/tools/tools-loader.js',
   '/Agriconnect-web/utilities/utilities.css',
   '/Agriconnect-web/utilities/utilities.js',
-  '/Agriconnect-web/utilities/utilities-loader.js'
+  '/Agriconnect-web/utilities/utilities-loader.js',
+  '/Agriconnect-web/voice/voice.css',
+  '/Agriconnect-web/voice/voice.js',
+  '/Agriconnect-web/voice/voice-loader.js'
 ];
 
 // 1. Install Event: Cache Core & All Module Assets Safely
@@ -98,7 +101,7 @@ self.addEventListener('fetch', (event) => {
   // Firebase, Google Maps, మరియు Live Weather API రిక్వెస్ట్‌లను నేరుగా నెట్‌వర్క్‌కే వదిలేయండి
   if (
     url.includes('firestore.googleapis.com') ||
-    url.includes('firebase') ||
+    url.includes('firebaseio.com') ||
     url.includes('maps.googleapis.com') ||
     url.includes('maps.gstatic.com') ||
     url.includes('open-meteo.com')
