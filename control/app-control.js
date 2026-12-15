@@ -1,7 +1,7 @@
 // control/app-control.js - Zero-Touch Global Control, Pro, Notifications & App Lock Engine
 
 (function initAgriControlEngine() {
-  // 1. UI Styles ఇంజెక్ట్ చేయడం (పాత CSS ఫైల్స్ మార్చనవసరం లేదు)
+  // 1. UI Styles ఇంజెక్ట్ చేయడం
   const style = document.createElement('style');
   style.textContent = `
     #agri-global-notice-bar {
@@ -30,7 +30,7 @@
   `;
   document.head.appendChild(style);
 
-  // 2. Global Notification Banner & App Pause Overlay DOM లో జతచేయడం
+  // 2. Global Notice & App Pause Overlay DOM లో జతచేయడం
   function ensureControlElements() {
     if (!document.getElementById('agri-global-notice-bar')) {
       const noticeBar = document.createElement('div');
@@ -56,7 +56,7 @@
     }
   }
 
-  // 3. Firestore నుండి Global App Controls (Lock/Pause & Global Notification) వినడం
+  // 3. Firestore నుండి Global App Controls & User Pro/Block వినడం
   function startGlobalControlListener() {
     if (!window.db || !window.db.collection) {
       setTimeout(startGlobalControlListener, 1000);
@@ -65,12 +65,10 @@
 
     ensureControlElements();
 
-    // A. Global Settings Listener (app_controls/global)
     window.db.collection('app_controls').doc('global').onSnapshot((doc) => {
       if (!doc.exists) return;
       const cfg = doc.data();
 
-      // App Lock / Pause / Resume Control
       const pauseEl = document.getElementById('agri-app-pause-overlay');
       const reasonEl = document.getElementById('agri-pause-reason');
       if (pauseEl) {
@@ -82,7 +80,6 @@
         }
       }
 
-      // Global Notification Banner Control
       const noticeBar = document.getElementById('agri-global-notice-bar');
       const noticeText = document.getElementById('agri-global-notice-text');
       if (noticeBar && noticeText) {
@@ -95,7 +92,6 @@
       }
     }, (err) => console.warn("Global control listener:", err));
 
-    // B. Logged-in User Live Pro & Block Status Listener
     watchCurrentUserControls();
   }
 
@@ -116,7 +112,6 @@
         return;
       }
 
-      // ప్రొఫైల్ బ్యానర్‌లో Pro బ్యాడ్జ్ ఎల్లప్పుడూ అప్‌డేట్‌గా ఉంచడం
       injectProBadgeIntoBanner();
 
       if (phone !== lastWatchedPhone && window.db) {
@@ -127,14 +122,12 @@
           if (!doc.exists) return;
           const userData = doc.data();
 
-          // ఒకవేళ Admin యూజర్‌ను బ్లాక్ చేస్తే వెంటనే లాగౌట్ చేయడం
           if (userData.isBlocked === true) {
             alert("⛔ మీ ఖాతా తాత్కాలికంగా నిలిపివేయబడింది. దయచేసి AgriConnect సపోర్ట్‌ను సంప్రదించండి.");
             if (typeof window.logoutUser === 'function') window.logoutUser();
             return;
           }
 
-          // Pro స్టేటస్ మరియు అప్‌డేట్ అయిన PIN ను సింక్ చేయడం
           if (window.AppState && window.AppState.userProfile) {
             window.AppState.userProfile.isPro = Boolean(userData.isPro);
             if (userData.pin) window.AppState.userProfile.pin = userData.pin;
@@ -148,7 +141,6 @@
     }, 1500);
   }
 
-  // పాత role.js కోడ్ మార్చకుండానే ప్రొఫైల్ బ్యానర్‌లో PRO బ్యాడ్జ్ చూపించడం
   function injectProBadgeIntoBanner() {
     const banner = document.getElementById("user-profile-banner");
     if (!banner) return;
