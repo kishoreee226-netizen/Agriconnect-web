@@ -4,189 +4,35 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AgriConnect - Master Control Hub</title>
-  <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #f1f5f9; color: #1e293b; padding-bottom: 40px; }
-
-    /* Master Login Screen */
-    .admin-login-box {
-      max-width: 380px; margin: 70px auto; background: #fff; padding: 28px;
-      border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); text-align: center;
-    }
-    .admin-login-box h2 { margin: 8px 0 6px; color: #1b5e20; }
-    .admin-login-box input {
-      width: 100%; padding: 12px; font-size: 20px; text-align: center; letter-spacing: 5px;
-      border: 1.5px solid #cbd5e1; border-radius: 10px; margin: 16px 0;
-    }
-    .btn-primary {
-      width: 100%; background: #1b5e20; color: #fff; border: none; padding: 12px;
-      border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer;
-    }
-
-    /* Top Header */
-    .topbar {
-      background: #1b5e20; color: #fff; padding: 14px 18px;
-      display: flex; justify-content: space-between; align-items: center;
-      position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.12);
-    }
-    .topbar h3 { margin: 0; font-size: 17px; }
-    .btn-lock {
-      background: rgba(255,255,255,0.18); color: #fff; border: none;
-      padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 13px;
-    }
-
-    .container { max-width: 980px; margin: 16px auto; padding: 0 14px; }
-
-/* KPI Stats Grid (3 Columns x 2 Rows) */
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-    .stat-card {
-      background: #fff;
-      padding: 10px 8px;
-      border-radius: 10px;
-      border-top: 3px solid #16a34a;
-      border-left: none;
-      box-shadow: 0 2px 5px rgba(0,0,0,0.04);
-      text-align: center;
-    }
-    .stat-card h4 {
-      margin: 0;
-      font-size: 11px;
-      color: #64748b;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .stat-card .num {
-      font-size: 19px;
-      font-weight: 800;
-      color: #0f172a;
-      margin-top: 3px;
-    }
-
-    /* Master Control Panels */
-    .control-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 14px; margin-bottom: 18px;
-    }
-    .control-panel {
-      background: #fff; padding: 16px; border-radius: 14px;
-      border: 1px solid #e2e8f0; box-shadow: 0 2px 6px rgba(0,0,0,0.04);
-    }
-    .control-panel h4 { margin: 0 0 10px; font-size: 15px; display: flex; align-items: center; gap: 6px; }
-    .control-input {
-      width: 100%; padding: 9px 11px; border: 1.5px solid #cbd5e1;
-      border-radius: 8px; font-size: 13.5px; margin-bottom: 10px;
-    }
-    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
-    .btn-ctrl {
-      flex: 1; padding: 9px 12px; border: none; border-radius: 8px;
-      font-weight: 700; font-size: 13px; cursor: pointer; color: #fff;
-    }
-    .btn-pause { background: #dc2626; }
-    .btn-resume { background: #16a34a; }
-    .btn-send { background: #0284c7; }
-    .btn-clear { background: #64748b; }
-
-    .status-pill {
-      display: inline-block; padding: 3px 9px; border-radius: 12px;
-      font-size: 11px; font-weight: 800; margin-left: auto;
-    }
-    .status-live { background: #dcfce7; color: #166534; }
-    .status-paused { background: #fee2e2; color: #991b1b; }
-
-    /* Navigation Pill Tabs */
-    .tabs {
-      display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px;
-      padding-bottom: 6px; scrollbar-width: none;
-    }
-    .tabs::-webkit-scrollbar { display: none; }
-    .tab-btn {
-      background: #fff; border: 1.5px solid #cbd5e1; padding: 8px 14px;
-      border-radius: 22px; font-weight: 700; font-size: 13px; cursor: pointer;
-      white-space: nowrap; transition: all 0.15s ease;
-    }
-    .tab-btn.active { background: #1b5e20; color: #fff; border-color: #1b5e20; }
-
-    /* Search & Filter Bar */
-    .filter-bar-row {
-      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;
-    }
-    .search-bar {
-      flex: 2; min-width: 210px; padding: 10px 14px; border: 1.5px solid #cbd5e1;
-      border-radius: 10px; font-size: 14px; background: #fff;
-    }
-    .filter-select {
-      flex: 1; min-width: 130px; padding: 10px 12px; border: 1.5px solid #cbd5e1;
-      border-radius: 10px; font-size: 13.5px; font-weight: 700; background: #fff; color: #1e293b;
-    }
-
-    /* Data Cards */
-    .data-card {
-      background: #fff; padding: 14px; border-radius: 12px; margin-bottom: 10px;
-      border: 1px solid #e2e8f0; display: flex; justify-content: space-between;
-      align-items: center; flex-wrap: wrap; gap: 10px;
-    }
-    .data-card.blocked-user { background: #fef2f2; border-color: #fca5a5; }
-    .data-card.ticket-solved { border-left: 4px solid #16a34a; background: #f8fafc; }
-    .data-card.ticket-pending { border-left: 4px solid #f59e0b; }
-
-    .badge {
-      display: inline-block; padding: 2px 8px; border-radius: 6px;
-      font-size: 11px; font-weight: 800; background: #e2e8f0; margin-left: 4px;
-    }
-    .badge.pro { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
-    .badge.farmer { background: #dcfce7; color: #166534; }
-    .badge.labour { background: #ffedd5; color: #9a3412; }
-    .badge.provider { background: #e0f2fe; color: #075985; }
-    .badge.blocked { background: #dc2626; color: #fff; }
-    .badge.pending { background: #fef3c7; color: #b45309; }
-    .badge.solved { background: #dcfce7; color: #15803d; }
-
-    .action-btns { display: flex; gap: 6px; flex-wrap: wrap; }
-    .btn-sm {
-      padding: 6px 10px; border-radius: 6px; border: none;
-      font-size: 12px; font-weight: 700; cursor: pointer;
-    }
-    .btn-pro { background: #f59e0b; color: #fff; }
-    .btn-pin { background: #0284c7; color: #fff; }
-    .btn-solve { background: #16a34a; color: #fff; }
-    .btn-block { background: #475569; color: #fff; }
-    .btn-del { background: #ef4444; color: #fff; }
-    .hidden { display: none !important; }
-  </style>
+  <link rel="stylesheet" href="admin-hub.css">
 </head>
 <body>
 
   <!-- 1. MASTER ADMIN PIN LOCK -->
   <div id="adminLoginSection" class="admin-login-box">
-    <div style="font-size:40px;">🛡️</div>
+    <div class="admin-login-icon">🛡️</div>
     <h2>AgriConnect Control Hub</h2>
-    <p style="font-size:13px; color:#64748b; margin:0;">నిర్వాహక పాస్‌కోడ్ (Master PIN) నమోదు చేయండి</p>
+    <p class="admin-login-sub">నిర్వాహక పాస్‌కోడ్ (Master PIN) నమోదు చేయండి</p>
     <input type="password" id="adminPinInput" maxlength="6" placeholder="••••••" inputmode="numeric">
-    <button class="btn-primary" onclick="unlockAdmin()">కంట్రోల్ ప్యానెల్ తెరవండి</button>
+    <button type="button" class="btn-primary" onclick="AdminHub.unlock()">కంట్రోల్ ప్యానెల్ తెరవండి</button>
   </div>
 
   <!-- 2. MAIN CONTROL DASHBOARD -->
   <div id="adminDashboardSection" class="hidden">
     <div class="topbar">
       <h3>🎛️ AgriConnect Control Hub</h3>
-      <button class="btn-lock" onclick="lockAdmin()">🔒 లాక్</button>
+      <button type="button" class="btn-lock" onclick="AdminHub.lock()">🔒 లాక్</button>
     </div>
 
     <div class="container">
-      <!-- KPI Stats Grid -->
+      <!-- 3x2 KPI Stats Grid -->
       <div class="stats-grid">
         <div class="stat-card"><h4>మొత్తం యూజర్లు</h4><div class="num" id="statUsers">0</div></div>
-        <div class="stat-card" style="border-color:#f59e0b;"><h4>👑 Pro సభ్యులు</h4><div class="num" id="statPro">0</div></div>
-        <div class="stat-card" style="border-color:#6366f1;"><h4>🎫 మొత్తం Tickets</h4><div class="num" id="statTicketsTotal">0</div></div>
-        <div class="stat-card" style="border-color:#16a34a;"><h4>✅ Solved Tickets</h4><div class="num" id="statTicketsSolved">0</div></div>
-        <div class="stat-card" style="border-color:#ef4444;"><h4>⏳ Pending Tickets</h4><div class="num" id="statTicketsPending">0</div></div>
-        <div class="stat-card" style="border-color:#8b5cf6;"><h4>💬 Feedbacks</h4><div class="num" id="statFeedbacks">0</div></div>
+        <div class="stat-card kpi-pro"><h4>👑 Pro సభ్యులు</h4><div class="num" id="statPro">0</div></div>
+        <div class="stat-card kpi-tkt-total"><h4>🎫 మొత్తం Tickets</h4><div class="num" id="statTicketsTotal">0</div></div>
+        <div class="stat-card kpi-tkt-solved"><h4>✅ Solved Tickets</h4><div class="num" id="statTicketsSolved">0</div></div>
+        <div class="stat-card kpi-tkt-pending"><h4>⏳ Pending Tickets</h4><div class="num" id="statTicketsPending">0</div></div>
+        <div class="stat-card kpi-feedback"><h4>💬 Feedbacks</h4><div class="num" id="statFeedbacks">0</div></div>
       </div>
 
       <!-- Global Remote Controls -->
@@ -198,8 +44,8 @@
           </h4>
           <input type="text" id="pauseReasonInput" class="control-input" placeholder="విరామం కారణం (ఉదా: యాప్ అప్‌డేట్ జరుగుతోంది...)">
           <div class="btn-row">
-            <button class="btn-ctrl btn-pause" onclick="setAppPauseState(true)">⏸️ App Pause (Lock)</button>
-            <button class="btn-ctrl btn-resume" onclick="setAppPauseState(false)">▶️ App Resume</button>
+            <button type="button" class="btn-ctrl btn-pause" onclick="AdminHub.setAppPause(true)">⏸️ App Pause (Lock)</button>
+            <button type="button" class="btn-ctrl btn-resume" onclick="AdminHub.setAppPause(false)">▶️ App Resume</button>
           </div>
         </div>
 
@@ -210,41 +56,41 @@
           </h4>
           <input type="text" id="globalNoticeInput" class="control-input" placeholder="అందరికీ కనిపించే సందేశం రాయండి...">
           <div class="btn-row">
-            <button class="btn-ctrl btn-send" onclick="updateGlobalNotice(true)">📢 అందరికీ పంపండి</button>
-            <button class="btn-ctrl btn-clear" onclick="updateGlobalNotice(false)">✕ ఆపివేయండి</button>
+            <button type="button" class="btn-ctrl btn-send" onclick="AdminHub.updateGlobalNotice(true)">📢 అందరికీ పంపండి</button>
+            <button type="button" class="btn-ctrl btn-clear" onclick="AdminHub.updateGlobalNotice(false)">✕ ఆపివేయండి</button>
           </div>
         </div>
       </div>
 
-      <!-- Separate Pill Tabs (Farmers, Labour, Providers, Tickets, Feedbacks, Items) -->
+      <!-- Separate Pill Tabs -->
       <div class="tabs">
-        <button class="tab-btn active" id="tab-FARMER" onclick="switchAdminTab('FARMER', this)">🌾 Farmers (<span id="cnt-FARMER">0</span>)</button>
-        <button class="tab-btn" id="tab-LABOUR" onclick="switchAdminTab('LABOUR', this)">👷 Labour (<span id="cnt-LABOUR">0</span>)</button>
-        <button class="tab-btn" id="tab-PROVIDER" onclick="switchAdminTab('PROVIDER', this)">🤝 Providers (<span id="cnt-PROVIDER">0</span>)</button>
-        <button class="tab-btn" id="tab-TICKETS" onclick="switchAdminTab('TICKETS', this)">🎫 Tickets (<span id="cnt-TICKETS">0</span>)</button>
-        <button class="tab-btn" id="tab-FEEDBACKS" onclick="switchAdminTab('FEEDBACKS', this)">💬 Feedbacks (<span id="cnt-FEEDBACKS">0</span>)</button>
-        <button class="tab-btn" id="tab-ITEMS" onclick="switchAdminTab('ITEMS', this)">🚜 Items (<span id="cnt-ITEMS">0</span>)</button>
+        <button type="button" class="tab-btn active" id="tab-FARMER" onclick="AdminHub.switchTab('FARMER', this)">🌾 Farmers (<span id="cnt-FARMER">0</span>)</button>
+        <button type="button" class="tab-btn" id="tab-LABOUR" onclick="AdminHub.switchTab('LABOUR', this)">👷 Labour (<span id="cnt-LABOUR">0</span>)</button>
+        <button type="button" class="tab-btn" id="tab-PROVIDER" onclick="AdminHub.switchTab('PROVIDER', this)">🤝 Providers (<span id="cnt-PROVIDER">0</span>)</button>
+        <button type="button" class="tab-btn" id="tab-TICKETS" onclick="AdminHub.switchTab('TICKETS', this)">🎫 Tickets (<span id="cnt-TICKETS">0</span>)</button>
+        <button type="button" class="tab-btn" id="tab-FEEDBACKS" onclick="AdminHub.switchTab('FEEDBACKS', this)">💬 Feedbacks (<span id="cnt-FEEDBACKS">0</span>)</button>
+        <button type="button" class="tab-btn" id="tab-ITEMS" onclick="AdminHub.switchTab('ITEMS', this)">🚜 Items (<span id="cnt-ITEMS">0</span>)</button>
       </div>
 
-      <!-- Dynamic Search & Filters Row -->
-      <div class="filter-bar-row" id="filterBarRow">
-        <input type="text" id="searchQueryInput" class="search-bar" placeholder="🔍 పేరు లేదా 10 అంకెల మొబైల్ నంబర్ ద్వారా వెతకండి..." oninput="renderAdminTab()">
-        
-        <select id="userPlanFilter" class="filter-select" onchange="renderAdminTab()">
+      <!-- Search & Filters Row -->
+      <div class="filter-bar-row">
+        <input type="text" id="searchQueryInput" class="search-bar" placeholder="🔍 పేరు లేదా 10 అంకెల మొబైల్ నంబర్ ద్వారా వెతకండి..." oninput="AdminHub.render()">
+
+        <select id="userPlanFilter" class="filter-select" onchange="AdminHub.render()">
           <option value="ALL">అన్ని ఖాతాలు (All)</option>
           <option value="PRO">👑 Pro మాత్రమే</option>
           <option value="FREE">Free మాత్రమే</option>
           <option value="BLOCKED">⛔ Blocked</option>
         </select>
 
-        <select id="ticketRoleFilter" class="filter-select hidden" onchange="renderAdminTab()">
+        <select id="ticketRoleFilter" class="filter-select hidden" onchange="AdminHub.render()">
           <option value="ALL">ఎవరు పంపారు (All Roles)</option>
           <option value="FARMER">🌾 Farmer</option>
           <option value="LABOUR">👷 Labour</option>
           <option value="PROVIDER">🤝 Provider</option>
         </select>
 
-        <select id="ticketStatusFilter" class="filter-select hidden" onchange="renderAdminTab()">
+        <select id="ticketStatusFilter" class="filter-select hidden" onchange="AdminHub.render()">
           <option value="ALL">అన్ని స్టేటస్ (All)</option>
           <option value="PENDING">⏳ Pending మాత్రమే</option>
           <option value="SOLVED">✅ Solved మాత్రమే</option>
@@ -256,424 +102,11 @@
     </div>
   </div>
 
-  <!-- Firebase SDK + మీ ప్రాజెక్ట్ లో ఉన్న firebase-config.js & firebase-db.js -->
+  <!-- Firebase SDK + Core Config + Modular Admin Controller -->
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
   <script src="../firebase-config.js"></script>
   <script src="../firebase-db.js"></script>
-
-  <script>
-    const MASTER_ADMIN_PIN = "852026";
-
-    let allUsers = [];
-    let allTickets = [];
-    let allFeedbacks = [];
-    let allItems = [];
-    let currentTab = 'FARMER';
-
-    function getFirestoreDB() {
-      if (window.db && typeof window.db.collection === 'function') return window.db;
-      if (typeof firebase !== 'undefined' && firebase.firestore) {
-        window.db = firebase.firestore();
-        return window.db;
-      }
-      return null;
-    }
-
-    function normalizeRole(raw) {
-      const r = String(raw || 'FARMER').toUpperCase().trim();
-      if (r.includes('LABOUR')) return 'LABOUR';
-      if (r.includes('PROVIDER') || r === 'EQUIPMENT' || r === 'TRANSPORT' || r === 'SEEDS') return 'PROVIDER';
-      return 'FARMER';
-    }
-
-    function unlockAdmin() {
-      const pin = document.getElementById('adminPinInput').value.trim();
-      if (pin === MASTER_ADMIN_PIN) {
-        sessionStorage.setItem('agri_admin_unlocked', 'true');
-        document.getElementById('adminLoginSection').classList.add('hidden');
-        document.getElementById('adminDashboardSection').classList.remove('hidden');
-        initControlHub();
-      } else {
-        alert("తప్పుడు Master Admin PIN!");
-      }
-    }
-
-    function lockAdmin() {
-      sessionStorage.removeItem('agri_admin_unlocked');
-      location.reload();
-    }
-
-    if (sessionStorage.getItem('agri_admin_unlocked') === 'true') {
-      document.getElementById('adminLoginSection').classList.add('hidden');
-      document.getElementById('adminDashboardSection').classList.remove('hidden');
-      window.addEventListener('DOMContentLoaded', initControlHub);
-    }
-
-    function initControlHub() {
-      const db = getFirestoreDB();
-      if (!db) {
-        setTimeout(initControlHub, 400);
-        return;
-      }
-      listenGlobalControlState(db);
-      loadAllAdminData();
-    }
-
-    function listenGlobalControlState(db) {
-      db.collection('app_controls').doc('global').onSnapshot((doc) => {
-        const cfg = doc.exists ? doc.data() : {};
-        const appBadge = document.getElementById('appStatusBadge');
-        const noticeBadge = document.getElementById('noticeStatusBadge');
-
-        if (cfg.isAppPaused) {
-          appBadge.textContent = "⏸️ PAUSED";
-          appBadge.className = "status-pill status-paused";
-          if (cfg.pauseMessage) document.getElementById('pauseReasonInput').value = cfg.pauseMessage;
-        } else {
-          appBadge.textContent = "● LIVE";
-          appBadge.className = "status-pill status-live";
-        }
-
-        if (cfg.globalNoticeActive && cfg.globalNoticeText) {
-          noticeBadge.textContent = "● ACTIVE";
-          noticeBadge.className = "status-pill status-live";
-          document.getElementById('globalNoticeInput').value = cfg.globalNoticeText;
-        } else {
-          noticeBadge.textContent = "OFF";
-          noticeBadge.className = "status-pill";
-        }
-      });
-    }
-
-    async function setAppPauseState(shouldPause) {
-      const db = getFirestoreDB();
-      if (!db) return;
-      const reason = document.getElementById('pauseReasonInput').value.trim() ||
-        "యాప్‌లో కొత్త అప్‌డేట్స్ జరుగుతున్నాయి. దయచేసి కొద్దిసేపటి తర్వాత మళ్ళీ ప్రయత్నించండి.";
-      await db.collection('app_controls').doc('global').set({
-        isAppPaused: shouldPause,
-        pauseMessage: reason,
-        updatedAt: new Date().toISOString()
-      }, { merge: true });
-      alert(shouldPause ? "⏸️ యాప్ తాత్కాలికంగా లాక్ చేయబడింది!" : "▶️ యాప్ తిరిగి ప్రారంభించబడింది (LIVE)!");
-    }
-
-    async function updateGlobalNotice(isActive) {
-      const db = getFirestoreDB();
-      if (!db) return;
-      const text = document.getElementById('globalNoticeInput').value.trim();
-      if (isActive && !text) {
-        alert("దయచేసి నోటిఫికేషన్ సందేశం నమోదు చేయండి.");
-        return;
-      }
-      await db.collection('app_controls').doc('global').set({
-        globalNoticeActive: isActive,
-        globalNoticeText: isActive ? text : "",
-        updatedAt: new Date().toISOString()
-      }, { merge: true });
-      alert(isActive ? "📢 గ్లోబల్ నోటిఫికేషన్ అందరికీ పంపబడింది!" : "నోటిఫికేషన్ ఆపివేయబడింది.");
-    }
-
-    async function loadAllAdminData() {
-      const db = getFirestoreDB();
-      if (!db) return;
-      try {
-        const [uSnap, tSnap, fSnap, iSnap] = await Promise.all([
-          db.collection('users').get(),
-          db.collection('support_tickets').get(),
-          db.collection('feedbacks').get(),
-          db.collection('provider_items').get()
-        ]);
-
-        allUsers = uSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-        allFeedbacks = fSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-        allItems = iSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-
-        const userRoleMap = {};
-        allUsers.forEach(u => {
-          if (u.phone) userRoleMap[String(u.phone).trim()] = normalizeRole(u.roleType || u.role);
-        });
-
-        allTickets = tSnap.docs.map(d => {
-          const data = d.data();
-          const tPhone = String(data.phone || '').trim();
-          const detectedRole = data.role ? normalizeRole(data.role) : (userRoleMap[tPhone] || 'FARMER');
-          return {
-            id: d.id,
-            ...data,
-            senderPhone: tPhone,
-            senderRole: detectedRole,
-            ticketStatus: (data.status === 'SOLVED') ? 'SOLVED' : 'PENDING'
-          };
-        });
-
-        const farmersList = allUsers.filter(u => normalizeRole(u.roleType || u.role) === 'FARMER');
-        const labourList = allUsers.filter(u => normalizeRole(u.roleType || u.role) === 'LABOUR');
-        const providerList = allUsers.filter(u => normalizeRole(u.roleType || u.role) === 'PROVIDER');
-
-        const solvedTickets = allTickets.filter(t => t.ticketStatus === 'SOLVED').length;
-        const pendingTickets = allTickets.filter(t => t.ticketStatus === 'PENDING').length;
-
-        document.getElementById('statUsers').innerText = allUsers.length;
-        document.getElementById('statPro').innerText = allUsers.filter(u => u.isPro).length;
-        document.getElementById('statTicketsTotal').innerText = allTickets.length;
-        document.getElementById('statTicketsSolved').innerText = solvedTickets;
-        document.getElementById('statTicketsPending').innerText = pendingTickets;
-        document.getElementById('statFeedbacks').innerText = allFeedbacks.length;
-
-        document.getElementById('cnt-FARMER').innerText = farmersList.length;
-        document.getElementById('cnt-LABOUR').innerText = labourList.length;
-        document.getElementById('cnt-PROVIDER').innerText = providerList.length;
-        document.getElementById('cnt-TICKETS').innerText = allTickets.length;
-        document.getElementById('cnt-FEEDBACKS').innerText = allFeedbacks.length;
-        document.getElementById('cnt-ITEMS').innerText = allItems.length;
-
-        renderAdminTab();
-      } catch (err) {
-        console.error(err);
-        document.getElementById('adminContentList').innerHTML = `<p style="color:red;">డేటా లోడ్ చేయడంలో సమస్య: ${err.message}</p>`;
-      }
-    }
-
-    function switchAdminTab(tab, btn) {
-      currentTab = tab;
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      if (btn) btn.classList.add('active');
-
-      const searchInput = document.getElementById('searchQueryInput');
-      const userPlanFilter = document.getElementById('userPlanFilter');
-      const ticketRoleFilter = document.getElementById('ticketRoleFilter');
-      const ticketStatusFilter = document.getElementById('ticketStatusFilter');
-
-      searchInput.value = '';
-
-      if (tab === 'FARMER' || tab === 'LABOUR' || tab === 'PROVIDER') {
-        searchInput.placeholder = "🔍 పేరు లేదా మొబైల్ నంబర్ ద్వారా వెతకండి...";
-        userPlanFilter.classList.remove('hidden');
-        ticketRoleFilter.classList.add('hidden');
-        ticketStatusFilter.classList.add('hidden');
-      } else if (tab === 'TICKETS') {
-        searchInput.placeholder = "🔍 పేరు, ఫోన్ నంబర్, లేదా సమస్య ద్వారా వెతకండి...";
-        userPlanFilter.classList.add('hidden');
-        ticketRoleFilter.classList.remove('hidden');
-        ticketStatusFilter.classList.remove('hidden');
-      } else if (tab === 'FEEDBACKS') {
-        searchInput.placeholder = "🔍 అభిప్రాయాలు లేదా పేరు ద్వారా వెతకండి...";
-        userPlanFilter.classList.add('hidden');
-        ticketRoleFilter.classList.add('hidden');
-        ticketStatusFilter.classList.add('hidden');
-      } else {
-        searchInput.placeholder = "🔍 పరికరం పేరు లేదా యజమాని ఫోన్ ద్వారా వెతకండి...";
-        userPlanFilter.classList.add('hidden');
-        ticketRoleFilter.classList.add('hidden');
-        ticketStatusFilter.classList.add('hidden');
-      }
-
-      renderAdminTab();
-    }
-
-    function renderAdminTab() {
-      const box = document.getElementById('adminContentList');
-      const query = (document.getElementById('searchQueryInput')?.value || "").toLowerCase().trim();
-
-      // 1. FARMER / LABOUR / PROVIDER TABS
-      if (currentTab === 'FARMER' || currentTab === 'LABOUR' || currentTab === 'PROVIDER') {
-        const planFilter = document.getElementById('userPlanFilter')?.value || 'ALL';
-
-        const filtered = allUsers.filter(u => {
-          const role = normalizeRole(u.roleType || u.role);
-          if (role !== currentTab) return false;
-
-          const matchesSearch =
-            (u.name || "").toLowerCase().includes(query) ||
-            (u.phone || "").includes(query) ||
-            (u.village || "").toLowerCase().includes(query);
-          if (!matchesSearch) return false;
-
-          if (planFilter === 'PRO') return Boolean(u.isPro);
-          if (planFilter === 'FREE') return !u.isPro;
-          if (planFilter === 'BLOCKED') return Boolean(u.isBlocked);
-          return true;
-        });
-
-        if (!filtered.length) {
-          box.innerHTML = `<p style="text-align:center;color:#64748b;padding:20px;">ఈ విభాగంలో యూజర్లు లేరు.</p>`;
-          return;
-        }
-
-        box.innerHTML = filtered.map(u => {
-          const roleClass = currentTab === 'LABOUR' ? 'labour' : (currentTab === 'PROVIDER' ? 'provider' : 'farmer');
-          const subCat = currentTab === 'PROVIDER' && u.providerType ? ` (${u.providerType})` : '';
-          return `
-            <div class="data-card ${u.isBlocked ? 'blocked-user' : ''}">
-              <div>
-                <strong>${u.name || 'పేరు లేదు'}</strong> (${u.phone})
-                <span class="badge ${roleClass}">${currentTab}${subCat}</span>
-                ${u.isPro ? '<span class="badge pro">👑 PRO</span>' : ''}
-                ${u.isBlocked ? '<span class="badge blocked">⛔ BLOCKED</span>' : ''}
-                <div style="font-size:12.5px; color:#475569; margin-top:5px;">
-                  📍 ${u.village || '-'} &nbsp;|&nbsp; 🔑 PIN: <b>${u.pin || '----'}</b>
-                </div>
-              </div>
-              <div class="action-btns">
-                <button class="btn-sm btn-pro" onclick="toggleProStatus('${u.id}', ${!u.isPro})">
-                  ${u.isPro ? 'Pro తొలగించు' : '👑 Pro ఇవ్వండి'}
-                </button>
-                <button class="btn-sm btn-pin" onclick="changeUserPin('${u.id}', '${u.pin || ''}')">
-                  🔑 PIN మార్చు
-                </button>
-                <button class="btn-sm btn-block" onclick="toggleBlockUser('${u.id}', ${!u.isBlocked})">
-                  ${u.isBlocked ? 'Unblock' : '⛔ Block'}
-                </button>
-                <button class="btn-sm btn-del" onclick="deleteDocItem('users', '${u.id}')">డిలీట్</button>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-
-      // 2. TICKETS TAB (support_tickets కలెక్షన్ నుండి)
-      else if (currentTab === 'TICKETS') {
-        const roleFilter = document.getElementById('ticketRoleFilter')?.value || 'ALL';
-        const statusFilter = document.getElementById('ticketStatusFilter')?.value || 'ALL';
-
-        const filteredTickets = allTickets.filter(t => {
-          if (roleFilter !== 'ALL' && t.senderRole !== roleFilter) return false;
-          if (statusFilter !== 'ALL' && t.ticketStatus !== statusFilter) return false;
-
-          return (
-            (t.name || "").toLowerCase().includes(query) ||
-            (t.senderPhone || "").includes(query) ||
-            (t.category || "").toLowerCase().includes(query) ||
-            (t.message || "").toLowerCase().includes(query)
-          );
-        });
-
-        if (!filteredTickets.length) {
-          box.innerHTML = `<p style="text-align:center;color:#64748b;padding:20px;">ఎంచుకున్న ఫిల్టర్‌కు సరిపోయే Tickets లేవు.</p>`;
-          return;
-        }
-
-        box.innerHTML = filteredTickets.map(t => {
-          const isSolved = t.ticketStatus === 'SOLVED';
-          const rClass = t.senderRole === 'LABOUR' ? 'labour' : (t.senderRole === 'PROVIDER' ? 'provider' : 'farmer');
-          return `
-            <div class="data-card ${isSolved ? 'ticket-solved' : 'ticket-pending'}">
-              <div style="flex:1; min-width:220px;">
-                <strong>${t.name || 'వినియోగదారుడు'}</strong> (${t.senderPhone || '-'})
-                <span class="badge ${rClass}">${t.senderRole}</span>
-                <span class="badge ${isSolved ? 'solved' : 'pending'}">${isSolved ? '✅ SOLVED' : '⏳ PENDING'}</span>
-                <div style="font-size:12px; font-weight:700; color:#0284c7; margin-top:4px;">📌 ${t.category || 'సమస్య'}</div>
-                <p style="margin:5px 0 0; font-size:13.5px; color:#1e293b; line-height:1.4;">${t.message || ''}</p>
-              </div>
-              <div class="action-btns">
-                <button class="btn-sm btn-solve" onclick="toggleTicketStatus('${t.id}', '${isSolved ? 'PENDING' : 'SOLVED'}')">
-                  ${isSolved ? '⏳ Re-open' : '✅ Solve చేయండి'}
-                </button>
-                <button class="btn-sm btn-del" onclick="deleteDocItem('support_tickets', '${t.id}')">డిలీట్</button>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-
-      // 3. FEEDBACKS TAB (feedbacks కలెక్షన్ నుండి)
-      else if (currentTab === 'FEEDBACKS') {
-        const filteredFeedbacks = allFeedbacks.filter(f =>
-          (f.name || "").toLowerCase().includes(query) ||
-          (f.message || "").toLowerCase().includes(query)
-        );
-
-        if (!filteredFeedbacks.length) {
-          box.innerHTML = `<p style="text-align:center;color:#64748b;padding:20px;">ఇంకా అభిప్రాయాలు రాలేదు.</p>`;
-          return;
-        }
-
-        box.innerHTML = filteredFeedbacks.map(f => `
-          <div class="data-card">
-            <div style="flex:1;">
-              <strong>${f.name || 'వినియోగదారుడు'}</strong> — <span>${'⭐'.repeat(f.rating || 5)}</span>
-              <p style="margin:6px 0 0; font-size:13.5px; color:#334155;">${f.message || ''}</p>
-            </div>
-            <button class="btn-sm btn-del" onclick="deleteDocItem('feedbacks', '${f.id}')">డిలీట్</button>
-          </div>
-        `).join('');
-      }
-
-      // 4. PROVIDER ITEMS TAB
-      else if (currentTab === 'ITEMS') {
-        const filteredItems = allItems.filter(it =>
-          (it.name || "").toLowerCase().includes(query) ||
-          (it.owner || "").toLowerCase().includes(query) ||
-          (it.phone || "").includes(query)
-        );
-
-        if (!filteredItems.length) {
-          box.innerHTML = `<p style="text-align:center;color:#64748b;padding:20px;">పరికరాలు/సేవలు కనుగొనబడలేదు.</p>`;
-          return;
-        }
-
-        box.innerHTML = filteredItems.map(it => `
-          <div class="data-card">
-            <div>
-              <strong>${it.name}</strong> — <span style="color:#16a34a; font-weight:700;">${it.rate}</span>
-              <div style="font-size:12px; color:#64748b; margin-top:4px;">👤 ${it.owner} (${it.phone}) | 📍 ${it.village || '-'}</div>
-            </div>
-            <button class="btn-sm btn-del" onclick="deleteDocItem('provider_items', '${it.id}')">తొలగించు</button>
-          </div>
-        `).join('');
-      }
-    }
-
-    async function toggleProStatus(phoneId, newStatus) {
-      const db = getFirestoreDB();
-      if (!db) return;
-      await db.collection('users').doc(phoneId).update({ isPro: newStatus });
-      alert(newStatus ? "👑 Pro సభ్యత్వం యాక్టివేట్ చేయబడింది!" : "Pro సభ్యత్వం తొలగించబడింది.");
-      loadAllAdminData();
-    }
-
-    async function changeUserPin(phoneId, oldPin) {
-      const db = getFirestoreDB();
-      if (!db) return;
-      const newPin = prompt(`యూజర్ (${phoneId}) కొత్త 4-అంకెల PIN నమోదు చేయండి (పాత PIN: ${oldPin}):`);
-      if (newPin === null) return;
-      const cleanPin = newPin.trim();
-      if (!/^[0-9]{4}$/.test(cleanPin)) {
-        alert("దయచేసి ఖచ్చితంగా 4 అంకెల సంఖ్యను మాత్రమే ఇవ్వండి.");
-        return;
-      }
-      await db.collection('users').doc(phoneId).update({ pin: cleanPin });
-      alert(`🔑 కొత్త PIN (${cleanPin}) అప్‌డేట్ చేయబడింది!`);
-      loadAllAdminData();
-    }
-
-    async function toggleBlockUser(phoneId, shouldBlock) {
-      const db = getFirestoreDB();
-      if (!db) return;
-      await db.collection('users').doc(phoneId).update({ isBlocked: shouldBlock });
-      alert(shouldBlock ? "⛔ యూజర్ ఖాతా బ్లాక్ చేయబడింది!" : "✅ యూజర్ ఖాతా అన్‌బ్లాక్ చేయబడింది.");
-      loadAllAdminData();
-    }
-
-    async function toggleTicketStatus(ticketId, nextStatus) {
-      const db = getFirestoreDB();
-      if (!db) return;
-      await db.collection('support_tickets').doc(ticketId).update({
-        status: nextStatus,
-        resolvedAt: nextStatus === 'SOLVED' ? new Date().toISOString() : null
-      });
-      loadAllAdminData();
-    }
-
-    async function deleteDocItem(col, docId) {
-      const db = getFirestoreDB();
-      if (!db) return;
-      if (!confirm("ఖచ్చితంగా డిలీట్ చేయాలనుకుంటున్నారా?")) return;
-      await db.collection(col).doc(docId).delete();
-      loadAllAdminData();
-    }
-  </script>
+  <script src="admin-hub.js"></script>
 </body>
 </html>
