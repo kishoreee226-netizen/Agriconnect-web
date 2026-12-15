@@ -1,4 +1,4 @@
-// labour/labour.js - Complete Pure Logic Controller
+// labour/labour.js - Complete Pure Logic Controller (With Real-Time Firestore DocID Sync)
 
 let postedFarmerJobs = [];
 let isJobsListenerActive = false;
@@ -103,14 +103,17 @@ window.toggleLabourDutyStatus = function() {
   }
 };
 
-// 4. Cloud Listener
+// 4. Cloud Listener (Preserves Firestore docId so Accept updates cloud directly)
 function initJobsListener() {
   if (isJobsListenerActive) return;
 
   if (window.AgriDB && typeof window.AgriDB.listenToLabourJobs === 'function') {
     isJobsListenerActive = true;
     window.AgriDB.listenToLabourJobs((list) => {
-      postedFarmerJobs = list || [];
+      postedFarmerJobs = (list || []).map(item => ({
+        ...item,
+        docId: item.docId || item.id
+      }));
       localStorage.setItem("agri_farmer_posted_jobs", JSON.stringify(postedFarmerJobs));
       window.renderLabourWidget();
     });
@@ -118,7 +121,10 @@ function initJobsListener() {
     isJobsListenerActive = true;
     window.db.collection("farmer_posted_jobs").onSnapshot(snapshot => {
       const list = [];
-      snapshot.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
+      snapshot.forEach(doc => {
+        // doc.id ని చివర్లో పెట్టడం వల్ల లోపలి "JOB-..." ఫీల్డ్ దీన్ని ఓవర్‌రైట్ చేయదు
+        list.push({ ...doc.data(), docId: doc.id, id: doc.id });
+      });
       postedFarmerJobs = list;
       localStorage.setItem("agri_farmer_posted_jobs", JSON.stringify(list));
       window.renderLabourWidget();
@@ -141,7 +147,6 @@ window.renderLabourWidget = function() {
     initJobsListener();
   }
 
-  // డాష్‌బోర్డ్ కార్డ్ లేకుంటే టెంప్లేట్ క్లోన్ చేయడం
   let dashboard = container.querySelector(".labour-card");
   if (!dashboard) {
     const tpl = document.getElementById("labour-dashboard-template");
@@ -151,7 +156,6 @@ window.renderLabourWidget = function() {
 
   const myProf = window.getLabourProfile();
 
-  // Duty బటన్ అప్‌డేట్
   const dutyBtn = document.getElementById("btn-duty-toggle");
   const dutyText = document.getElementById("duty-toggle-text");
   if (dutyBtn && dutyText) {
@@ -176,13 +180,14 @@ window.renderLabourWidget = function() {
 
   if (dutyOffBox) dutyOffBox.classList.add("is-hidden");
 
-  // ⚡ A. స్పాట్ అలర్ట్స్ రెండరింగ్ (రైతు SOS బుకింగ్స్)
+  // ⚡ A. స్పాట్ అలర్ట్స్ రెండరింగ్
   renderLabourSpotAlerts(spotWrapper);
 
   // B. సాధారణ ఓపెన్ పనులు
-  const openJobs = postedFarmerJobs.filter(j => 
-    j.status === "Open" && !rejectedJobIds.includes(j.id)
-  );
+  const openJobs = postedFarmerJobs.filter(j => {
+    const jobKey = j.docId || j.id;
+    return j.status === "Open" && !rejectedJobIds.includes(jobKey);
+  });
 
   if (alertsBadge) alertsBadge.textContent = `${openJobs.length} పనులు`;
 
@@ -198,6 +203,7 @@ window.renderLabourWidget = function() {
       openJobs.forEach(job => {
         const cardNode = jobCardTpl.content.cloneNode(true);
         const card = cardNode.querySelector(".labour-job-card");
+        const jobKey = job.docId || job.id;
         const filledCount = job.confirmedLabours ? job.confirmedLabours.length : 0;
         const reqCount = parseInt(job.totalRequired || job.count || 1);
         const isAlreadyAccepted = Boolean(myProf.phone && job.confirmedLabours && job.confirmedLabours.some(l => l.phone === myProf.phone));
@@ -218,8 +224,8 @@ window.renderLabourWidget = function() {
           btnReject.remove();
           btnDisabled.classList.remove("is-hidden");
         } else {
-          btnAccept.onclick = () => window.acceptFarmerJob(job.id);
-          btnReject.onclick = () => window.rejectFarmerJob(job.id);
+          btnAccept.onclick = () => window.acceptFarmerJob(jobKey);
+          btnReject.onclick = () => window.rejectFarmerJob(jobKey);
         }
 
         openJobsList.appendChild(card);
@@ -235,7 +241,7 @@ window.renderLabourWidget = function() {
   }
 };
 
-// ⚡ స్పాట్ అలర్ట్స్ లాజిక్ (Farmer SOS ➔ Labour Live)
+// ⚡ స్పాట్ అలర్ట్స్ లాజిక్
 function renderLabourSpotAlerts(wrapper) {
   if (!wrapper) return;
   const spotTpl = document.getElementById("labour-spot-card-template");
@@ -246,7 +252,6 @@ function renderLabourSpotAlerts(wrapper) {
     allSpotAlerts = JSON.parse(localStorage.getItem("agri_spot_alerts") || "[]");
   } catch (e) { allSpotAlerts = []; }
 
-  // కేవలం LABOUR కోసం పంపిన ఓపెన్ అలర్ట్‌లను మాత్రమే ఫిల్టర్ చేయడం
   const labourSpots = allSpotAlerts.filter(a => a.roleTarget === "LABOUR" && a.status === "URGENT_BROADCAST");
 
   if (labourSpots.length === 0) {
@@ -276,7 +281,7 @@ function renderLabourSpotAlerts(wrapper) {
   });
 }
 
-// ఖరారైన పనుల రెండరింగ్ (Pure Template)
+// ఖరారైన పనుల రెండరింగ్
 function renderLabourConfirmedList(myProf) {
   const confSec = document.getElementById("labour-confirmed-section");
   const confList = document.getElementById("labour-confirmed-list");
@@ -307,15 +312,15 @@ function renderLabourConfirmedList(myProf) {
   }
 }
 
-// 6. Accept / Reject Handlers
-window.acceptFarmerJob = function(jobId) {
+// 6. Accept / Reject Handlers (Directly Updates Firestore farmer_posted_jobs)
+window.acceptFarmerJob = async function(jobId) {
   const myProf = window.getLabourProfile();
   if (!myProf.phone) {
     alert("దయచేసి ముందుగా మొబైల్ నంబర్‌తో లాగిన్ అవ్వండి.");
     return;
   }
 
-  const targetJob = postedFarmerJobs.find(j => j.id === jobId);
+  const targetJob = postedFarmerJobs.find(j => (j.docId || j.id) === jobId || j.id === jobId);
   if (!targetJob) return;
 
   const currentList = targetJob.confirmedLabours || [];
@@ -337,8 +342,13 @@ window.acceptFarmerJob = function(jobId) {
     status: isFull ? "Filled" : "Open"
   };
 
-  if (window.db && !jobId.startsWith("job_") && !jobId.startsWith("JOB-")) {
-    window.db.collection("farmer_posted_jobs").doc(jobId).update(updatePayload).catch(err => console.warn(err));
+  const firestoreDocId = targetJob.docId || targetJob.id;
+  if (window.db && firestoreDocId && !firestoreDocId.startsWith("job_") && !firestoreDocId.startsWith("JOB-")) {
+    try {
+      await window.db.collection("farmer_posted_jobs").doc(firestoreDocId).update(updatePayload);
+    } catch (err) {
+      console.warn("Firestore job accept update error:", err);
+    }
   }
 
   Object.assign(targetJob, updatePayload);
@@ -401,7 +411,7 @@ window.openLabourProfileModal = function() {
     allSkills.forEach(s => {
       const label = document.createElement("label");
       label.className = "lpm-skill-item";
-      
+
       const input = document.createElement("input");
       input.type = "checkbox";
       input.name = "labour_skills";
