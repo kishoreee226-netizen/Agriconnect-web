@@ -1,10 +1,11 @@
-const CACHE_NAME = 'agriconnect-v6';
+const CACHE_NAME = 'agriconnect-v7';
 const ASSETS_TO_CACHE = [
-  // Core Shell
+  // Core Shell & Firebase Config
   '/Agriconnect-web/',
   '/Agriconnect-web/index.html',
   '/Agriconnect-web/style.css',
   '/Agriconnect-web/state.js',
+  '/Agriconnect-web/firebase-config.js',
   '/Agriconnect-web/firebase-db.js',
   '/Agriconnect-web/manifest.json',
   '/Agriconnect-web/logo.png',
@@ -15,8 +16,12 @@ const ASSETS_TO_CACHE = [
   '/Agriconnect-web/terms.html',
   '/Agriconnect-web/privacy.html',
 
-  // Config, Auth, Menu & Role Modules
+  // Config Module
+  '/Agriconnect-web/config/config.css',
   '/Agriconnect-web/config/config.js',
+  '/Agriconnect-web/config/config-loader.js',
+
+  // Auth, Menu & Role Modules
   '/Agriconnect-web/auth/auth.css',
   '/Agriconnect-web/auth/auth.js',
   '/Agriconnect-web/auth/auth-loader.js',
