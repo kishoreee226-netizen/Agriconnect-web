@@ -21,7 +21,10 @@
   <div id="adminDashboardSection" class="hidden">
     <div class="topbar">
       <h3>🎛️ AgriConnect Control Hub</h3>
-      <button type="button" class="btn-lock" onclick="AdminHub.lock()">🔒 లాక్</button>
+      <div class="topbar-right">
+        <span class="online-pill" id="onlineUsersPill">🟢 0 Online</span>
+        <button type="button" class="btn-lock" onclick="AdminHub.lock()">🔒 లాక్</button>
+      </div>
     </div>
 
     <div class="container">
@@ -37,6 +40,7 @@
 
       <!-- Global Remote Controls -->
       <div class="control-grid">
+        <!-- App Pause / Resume -->
         <div class="control-panel">
           <h4>
             ⏸️ యాప్ లాక్ / రెజ్యూమ్
@@ -44,11 +48,12 @@
           </h4>
           <input type="text" id="pauseReasonInput" class="control-input" placeholder="విరామం కారణం (ఉదా: యాప్ అప్‌డేట్ జరుగుతోంది...)">
           <div class="btn-row">
-            <button type="button" class="btn-ctrl btn-pause" onclick="AdminHub.setAppPause(true)">⏸️ App Pause (Lock)</button>
+            <button type="button" class="btn-ctrl btn-pause" onclick="AdminHub.setAppPause(true)">⏸️ App Pause</button>
             <button type="button" class="btn-ctrl btn-resume" onclick="AdminHub.setAppPause(false)">▶️ App Resume</button>
           </div>
         </div>
 
+        <!-- Global Notification -->
         <div class="control-panel">
           <h4>
             📢 గ్లోబల్ నోటిఫికేషన్
@@ -56,8 +61,20 @@
           </h4>
           <input type="text" id="globalNoticeInput" class="control-input" placeholder="అందరికీ కనిపించే సందేశం రాయండి...">
           <div class="btn-row">
-            <button type="button" class="btn-ctrl btn-send" onclick="AdminHub.updateGlobalNotice(true)">📢 అందరికీ పంపండి</button>
-            <button type="button" class="btn-ctrl btn-clear" onclick="AdminHub.updateGlobalNotice(false)">✕ ఆపివేయండి</button>
+            <button type="button" class="btn-ctrl btn-send" onclick="AdminHub.updateGlobalNotice(true)">📢 పంపండి</button>
+            <button type="button" class="btn-ctrl btn-clear" onclick="AdminHub.updateGlobalNotice(false)">✕ ఆపండి</button>
+          </div>
+        </div>
+
+        <!-- Force App Update / Cache Refresh -->
+        <div class="control-panel">
+          <h4>
+            🔄 ఫోర్స్ యాప్ అప్‌డేట్
+            <span id="versionStatusBadge" class="status-pill">v1.0</span>
+          </h4>
+          <input type="text" id="appVersionInput" class="control-input" placeholder="కొత్త వెర్షన్ నంబర్ (ఉదా: v1.1, v1.2)">
+          <div class="btn-row">
+            <button type="button" class="btn-ctrl btn-update" onclick="AdminHub.pushAppUpdate()">🚀 అందరికీ Update పంపండి</button>
           </div>
         </div>
       </div>
@@ -78,6 +95,7 @@
 
         <select id="userPlanFilter" class="filter-select" onchange="AdminHub.render()">
           <option value="ALL">అన్ని ఖాతాలు (All)</option>
+          <option value="ONLINE">🟢 Online Now</option>
           <option value="PRO">👑 Pro మాత్రమే</option>
           <option value="FREE">Free మాత్రమే</option>
           <option value="BLOCKED">⛔ Blocked</option>
