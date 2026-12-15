@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agriconnect-v2';
+const CACHE_NAME = 'agriconnect-v3';
 const ASSETS_TO_CACHE = [
   '/Agriconnect-web/',
   '/Agriconnect-web/index.html',
@@ -12,10 +12,25 @@ const ASSETS_TO_CACHE = [
   '/Agriconnect-web/icon-512.png',
   '/Agriconnect-web/services.html',
   '/Agriconnect-web/terms.html',
-  '/Agriconnect-web/privacy.html'
+  '/Agriconnect-web/privacy.html',
+
+  // Farmer Module
+  '/Agriconnect-web/farmer/farmer.css',
+  '/Agriconnect-web/farmer/farmer.js',
+  '/Agriconnect-web/farmer/farmer-loader.js',
+
+  // Provider Module
+  '/Agriconnect-web/provider/provider.css',
+  '/Agriconnect-web/provider/provider.js',
+  '/Agriconnect-web/provider/provider-loader.js',
+
+  // Labour Module
+  '/Agriconnect-web/labour/labour.css',
+  '/Agriconnect-web/labour/labour.js',
+  '/Agriconnect-web/labour/labour-loader.js'
 ];
 
-// 1. Install Event: Cache Core Assets Safely
+// 1. Install Event: Cache Core & Module Assets Safely
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
@@ -27,16 +42,15 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// 2. Activate Event: Clean up old caches
+// 2. Activate Event: Clean up old caches immediately
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
         keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
       );
-    })
+    }).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 // 3. Fetch Event: Network-first with Dynamic Cache Fallback
