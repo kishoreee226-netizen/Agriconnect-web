@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agriconnect-v4';
+const CACHE_NAME = 'agriconnect-v6';
 const ASSETS_TO_CACHE = [
   // Core Shell
   '/Agriconnect-web/',
@@ -15,13 +15,14 @@ const ASSETS_TO_CACHE = [
   '/Agriconnect-web/terms.html',
   '/Agriconnect-web/privacy.html',
 
-  // Config & Auth Modules
+  // Config, Auth, Menu & Role Modules
   '/Agriconnect-web/config/config.js',
   '/Agriconnect-web/auth/auth.css',
   '/Agriconnect-web/auth/auth.js',
   '/Agriconnect-web/auth/auth-loader.js',
-
-  // Role Controller Module
+  '/Agriconnect-web/menu/menu.css',
+  '/Agriconnect-web/menu/menu.js',
+  '/Agriconnect-web/menu/menu-loader.js',
   '/Agriconnect-web/role/role.css',
   '/Agriconnect-web/role/role.js',
   '/Agriconnect-web/role/role-loader.js',
@@ -50,7 +51,15 @@ const ASSETS_TO_CACHE = [
   '/Agriconnect-web/weather/weather-loader.js',
   '/Agriconnect-web/wallet/wallet.css',
   '/Agriconnect-web/wallet/wallet.js',
-  '/Agriconnect-web/wallet/wallet-loader.js'
+  '/Agriconnect-web/wallet/wallet-loader.js',
+
+  // Tools & Utilities Modules
+  '/Agriconnect-web/tools/tools.css',
+  '/Agriconnect-web/tools/tools.js',
+  '/Agriconnect-web/tools/tools-loader.js',
+  '/Agriconnect-web/utilities/utilities.css',
+  '/Agriconnect-web/utilities/utilities.js',
+  '/Agriconnect-web/utilities/utilities-loader.js'
 ];
 
 // 1. Install Event: Cache Core & All Module Assets Safely
@@ -76,17 +85,18 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// 3. Fetch Event: Network-first with Dynamic Cache Fallback (Safe for Maps & Firebase)
+// 3. Fetch Event: Network-first with Dynamic Cache Fallback
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const url = event.request.url;
-  // Firebase, Google Maps, మరియు బయటి అనలిటిక్స్ రిక్వెస్ట్‌లను నేరుగా నెట్‌వర్క్‌కే వదిలేయండి
+  // Firebase, Google Maps, మరియు Live Weather API రిక్వెస్ట్‌లను నేరుగా నెట్‌వర్క్‌కే వదిలేయండి
   if (
     url.includes('firestore.googleapis.com') ||
     url.includes('firebase') ||
     url.includes('maps.googleapis.com') ||
-    url.includes('maps.gstatic.com')
+    url.includes('maps.gstatic.com') ||
+    url.includes('open-meteo.com')
   ) {
     return;
   }
