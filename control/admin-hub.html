@@ -22,8 +22,9 @@
     <div class="topbar">
       <h3>🎛️ AgriConnect Control Hub</h3>
       <div class="topbar-right">
-        <span class="online-pill" id="onlineUsersPill">🟢 0 Online</span>
-        <button type="button" class="btn-lock" onclick="AdminHub.lock()">🔒 లాక్</button>
+        <span class="online-pill" id="onlineUsersPill">🟢 0</span>
+        <button type="button" class="btn-export" onclick="AdminHub.exportCSV()">📥 Excel</button>
+        <button type="button" class="btn-lock" onclick="AdminHub.lock()">🔒</button>
       </div>
     </div>
 
@@ -36,6 +37,12 @@
         <div class="stat-card kpi-tkt-solved"><h4>✅ Solved Tickets</h4><div class="num" id="statTicketsSolved">0</div></div>
         <div class="stat-card kpi-tkt-pending"><h4>⏳ Pending Tickets</h4><div class="num" id="statTicketsPending">0</div></div>
         <div class="stat-card kpi-feedback"><h4>💬 Feedbacks</h4><div class="num" id="statFeedbacks">0</div></div>
+      </div>
+
+      <!-- Top Villages Breakdown Strip -->
+      <div class="village-strip" id="villageStatsStrip">
+        <span class="village-strip-title">📍 టాప్ గ్రామాలు:</span>
+        <span class="village-chip">లోడ్ అవుతోంది...</span>
       </div>
 
       <!-- Global Remote Controls -->
@@ -53,13 +60,19 @@
           </div>
         </div>
 
-        <!-- Global Notification -->
+        <!-- Role-Targeted Global Notification -->
         <div class="control-panel">
           <h4>
             📢 గ్లోబల్ నోటిఫికేషన్
             <span id="noticeStatusBadge" class="status-pill">OFF</span>
           </h4>
-          <input type="text" id="globalNoticeInput" class="control-input" placeholder="అందరికీ కనిపించే సందేశం రాయండి...">
+          <select id="noticeTargetSelect" class="control-input">
+            <option value="ALL">👥 అందరికీ పంపండి (All Users)</option>
+            <option value="FARMER">🌾 రైతులకు మాత్రమే (Farmers Only)</option>
+            <option value="LABOUR">👷 కూలీలకు మాత్రమే (Labour Only)</option>
+            <option value="PROVIDER">🤝 ప్రొవైడర్లకు మాత్రమే (Providers Only)</option>
+          </select>
+          <input type="text" id="globalNoticeInput" class="control-input" placeholder="సందేశం ఇక్కడ రాయండి...">
           <div class="btn-row">
             <button type="button" class="btn-ctrl btn-send" onclick="AdminHub.updateGlobalNotice(true)">📢 పంపండి</button>
             <button type="button" class="btn-ctrl btn-clear" onclick="AdminHub.updateGlobalNotice(false)">✕ ఆపండి</button>
@@ -96,6 +109,7 @@
         <select id="userPlanFilter" class="filter-select" onchange="AdminHub.render()">
           <option value="ALL">అన్ని ఖాతాలు (All)</option>
           <option value="ONLINE">🟢 Online Now</option>
+          <option value="VERIFIED">☑️ Verified మాత్రమే</option>
           <option value="PRO">👑 Pro మాత్రమే</option>
           <option value="FREE">Free మాత్రమే</option>
           <option value="BLOCKED">⛔ Blocked</option>
