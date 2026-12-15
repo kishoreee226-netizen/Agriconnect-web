@@ -35,9 +35,9 @@
       padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 13px;
     }
 
-    .container { max-width: 960px; margin: 16px auto; padding: 0 14px; }
+    .container { max-width: 980px; margin: 16px auto; padding: 0 14px; }
 
-    /* Stats Grid */
+    /* KPI Stats Grid */
     .stats-grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
       gap: 10px; margin-bottom: 16px;
@@ -46,8 +46,8 @@
       background: #fff; padding: 12px 14px; border-radius: 12px;
       border-left: 4px solid #16a34a; box-shadow: 0 2px 5px rgba(0,0,0,0.04);
     }
-    .stat-card h4 { margin: 0; font-size: 12px; color: #64748b; }
-    .stat-card .num { font-size: 22px; font-weight: 800; color: #0f172a; margin-top: 4px; }
+    .stat-card h4 { margin: 0; font-size: 11.5px; color: #64748b; }
+    .stat-card .num { font-size: 21px; font-weight: 800; color: #0f172a; margin-top: 4px; }
 
     /* Master Control Panels (App Lock & Global Notice) */
     .control-grid {
@@ -80,17 +80,30 @@
     .status-live { background: #dcfce7; color: #166534; }
     .status-paused { background: #fee2e2; color: #991b1b; }
 
-    /* Navigation Tabs & Search */
-    .tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 4px; }
+    /* Navigation Pill Tabs */
+    .tabs {
+      display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px;
+      padding-bottom: 6px; scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
     .tab-btn {
-      background: #fff; border: 1px solid #cbd5e1; padding: 8px 15px;
-      border-radius: 20px; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap;
+      background: #fff; border: 1.5px solid #cbd5e1; padding: 8px 14px;
+      border-radius: 22px; font-weight: 700; font-size: 13px; cursor: pointer;
+      white-space: nowrap; transition: all 0.15s ease;
     }
     .tab-btn.active { background: #1b5e20; color: #fff; border-color: #1b5e20; }
 
+    /* Search & Filter Bar */
+    .filter-bar-row {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;
+    }
     .search-bar {
-      width: 100%; padding: 10px 14px; border: 1.5px solid #cbd5e1;
-      border-radius: 10px; font-size: 14px; margin-bottom: 12px; background: #fff;
+      flex: 2; min-width: 210px; padding: 10px 14px; border: 1.5px solid #cbd5e1;
+      border-radius: 10px; font-size: 14px; background: #fff;
+    }
+    .filter-select {
+      flex: 1; min-width: 130px; padding: 10px 12px; border: 1.5px solid #cbd5e1;
+      border-radius: 10px; font-size: 13.5px; font-weight: 700; background: #fff; color: #1e293b;
     }
 
     /* Data Cards */
@@ -100,6 +113,9 @@
       align-items: center; flex-wrap: wrap; gap: 10px;
     }
     .data-card.blocked-user { background: #fef2f2; border-color: #fca5a5; }
+    .data-card.ticket-solved { border-left: 4px solid #16a34a; background: #f8fafc; }
+    .data-card.ticket-pending { border-left: 4px solid #f59e0b; }
+
     .badge {
       display: inline-block; padding: 2px 8px; border-radius: 6px;
       font-size: 11px; font-weight: 800; background: #e2e8f0; margin-left: 4px;
@@ -109,6 +125,8 @@
     .badge.labour { background: #ffedd5; color: #9a3412; }
     .badge.provider { background: #e0f2fe; color: #075985; }
     .badge.blocked { background: #dc2626; color: #fff; }
+    .badge.pending { background: #fef3c7; color: #b45309; }
+    .badge.solved { background: #dcfce7; color: #15803d; }
 
     .action-btns { display: flex; gap: 6px; flex-wrap: wrap; }
     .btn-sm {
@@ -117,6 +135,7 @@
     }
     .btn-pro { background: #f59e0b; color: #fff; }
     .btn-pin { background: #0284c7; color: #fff; }
+    .btn-solve { background: #16a34a; color: #fff; }
     .btn-block { background: #475569; color: #fff; }
     .btn-del { background: #ef4444; color: #fff; }
     .hidden { display: none !important; }
@@ -141,12 +160,14 @@
     </div>
 
     <div class="container">
-      <!-- Live Stats -->
+      <!-- KPI Stats Grid (Users, Pro, Tickets Total/Solved/Pending, Items) -->
       <div class="stats-grid">
         <div class="stat-card"><h4>మొత్తం యూజర్లు</h4><div class="num" id="statUsers">0</div></div>
         <div class="stat-card" style="border-color:#f59e0b;"><h4>👑 Pro సభ్యులు</h4><div class="num" id="statPro">0</div></div>
+        <div class="stat-card" style="border-color:#6366f1;"><h4>🎫 మొత్తం Tickets</h4><div class="num" id="statTicketsTotal">0</div></div>
+        <div class="stat-card" style="border-color:#16a34a;"><h4>✅ Solved Tickets</h4><div class="num" id="statTicketsSolved">0</div></div>
+        <div class="stat-card" style="border-color:#ef4444;"><h4>⏳ Pending Tickets</h4><div class="num" id="statTicketsPending">0</div></div>
         <div class="stat-card" style="border-color:#0284c7;"><h4>🚜 పరికరాలు/సేవలు</h4><div class="num" id="statItems">0</div></div>
-        <div class="stat-card" style="border-color:#8b5cf6;"><h4>💬 అభిప్రాయాలు</h4><div class="num" id="statFeedbacks">0</div></div>
       </div>
 
       <!-- Global Remote Controls (App Lock/Resume & Global Notification) -->
@@ -176,15 +197,42 @@
         </div>
       </div>
 
-      <!-- Navigation Tabs -->
+      <!-- Separate Pill Tabs -->
       <div class="tabs">
-        <button class="tab-btn active" onclick="switchAdminTab('users', this)">👥 Farmers / Labour / Providers</button>
-        <button class="tab-btn" onclick="switchAdminTab('feedbacks', this)">💬 Feedbacks & రేటింగ్స్</button>
-        <button class="tab-btn" onclick="switchAdminTab('items', this)">🚜 Provider ఐటమ్స్</button>
+        <button class="tab-btn active" id="tab-FARMER" onclick="switchAdminTab('FARMER', this)">🌾 Farmers (<span id="cnt-FARMER">0</span>)</button>
+        <button class="tab-btn" id="tab-LABOUR" onclick="switchAdminTab('LABOUR', this)">👷 Labour (<span id="cnt-LABOUR">0</span>)</button>
+        <button class="tab-btn" id="tab-PROVIDER" onclick="switchAdminTab('PROVIDER', this)">🤝 Providers (<span id="cnt-PROVIDER">0</span>)</button>
+        <button class="tab-btn" id="tab-TICKETS" onclick="switchAdminTab('TICKETS', this)">🎫 Tickets (<span id="cnt-TICKETS">0</span>)</button>
+        <button class="tab-btn" id="tab-ITEMS" onclick="switchAdminTab('ITEMS', this)">🚜 Items (<span id="cnt-ITEMS">0</span>)</button>
       </div>
 
-      <!-- Search Filter -->
-      <input type="text" id="userSearchInput" class="search-bar" placeholder="🔍 పేరు, మొబైల్ నంబర్, లేదా గ్రామం ద్వారా వెతకండి..." oninput="renderAdminTab()">
+      <!-- Dynamic Search & Filters Row -->
+      <div class="filter-bar-row" id="filterBarRow">
+        <input type="text" id="searchQueryInput" class="search-bar" placeholder="🔍 పేరు లేదా 10 అంకెల మొబైల్ నంబర్ ద్వారా వెతకండి..." oninput="renderAdminTab()">
+        
+        <!-- User Plan Filter (Visible on Farmer/Labour/Provider Tabs) -->
+        <select id="userPlanFilter" class="filter-select" onchange="renderAdminTab()">
+          <option value="ALL">అన్ని ఖాతాలు (All)</option>
+          <option value="PRO">👑 Pro మాత్రమే</option>
+          <option value="FREE">Free మాత్రమే</option>
+          <option value="BLOCKED">⛔ Blocked</option>
+        </select>
+
+        <!-- Ticket Role Filter (Visible only on Tickets Tab) -->
+        <select id="ticketRoleFilter" class="filter-select hidden" onchange="renderAdminTab()">
+          <option value="ALL">ఎవరు పంపారు (All Roles)</option>
+          <option value="FARMER">🌾 Farmer</option>
+          <option value="LABOUR">👷 Labour</option>
+          <option value="PROVIDER">🤝 Provider</option>
+        </select>
+
+        <!-- Ticket Status Filter (Visible only on Tickets Tab) -->
+        <select id="ticketStatusFilter" class="filter-select hidden" onchange="renderAdminTab()">
+          <option value="ALL">అన్ని స్టేటస్ (All)</option>
+          <option value="PENDING">⏳ Pending మాత్రమే</option>
+          <option value="SOLVED">✅ Solved మాత్రమే</option>
+        </select>
+      </div>
 
       <!-- Dynamic Content List -->
       <div id="adminContentList">డేటా లోడ్ అవుతోంది...</div>
@@ -198,15 +246,13 @@
   <script src="../firebase-db.js"></script>
 
   <script>
-    // మీ రహస్య 6-అంకెల Master Admin PIN
     const MASTER_ADMIN_PIN = "852026";
 
     let allUsers = [];
-    let allFeedbacks = [];
+    let allTickets = [];
     let allItems = [];
-    let currentTab = 'users';
+    let currentTab = 'FARMER';
 
-    // మీ firebase-config.js నుండి window.db లేదా firebase.firestore() తీసుకోవడం
     function getFirestoreDB() {
       if (window.db && typeof window.db.collection === 'function') return window.db;
       if (typeof firebase !== 'undefined' && firebase.firestore) {
@@ -214,6 +260,13 @@
         return window.db;
       }
       return null;
+    }
+
+    function normalizeRole(raw) {
+      const r = String(raw || 'FARMER').toUpperCase().trim();
+      if (r.includes('LABOUR')) return 'LABOUR';
+      if (r.includes('PROVIDER') || r === 'EQUIPMENT' || r === 'TRANSPORT' || r === 'SEEDS') return 'PROVIDER';
+      return 'FARMER';
     }
 
     function unlockAdmin() {
@@ -305,7 +358,7 @@
       alert(isActive ? "📢 గ్లోబల్ నోటిఫికేషన్ అందరికీ పంపబడింది!" : "నోటిఫికేషన్ ఆపివేయబడింది.");
     }
 
-    // 2. Load Users, Feedbacks & Provider Items
+    // 2. Load Users, Tickets (feedbacks + support_tickets), & Provider Items
     async function loadAllAdminData() {
       const db = getFirestoreDB();
       if (!db) return;
@@ -317,13 +370,48 @@
         ]);
 
         allUsers = uSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-        allFeedbacks = fSnap.docs.map(d => ({ id: d.id, ...d.data() }));
         allItems = iSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+        // యూజర్ ఫోన్ నంబర్ ఆధారంగా వారి రోల్ (Farmer/Labour/Provider) జతచేయడం
+        const userRoleMap = {};
+        allUsers.forEach(u => {
+          if (u.phone) userRoleMap[String(u.phone).trim()] = normalizeRole(u.roleType || u.role);
+        });
+
+        allTickets = fSnap.docs.map(d => {
+          const data = d.data();
+          const tPhone = String(data.phone || data.userPhone || '').trim();
+          const detectedRole = data.role ? normalizeRole(data.role) : (userRoleMap[tPhone] || 'FARMER');
+          return {
+            id: d.id,
+            ...data,
+            senderPhone: tPhone,
+            senderRole: detectedRole,
+            ticketStatus: (data.status === 'SOLVED') ? 'SOLVED' : 'PENDING'
+          };
+        });
+
+        // KPI Counts Update
+        const farmersList = allUsers.filter(u => normalizeRole(u.roleType || u.role) === 'FARMER');
+        const labourList = allUsers.filter(u => normalizeRole(u.roleType || u.role) === 'LABOUR');
+        const providerList = allUsers.filter(u => normalizeRole(u.roleType || u.role) === 'PROVIDER');
+
+        const solvedTickets = allTickets.filter(t => t.ticketStatus === 'SOLVED').length;
+        const pendingTickets = allTickets.filter(t => t.ticketStatus === 'PENDING').length;
 
         document.getElementById('statUsers').innerText = allUsers.length;
         document.getElementById('statPro').innerText = allUsers.filter(u => u.isPro).length;
+        document.getElementById('statTicketsTotal').innerText = allTickets.length;
+        document.getElementById('statTicketsSolved').innerText = solvedTickets;
+        document.getElementById('statTicketsPending').innerText = pendingTickets;
         document.getElementById('statItems').innerText = allItems.length;
-        document.getElementById('statFeedbacks').innerText = allFeedbacks.length;
+
+        // Tab Pill Counts Update
+        document.getElementById('cnt-FARMER').innerText = farmersList.length;
+        document.getElementById('cnt-LABOUR').innerText = labourList.length;
+        document.getElementById('cnt-PROVIDER').innerText = providerList.length;
+        document.getElementById('cnt-TICKETS').innerText = allTickets.length;
+        document.getElementById('cnt-ITEMS').innerText = allItems.length;
 
         renderAdminTab();
       } catch (err) {
@@ -336,31 +424,71 @@
       currentTab = tab;
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
-      document.getElementById('userSearchInput').style.display = (tab === 'users') ? 'block' : 'none';
+
+      const searchInput = document.getElementById('searchQueryInput');
+      const userPlanFilter = document.getElementById('userPlanFilter');
+      const ticketRoleFilter = document.getElementById('ticketRoleFilter');
+      const ticketStatusFilter = document.getElementById('ticketStatusFilter');
+
+      searchInput.value = '';
+
+      if (tab === 'FARMER' || tab === 'LABOUR' || tab === 'PROVIDER') {
+        searchInput.placeholder = "🔍 పేరు లేదా మొబైల్ నంబర్ ద్వారా వెతకండి...";
+        userPlanFilter.classList.remove('hidden');
+        ticketRoleFilter.classList.add('hidden');
+        ticketStatusFilter.classList.add('hidden');
+      } else if (tab === 'TICKETS') {
+        searchInput.placeholder = "🔍 పేరు, ఫోన్ నంబర్, లేదా సమస్య పదం ద్వారా వెతకండి...";
+        userPlanFilter.classList.add('hidden');
+        ticketRoleFilter.classList.remove('hidden');
+        ticketStatusFilter.classList.remove('hidden');
+      } else {
+        searchInput.placeholder = "🔍 పరికరం పేరు లేదా యజమాని ఫోన్ ద్వారా వెతకండి...";
+        userPlanFilter.classList.add('hidden');
+        ticketRoleFilter.classList.add('hidden');
+        ticketStatusFilter.classList.add('hidden');
+      }
+
       renderAdminTab();
     }
 
     function renderAdminTab() {
       const box = document.getElementById('adminContentList');
-      if (currentTab === 'users') {
-        const query = (document.getElementById('userSearchInput')?.value || "").toLowerCase().trim();
-        const filtered = allUsers.filter(u =>
-          (u.name || "").toLowerCase().includes(query) ||
-          (u.phone || "").includes(query) ||
-          (u.village || "").toLowerCase().includes(query)
-        );
+      const query = (document.getElementById('searchQueryInput')?.value || "").toLowerCase().trim();
 
-        if (!filtered.length) { box.innerHTML = "<p>యూజర్లు కనుగొనబడలేదు.</p>"; return; }
+      // 1. FARMER / LABOUR / PROVIDER TABS
+      if (currentTab === 'FARMER' || currentTab === 'LABOUR' || currentTab === 'PROVIDER') {
+        const planFilter = document.getElementById('userPlanFilter')?.value || 'ALL';
+
+        const filtered = allUsers.filter(u => {
+          const role = normalizeRole(u.roleType || u.role);
+          if (role !== currentTab) return false;
+
+          const matchesSearch =
+            (u.name || "").toLowerCase().includes(query) ||
+            (u.phone || "").includes(query) ||
+            (u.village || "").toLowerCase().includes(query);
+          if (!matchesSearch) return false;
+
+          if (planFilter === 'PRO') return Boolean(u.isPro);
+          if (planFilter === 'FREE') return !u.isPro;
+          if (planFilter === 'BLOCKED') return Boolean(u.isBlocked);
+          return true;
+        });
+
+        if (!filtered.length) {
+          box.innerHTML = `<p style="text-align:center;color:#64748b;padding:20px;">ఈ విభాగంలో యూజర్లు లేరు.</p>`;
+          return;
+        }
 
         box.innerHTML = filtered.map(u => {
-          const role = (u.roleType || u.role || 'FARMER').toUpperCase();
-          const roleClass = role.includes('LABOUR') ? 'labour' : (role.includes('PROVIDER') ? 'provider' : 'farmer');
-          const subCat = role.includes('PROVIDER') && u.providerType ? ` (${u.providerType})` : '';
+          const roleClass = currentTab === 'LABOUR' ? 'labour' : (currentTab === 'PROVIDER' ? 'provider' : 'farmer');
+          const subCat = currentTab === 'PROVIDER' && u.providerType ? ` (${u.providerType})` : '';
           return `
             <div class="data-card ${u.isBlocked ? 'blocked-user' : ''}">
               <div>
                 <strong>${u.name || 'పేరు లేదు'}</strong> (${u.phone})
-                <span class="badge ${roleClass}">${role}${subCat}</span>
+                <span class="badge ${roleClass}">${currentTab}${subCat}</span>
                 ${u.isPro ? '<span class="badge pro">👑 PRO</span>' : ''}
                 ${u.isBlocked ? '<span class="badge blocked">⛔ BLOCKED</span>' : ''}
                 <div style="font-size:12.5px; color:#475569; margin-top:5px;">
@@ -382,20 +510,67 @@
             </div>
           `;
         }).join('');
-      } else if (currentTab === 'feedbacks') {
-        if (!allFeedbacks.length) { box.innerHTML = "<p>ఇంకా అభిప్రాయాలు రాలేదు.</p>"; return; }
-        box.innerHTML = allFeedbacks.map(f => `
-          <div class="data-card">
-            <div>
-              <strong>${f.name || 'Farmer'}</strong> — ${'⭐'.repeat(f.rating || 5)}
-              <p style="margin:6px 0 0; font-size:13.5px; color:#334155;">${f.message}</p>
+      }
+
+      // 2. TICKETS TAB (With Role & Pending/Solved Filters)
+      else if (currentTab === 'TICKETS') {
+        const roleFilter = document.getElementById('ticketRoleFilter')?.value || 'ALL';
+        const statusFilter = document.getElementById('ticketStatusFilter')?.value || 'ALL';
+
+        const filteredTickets = allTickets.filter(t => {
+          if (roleFilter !== 'ALL' && t.senderRole !== roleFilter) return false;
+          if (statusFilter !== 'ALL' && t.ticketStatus !== statusFilter) return false;
+
+          const matchesSearch =
+            (t.name || "").toLowerCase().includes(query) ||
+            (t.senderPhone || "").includes(query) ||
+            (t.message || "").toLowerCase().includes(query);
+          return matchesSearch;
+        });
+
+        if (!filteredTickets.length) {
+          box.innerHTML = `<p style="text-align:center;color:#64748b;padding:20px;">ఎంచుకున్న ఫిల్టర్‌కు సరిపోయే Tickets లేవు.</p>`;
+          return;
+        }
+
+        box.innerHTML = filteredTickets.map(t => {
+          const isSolved = t.ticketStatus === 'SOLVED';
+          const rClass = t.senderRole === 'LABOUR' ? 'labour' : (t.senderRole === 'PROVIDER' ? 'provider' : 'farmer');
+          return `
+            <div class="data-card ${isSolved ? 'ticket-solved' : 'ticket-pending'}">
+              <div style="flex:1; min-width:220px;">
+                <strong>${t.name || 'వినియోగదారుడు'}</strong>
+                ${t.senderPhone ? `(${t.senderPhone})` : ''}
+                <span class="badge ${rClass}">${t.senderRole}</span>
+                <span class="badge ${isSolved ? 'solved' : 'pending'}">${isSolved ? '✅ SOLVED' : '⏳ PENDING'}</span>
+                <span style="margin-left:6px; font-size:12px;">${'⭐'.repeat(t.rating || 5)}</span>
+                <p style="margin:6px 0 0; font-size:13.5px; color:#1e293b; line-height:1.4;">${t.message || ''}</p>
+              </div>
+              <div class="action-btns">
+                <button class="btn-sm btn-solve" onclick="toggleTicketStatus('${t.id}', '${isSolved ? 'PENDING' : 'SOLVED'}')">
+                  ${isSolved ? '⏳ Re-open' : '✅ Solve చేయండి'}
+                </button>
+                <button class="btn-sm btn-del" onclick="deleteDocItem('feedbacks', '${t.id}')">డిలీట్</button>
+              </div>
             </div>
-            <button class="btn-sm btn-del" onclick="deleteDocItem('feedbacks', '${f.id}')">డిలీట్</button>
-          </div>
-        `).join('');
-      } else if (currentTab === 'items') {
-        if (!allItems.length) { box.innerHTML = "<p>ఇంకా పరికరాలు జోడించబడలేదు.</p>"; return; }
-        box.innerHTML = allItems.map(it => `
+          `;
+        }).join('');
+      }
+
+      // 3. PROVIDER ITEMS TAB
+      else if (currentTab === 'ITEMS') {
+        const filteredItems = allItems.filter(it =>
+          (it.name || "").toLowerCase().includes(query) ||
+          (it.owner || "").toLowerCase().includes(query) ||
+          (it.phone || "").includes(query)
+        );
+
+        if (!filteredItems.length) {
+          box.innerHTML = `<p style="text-align:center;color:#64748b;padding:20px;">పరికరాలు/సేవలు కనుగొనబడలేదు.</p>`;
+          return;
+        }
+
+        box.innerHTML = filteredItems.map(it => `
           <div class="data-card">
             <div>
               <strong>${it.name}</strong> — <span style="color:#16a34a; font-weight:700;">${it.rate}</span>
@@ -435,6 +610,16 @@
       if (!db) return;
       await db.collection('users').doc(phoneId).update({ isBlocked: shouldBlock });
       alert(shouldBlock ? "⛔ యూజర్ ఖాతా బ్లాక్ చేయబడింది!" : "✅ యూజర్ ఖాతా అన్‌బ్లాక్ చేయబడింది.");
+      loadAllAdminData();
+    }
+
+    async function toggleTicketStatus(ticketId, nextStatus) {
+      const db = getFirestoreDB();
+      if (!db) return;
+      await db.collection('feedbacks').doc(ticketId).update({
+        status: nextStatus,
+        resolvedAt: nextStatus === 'SOLVED' ? new Date().toISOString() : null
+      });
       loadAllAdminData();
     }
 
