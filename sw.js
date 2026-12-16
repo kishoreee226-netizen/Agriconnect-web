@@ -1,9 +1,8 @@
-const CACHE_NAME = 'agriconnect-v8';
+const CACHE_NAME = 'agriconnect-v9';
 const ASSETS_TO_CACHE = [
   // Core Shell & Firebase Config
   '/Agriconnect-web/',
   '/Agriconnect-web/index.html',
-  '/Agriconnect-web/admin.html',
   '/Agriconnect-web/style.css',
   '/Agriconnect-web/state.js',
   '/Agriconnect-web/firebase-config.js',
@@ -16,58 +15,74 @@ const ASSETS_TO_CACHE = [
   '/Agriconnect-web/terms.html',
   '/Agriconnect-web/privacy.html',
 
-  // Admin Control Hub
+  // Admin & App Control Modules
+  '/Agriconnect-web/admin-hunb.html',
+  '/Agriconnect-web/control/admin-hub.css',
   '/Agriconnect-web/control/admin-hub.js',
+  '/Agriconnect-web/control/app-control.js',
 
   // Config Module
+  '/Agriconnect-web/config/config.html',
   '/Agriconnect-web/config/config.css',
   '/Agriconnect-web/config/config.js',
   '/Agriconnect-web/config/config-loader.js',
 
   // Auth, Menu & Role Modules
+  '/Agriconnect-web/auth/auth.html',
   '/Agriconnect-web/auth/auth.css',
   '/Agriconnect-web/auth/auth.js',
   '/Agriconnect-web/auth/auth-loader.js',
+  '/Agriconnect-web/menu/menu.html',
   '/Agriconnect-web/menu/menu.css',
   '/Agriconnect-web/menu/menu.js',
   '/Agriconnect-web/menu/menu-loader.js',
+  '/Agriconnect-web/role/role.html',
   '/Agriconnect-web/role/role.css',
   '/Agriconnect-web/role/role.js',
   '/Agriconnect-web/role/role-loader.js',
 
   // Farmer Module
+  '/Agriconnect-web/farmer/farmer.html',
   '/Agriconnect-web/farmer/farmer.css',
   '/Agriconnect-web/farmer/farmer.js',
   '/Agriconnect-web/farmer/farmer-loader.js',
 
   // Provider Module
+  '/Agriconnect-web/provider/provider.html',
   '/Agriconnect-web/provider/provider.css',
   '/Agriconnect-web/provider/provider.js',
   '/Agriconnect-web/provider/provider-loader.js',
 
   // Labour Module
+  '/Agriconnect-web/labour/labour.html',
   '/Agriconnect-web/labour/labour.css',
   '/Agriconnect-web/labour/labour.js',
   '/Agriconnect-web/labour/labour-loader.js',
 
   // Mandi, Weather & Wallet Modules
+  '/Agriconnect-web/mandi/mandi.html',
   '/Agriconnect-web/mandi/mandi.css',
   '/Agriconnect-web/mandi/mandi.js',
   '/Agriconnect-web/mandi/mandi-loader.js',
+  '/Agriconnect-web/weather/weather.html',
   '/Agriconnect-web/weather/weather.css',
   '/Agriconnect-web/weather/weather.js',
   '/Agriconnect-web/weather/weather-loader.js',
+  '/Agriconnect-web/wallet/wallet.html',
   '/Agriconnect-web/wallet/wallet.css',
   '/Agriconnect-web/wallet/wallet.js',
   '/Agriconnect-web/wallet/wallet-loader.js',
 
   // Tools, Utilities & Voice Modules
+  '/Agriconnect-web/tools/tools.html',
   '/Agriconnect-web/tools/tools.css',
   '/Agriconnect-web/tools/tools.js',
   '/Agriconnect-web/tools/tools-loader.js',
+  '/Agriconnect-web/utilities/utilities.html',
   '/Agriconnect-web/utilities/utilities.css',
   '/Agriconnect-web/utilities/utilities.js',
   '/Agriconnect-web/utilities/utilities-loader.js',
+  '/Agriconnect-web/voice/voice.html',
   '/Agriconnect-web/voice/voice.css',
   '/Agriconnect-web/voice/voice.js',
   '/Agriconnect-web/voice/voice-loader.js'
@@ -101,7 +116,6 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const url = event.request.url;
-  // Firebase, Google Maps, మరియు Live Weather API రిక్వెస్ట్‌లను నేరుగా నెట్‌వర్క్‌కే వదిలేయండి
   if (
     url.includes('firestore.googleapis.com') ||
     url.includes('firebaseio.com') ||
