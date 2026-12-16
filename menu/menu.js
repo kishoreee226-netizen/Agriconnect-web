@@ -1,6 +1,7 @@
 // menu/menu.js
 
 // 1. Drawer open & close handlers
+//1.1 open drawer agri menu 
 window.openAgriMenu = function() {
   const overlay = document.getElementById('agriMenuOverlay');
   const panel = document.getElementById('agriDrawerPanel');
@@ -12,6 +13,11 @@ window.openAgriMenu = function() {
     logoutItem.classList.toggle('is-hidden', !isLoggedIn);
   }
 
+  // మెనూ ఓపెన్ చేసిన ప్రతిసారీ నోటిఫికేషన్ స్టేటస్ అప్‌డేట్ చేయడం
+  if (typeof window.updateDrawerNotificationStatus === 'function') {
+    window.updateDrawerNotificationStatus();
+  }
+
   if (overlay && panel) {
     overlay.classList.add('active');
     panel.classList.add('open');
@@ -20,6 +26,7 @@ window.openAgriMenu = function() {
   }
 };
 
+//1.2 close drawer agri menu 
 window.closeAgriMenu = function() {
   const overlay = document.getElementById('agriMenuOverlay');
   const panel = document.getElementById('agriDrawerPanel');
