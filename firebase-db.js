@@ -2,7 +2,6 @@
 
 window.AgriDB = {
   // 1. UNIVERSAL SAVE / ADD / UPDATE
-  // docId ఇస్తే ఆ నిర్దిష్ట ఐడీతో సేవ్ అవుతుంది (లేదా అప్‌డేట్ అవుతుంది), లేకపోతే ఆటో-ఐడీతో కొత్త డాక్యుమెంట్ క్రియేట్ అవుతుంది.
   async saveRecord(collectionName, data, customDocId = null) {
     if (!window.db) throw new Error("Firebase DB సిద్ధంగా లేదు!");
     if (!collectionName || !data) return null;
@@ -23,12 +22,10 @@ window.AgriDB = {
   },
 
   // 2. UNIVERSAL DELETE
-  // Doc ID ద్వారా లేదా ఫోన్/ఫీల్డ్ క్వెరీ ద్వారా డిలీట్ చేయడం
   async deleteRecord(collectionName, docId, fallbackQuery = null) {
     if (!window.db) throw new Error("Firebase DB సిద్ధంగా లేదు!");
     if (!collectionName) return false;
 
-    // A. Doc ID తెలిస్తే నేరుగా డిలీట్ చేయడం
     if (docId && typeof docId === 'string' && docId.trim().length > 0 && !docId.startsWith("idx_")) {
       try {
         await window.db.collection(collectionName).doc(docId).delete();
@@ -38,7 +35,6 @@ window.AgriDB = {
       }
     }
 
-    // B. Doc ID లేని పాత రికార్డులను ఫోన్ + నిర్దిష్ట ఫీల్డ్‌తో వెతికి బ్యాచ్ డిలీట్ చేయడం
     if (fallbackQuery && fallbackQuery.phone && fallbackQuery.field && fallbackQuery.value) {
       try {
         const snap = await window.db.collection(collectionName)
@@ -58,18 +54,15 @@ window.AgriDB = {
   },
 
   // 3. UNIVERSAL LIVE SYNC (Realtime Listener)
-  // ఏ కలెక్షన్ నుండైనా లైవ్ డేటాను ఆటోమేటిక్‌గా స్క్రీన్‌పై అప్‌డేట్ చేస్తుంది
   listenCollection(collectionName, options = {}, callback) {
     if (!window.db || !collectionName || typeof callback !== 'function') return null;
 
     let query = window.db.collection(collectionName);
 
-    // ఫిల్టర్ అవసరమైతే (ఉదా: phone == '9876543210')
     if (options.where && Array.isArray(options.where)) {
       query = query.where(options.where[0], options.where[1], options.where[2]);
     }
 
-    // క్రమబద్ధీకరణ (ఉదా: orderBy 'createdAt')
     if (options.orderBy) {
       query = query.orderBy(options.orderBy, options.orderDirection || 'desc');
     }
@@ -86,7 +79,6 @@ window.AgriDB = {
   },
 
   // 4. UNIVERSAL ONE-TIME GET
-  // రియల్‌టైమ్ లిజనర్ కాకుండా ఒకేసారి డేటా ఫెచ్ చేయడానికి
   async getRecords(collectionName, options = {}) {
     if (!window.db || !collectionName) return [];
 
@@ -107,3 +99,64 @@ window.AgriDB = {
 
 Object.freeze(window.AgriDB);
 console.log("⚡ Central AgriDB Universal CRUD Engine Initialized!");
+
+// 5. REMOTE ADMIN VERSION UPDATE & CACHE BUSTER LISTENER
+(function () {
+  let _updateListenerStarted = false;
+
+  function startRemoteUpdateListener() {
+    if (_updateListenerStarted) return;
+    const db = (window.db && typeof window.db.collection === "function")
+      ? window.db
+      : (typeof firebase !== "undefined" && firebase.firestore ? firebase.firestore() : null);
+
+    if (!db) {
+      setTimeout(startRemoteUpdateListener, 1000);
+      return;
+    }
+
+    _updateListenerStarted = true;
+
+    db.collection("app_controls").doc("global").onSnapshot(async (doc) => {
+      if (!doc.exists) return;
+      const cfg = doc.data() || {};
+      const remoteVer = String(cfg.appVersion || "").trim();
+      if (!remoteVer) return;
+
+      const localVer = localStorage.getItem("agri_applied_app_version");
+
+      if (!localVer) {
+        localStorage.setItem("agri_applied_app_version", remoteVer);
+        return;
+      }
+
+      if (localVer !== remoteVer) {
+        localStorage.setItem("agri_applied_app_version", remoteVer);
+
+        try {
+          if ("caches" in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((k) => caches.delete(k)));
+          }
+          if ("serviceWorker" in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            for (const reg of regs) {
+              await reg.update();
+            }
+          }
+        } catch (e) {
+          console.warn("Cache cleanup warning:", e);
+        }
+
+        alert(`🚀 AgriConnect కొత్త అప్‌డేట్ (${remoteVer}) అందుబాటులోకి వచ్చింది! యాప్ ఇప్పుడే రీఫ్రెష్ అవుతుంది.`);
+        window.location.reload();
+      }
+    }, (err) => console.warn("Remote update listener error:", err));
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", startRemoteUpdateListener);
+  } else {
+    startRemoteUpdateListener();
+  }
+})();
