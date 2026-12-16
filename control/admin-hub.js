@@ -1,4 +1,4 @@
-// control/admin-hub.js - Complete Modular Admin Controller
+// control/admin-hub.js - Complete Modular Admin Controller (With Live Wallet Requests)
 
 window.AdminHub = (function() {
   const MASTER_ADMIN_PIN = "852026";
@@ -6,8 +6,10 @@ window.AdminHub = (function() {
   let state = {
     users: [],
     tickets: [],
+    rawTickets: [],
     feedbacks: [],
     items: [],
+    walletReqs: [],
     currentTab: 'FARMER'
   };
 
@@ -51,7 +53,7 @@ window.AdminHub = (function() {
     }
   }
 
-    function buildWhatsAppLink(phone, text) {
+  function buildWhatsAppLink(phone, text) {
     const cleanPhone = String(phone || '').replace(/\D/g, '');
     if (cleanPhone.length < 10) return '#';
     const fullPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
@@ -166,7 +168,7 @@ window.AdminHub = (function() {
     alert(`🚀 వెర్షన్ ${ver} అప్‌డేట్ అలర్ట్ అందరు యూజర్లకు పంపబడింది!`);
   }
 
-    let unsubscribers = [];
+  let unsubscribers = [];
 
   function loadAllData() {
     const db = getDB();
@@ -197,7 +199,7 @@ window.AdminHub = (function() {
       render();
     };
 
-    // 1. Users రియల్-టైమ్ లిజనర్ (Pro బ్యాడ్జ్, కొత్త యూజర్లు వెంటనే లైవ్ అప్‌డేట్ అవుతాయి)
+    // 1. Users రియల్-టైమ్ లిజనర్
     const unsubUsers = db.collection('users').onSnapshot((uSnap) => {
       state.users = uSnap.docs.map(d => ({ id: d.id, ...d.data() }));
       syncAllUI();
@@ -224,7 +226,13 @@ window.AdminHub = (function() {
       syncAllUI();
     }, (err) => console.error("Items live sync error:", err));
 
-    unsubscribers.push(unsubUsers, unsubTickets, unsubFeedbacks, unsubItems);
+    // 5. Wallet Deposit & Withdrawal Requests రియల్-టైమ్ లిజనర్
+    const unsubWallet = db.collection('wallet_requests').onSnapshot((wSnap) => {
+      state.walletReqs = wSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      syncAllUI();
+    }, (err) => console.error("Wallet requests sync error:", err));
+
+    unsubscribers.push(unsubUsers, unsubTickets, unsubFeedbacks, unsubItems, unsubWallet);
   }
 
   function updateKPIs() {
@@ -252,6 +260,11 @@ window.AdminHub = (function() {
     document.getElementById('cnt-TICKETS').innerText = state.tickets.length;
     document.getElementById('cnt-FEEDBACKS').innerText = state.feedbacks.length;
     document.getElementById('cnt-ITEMS').innerText = state.items.length;
+
+    const cntW = document.getElementById('cnt-WALLET');
+    if (cntW) {
+      cntW.innerText = state.walletReqs.filter(w => w.status === 'PENDING').length;
+    }
   }
 
   // గ్రామం వారీగా టాప్ 5 గణాంకాలు
@@ -335,6 +348,8 @@ window.AdminHub = (function() {
       searchInput.placeholder = "🔍 పేరు, ఫోన్ నంబర్, లేదా సమస్య ద్వారా వెతకండి...";
     } else if (tab === 'FEEDBACKS') {
       searchInput.placeholder = "🔍 అభిప్రాయాలు లేదా పేరు ద్వారా వెతకండి...";
+    } else if (tab === 'WALLET') {
+      searchInput.placeholder = "🔍 పేరు, ఫోన్ నంబర్, UTR లేదా UPI ID ద్వారా వెతకండి...";
     } else {
       searchInput.placeholder = "🔍 పరికరం పేరు లేదా యజమాని ఫోన్ ద్వారా వెతకండి...";
     }
@@ -473,6 +488,47 @@ window.AdminHub = (function() {
         </div>
       `).join('');
     }
+    else if (tab === 'WALLET') {
+      const filtered = state.walletReqs.filter(w =>
+        (w.name || "").toLowerCase().includes(query) ||
+        (w.phone || "").includes(query) ||
+        (w.utr || "").toLowerCase().includes(query) ||
+        (w.upiId || "").toLowerCase().includes(query)
+      );
+
+      if (!filtered.length) {
+        box.innerHTML = `<p class="empty-msg">వాలెట్ డిపాజిట్ / విత్‌డ్రా రిక్వెస్ట్‌లు లేవు.</p>`;
+        return;
+      }
+
+      // పెండింగ్ రిక్వెస్ట్‌లు పైన కనిపించేలా సార్ట్ చేయడం
+      filtered.sort((a, b) => (a.status === 'PENDING' ? -1 : 1) - (b.status === 'PENDING' ? -1 : 1));
+
+      box.innerHTML = filtered.map(w => {
+        const isDep = w.type === 'DEPOSIT';
+        const isDone = w.status === 'APPROVED';
+        const waUrl = buildWhatsAppLink(
+          w.phone,
+          `నమస్తే ${w.name || ''} గారు, AgriConnect లో మీ ₹${w.amount} వాలెట్ ${isDep ? 'డిపాజిట్' : 'విత్‌డ్రాయల్'} పూర్తయింది.`
+        );
+        return `
+          <div class="data-card ${isDone ? 'ticket-solved' : 'ticket-pending'}">
+            <div style="flex:1; min-width:220px;">
+              <strong>${isDep ? '🟢 DEPOSIT' : '🔴 WITHDRAW'} — ₹${w.amount}</strong> (${w.name || 'వినియోగదారుడు'} - ${w.phone})
+              <span class="badge ${isDone ? 'solved' : 'pending'}">${w.status}</span>
+              <div class="card-meta">
+                ${isDep ? `🧾 UTR: <b>${w.utr || '-'}</b>` : `📲 UPI ID: <b>${w.upiId || '-'}</b>`} &nbsp;|&nbsp; రోల్: <b>${w.role || 'FARMER'}</b>
+              </div>
+            </div>
+            <div class="action-btns">
+              <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 WhatsApp</a>
+              ${!isDone ? `<button type="button" class="btn-sm btn-solve" onclick="AdminHub.approveWalletReq('${w.id}')">${isDep ? '✅ Approve జమ' : '💸 Paid (UPI)'}</button>` : ''}
+              <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('wallet_requests', '${w.id}')">డిలీట్</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
     else if (tab === 'ITEMS') {
       const filtered = state.items.filter(it =>
         (it.name || "").toLowerCase().includes(query) ||
@@ -503,12 +559,22 @@ window.AdminHub = (function() {
     }
   }
 
+  async function approveWalletReq(reqId) {
+    const db = getDB();
+    if (!db) return;
+    if (!confirm("మీ బ్యాంక్/UPI ఖాతాలో చెల్లింపు నిర్ధారించుకున్నారా? ఆమోదించమంటారా?")) return;
+    await db.collection('wallet_requests').doc(reqId).update({
+      status: 'APPROVED',
+      approvedAt: new Date().toISOString()
+    });
+    alert("✅ ఆమోదించబడింది! యూజర్ వాలెట్‌లో లైవ్‌గా అప్‌డేట్ అవుతుంది.");
+  }
+
   async function toggleVerified(phoneId, newStatus) {
     const db = getDB();
     if (!db) return;
     await db.collection('users').doc(phoneId).update({ isVerified: newStatus });
     alert(newStatus ? "☑️ Verified బ్యాడ్జ్ యాక్టివేట్ చేయబడింది!" : "Verified బ్యాడ్జ్ తొలగించబడింది.");
-    loadAllData();
   }
 
   async function togglePro(phoneId, newStatus) {
@@ -537,7 +603,6 @@ window.AdminHub = (function() {
       });
       alert("Pro సభ్యత్వం తొలగించబడింది.");
     }
-    loadAllData();
   }
 
   async function changePin(phoneId, oldPin) {
@@ -552,7 +617,6 @@ window.AdminHub = (function() {
     }
     await db.collection('users').doc(phoneId).update({ pin: cleanPin });
     alert(`🔑 కొత్త PIN (${cleanPin}) అప్‌డేట్ చేయబడింది!`);
-    loadAllData();
   }
 
   async function toggleBlock(phoneId, shouldBlock) {
@@ -560,7 +624,6 @@ window.AdminHub = (function() {
     if (!db) return;
     await db.collection('users').doc(phoneId).update({ isBlocked: shouldBlock });
     alert(shouldBlock ? "⛔ యూజర్ ఖాతా బ్లాక్ చేయబడింది!" : "✅ యూజర్ ఖాతా అన్‌బ్లాక్ చేయబడింది.");
-    loadAllData();
   }
 
   async function toggleTicket(ticketId, nextStatus) {
@@ -570,7 +633,6 @@ window.AdminHub = (function() {
       status: nextStatus,
       resolvedAt: nextStatus === 'SOLVED' ? new Date().toISOString() : null
     });
-    loadAllData();
   }
 
   async function deleteDoc(col, docId) {
@@ -578,10 +640,9 @@ window.AdminHub = (function() {
     if (!db) return;
     if (!confirm("ఖచ్చితంగా డిలీట్ చేయాలనుకుంటున్నారా?")) return;
     await db.collection(col).doc(docId).delete();
-    loadAllData();
   }
 
-    // రైతు యాప్ ట్యాబ్ నుండి అడ్మిన్ ట్యాబ్‌కు తిరిగి వచ్చిన వెంటనే (రీఫ్రెష్ లేకుండా) లైవ్ సింక్ చేయడం
+  // రైతు యాప్ ట్యాబ్ నుండి అడ్మిన్ ట్యాబ్‌కు తిరిగి వచ్చిన వెంటనే (రీఫ్రెష్ లేకుండా) లైవ్ సింక్ చేయడం
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && sessionStorage.getItem('agri_admin_unlocked') === 'true') {
       loadAllData();
@@ -611,6 +672,7 @@ window.AdminHub = (function() {
     setAppPause,
     updateGlobalNotice,
     pushAppUpdate,
+    approveWalletReq,
     toggleVerified,
     togglePro,
     changePin,
