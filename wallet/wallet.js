@@ -1,8 +1,32 @@
-// wallet/wallet.js - AgriConnect Smart Wallet, Escrow & Subscription Engine
+// wallet/wallet.js - AgriConnect Smart Wallet, Escrow & Subscription Engine (User-Isolated)
 window.WalletModule = {
+  getWalletStorageKey: function() {
+    let user = window.AppState?.userProfile;
+    if (!user) {
+      try {
+        user = JSON.parse(localStorage.getItem("agri_user_profile") || "null");
+      } catch (e) {}
+    }
+    const isLoggedIn = Boolean((window.AppState?.isLoggedIn || user) && user?.phone);
+    return isLoggedIn ? `agri_wallet_${String(user.phone).trim()}` : null;
+  },
+
   getWalletData: function() {
-    const defaultWallet = {
-      farmerBalance: 2000, // టెస్టింగ్ కోసం ప్రారంభ నిల్వ
+    const emptyGuestWallet = {
+      farmerBalance: 0,
+      labourBalance: 0,
+      providerBalance: 0,
+      lockedEscrow: [],
+      history: []
+    };
+
+    const storageKey = this.getWalletStorageKey();
+    if (!storageKey) {
+      return emptyGuestWallet; // లాగౌట్ అయినప్పుడు (Guest View) ఎప్పుడూ ₹0 చూపిస్తుంది
+    }
+
+    const defaultUserWallet = {
+      farmerBalance: 2000, // కొత్తగా లాగిన్ అయిన యూజర్‌కు ప్రారంభ టెస్టింగ్ నిల్వ
       labourBalance: 0,
       providerBalance: 0,
       lockedEscrow: [],
@@ -10,7 +34,7 @@ window.WalletModule = {
     };
 
     try {
-      const saved = localStorage.getItem("agri_wallet");
+      const saved = localStorage.getItem(storageKey);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (!Array.isArray(parsed.lockedEscrow)) parsed.lockedEscrow = [];
@@ -22,13 +46,15 @@ window.WalletModule = {
       console.warn("Wallet read error:", e);
     }
 
-    localStorage.setItem("agri_wallet", JSON.stringify(defaultWallet));
-    return defaultWallet;
+    localStorage.setItem(storageKey, JSON.stringify(defaultUserWallet));
+    return defaultUserWallet;
   },
 
   saveWalletData: function(data) {
+    const storageKey = this.getWalletStorageKey();
+    if (!storageKey) return;
     try {
-      localStorage.setItem("agri_wallet", JSON.stringify(data));
+      localStorage.setItem(storageKey, JSON.stringify(data));
       if (window.AgriState) {
         window.AgriState.wallet = data;
       }
@@ -123,8 +149,13 @@ window.WalletModule = {
     mount.appendChild(card);
   },
 
-  // వాలెట్‌లోకి డబ్బు జమ చేయడం (రైతు, కూలీ, ప్రొవైడర్ అందరికీ డైనమిక్‌గా రోల్ ఆధారంగా)
+  // వాలెట్‌లోకి డబ్బు జమ చేయడం (లాగిన్ అయిన యూజర్‌కు మాత్రమే)
   handleAddMoney: function() {
+    if (!this.getWalletStorageKey()) {
+      alert("⚠️ వాలెట్‌లో డబ్బు జమ చేయడానికి ముందుగా PIN తో లాగిన్ అవ్వండి!");
+      return;
+    }
+
     const currentRole = String(window.AppState?.currentRole || "FARMER").toUpperCase();
     let balanceKey = "farmerBalance";
     let roleLabel = "రైతు";
@@ -169,9 +200,8 @@ window.WalletModule = {
 
   // 👑 Agri Wallet నుండి Pro Subscription చెల్లింపు
   paySubscription: async function(planType, amount) {
-    const isLoggedIn = Boolean(window.AppState?.isLoggedIn || localStorage.getItem("agri_user_profile"));
-    if (!isLoggedIn) {
-      alert("⚠️ ముందుగా మీ ఖాతాలోకి PIN తో లాగిన్ అవ్వండి!");
+    if (!this.getWalletStorageKey()) {
+      alert("⚠️ సబ్‌స్క్రిప్షన్ పొందడానికి ముందుగా మీ ఖాతాలోకి PIN తో లాగిన్ అవ్వండి!");
       if (typeof window.closeMenuBottomPopup === "function") window.closeMenuBottomPopup();
       if (window.AuthModule && typeof window.AuthModule.open === "function") {
         window.AuthModule.open({ role: "FARMER" });
@@ -196,7 +226,6 @@ window.WalletModule = {
     const amt = Number(amount || 0);
     const planLabel = planType === "yearly" ? "వార్షిక ప్రో ప్లాన్ (365 రోజులు)" : "నెలవారీ ప్రో ప్లాన్ (30 రోజులు)";
 
-    // బ్యాలెన్స్ తక్కువగా ఉంటే వాలెట్ లోడ్ ఆప్షన్ చూపించడం
     if (currentBalance < amt) {
       const addNow = confirm(
         `⚠️ మీ ${roleLabel} వాలెట్‌లో సరిపడా నిల్వ లేదు!\n\nకావలసిన మొత్తం: ₹${amt}\nప్రస్తుత నిల్వ: ₹${currentBalance}\n\nఇప్పుడే వాలెట్‌లో డబ్బు జమ (Add Money) చేయాలనుకుంటున్నారా?`
@@ -414,6 +443,11 @@ window.WalletModule = {
 
   // UPI విత్‌డ్రాయల్
   handleWithdrawUPI: function(roleType = 'labour') {
+    if (!this.getWalletStorageKey()) {
+      alert("⚠️ విత్‌డ్రా చేయడానికి ముందుగా PIN తో లాగిన్ అవ్వండి!");
+      return;
+    }
+
     const wallet = this.getWalletData();
     let balanceKey = 'labourBalance';
     let roleLabel = 'కూలీ';
