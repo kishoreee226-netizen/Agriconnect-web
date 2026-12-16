@@ -1,4 +1,4 @@
-// control/app-control.js - Complete Zero-Touch Global Control, Role-Targeted Notice, Pro Expiry, Verified Badge, Force Update, Ticket Alert & Live Presence Engine
+// control/app-control.js - Complete Zero-Touch Global Control, Role-Targeted Notice, Mobile Push Bar, Pro Expiry, Verified Badge, Force Update, Ticket Alert & Live Presence Engine
 
 (function initAgriControlEngine() {
   const LOCAL_APP_VERSION_KEY = "agri_client_app_version";
@@ -114,6 +114,51 @@
     window.location.reload(true);
   };
 
+  // 🔔 మెనూ బార్ లోని గంట బటన్ క్లిక్ చేసినప్పుడు మొబైల్ నోటిఫికేషన్లు ఆన్ చేయడం
+  window.toggleAppNotifications = async function() {
+    if (!("Notification" in window)) {
+      alert("⚠️ మీ బ్రౌజర్ నోటిఫికేషన్లను సపోర్ట్ చేయదు.");
+      return;
+    }
+
+    if (Notification.permission === "granted") {
+      alert("🔔 మీ ఫోన్‌లో AgriConnect నోటిఫికేషన్లు ఇప్పటికే ఆన్ చేసి ఉన్నాయి!");
+      return;
+    }
+
+    const permission = await Notification.requestPermission();
+    if (permission === "granted") {
+      localStorage.setItem("agri_notif_enabled", "true");
+      alert("✅ నోటిఫికేషన్లు విజయవంతంగా ఆన్ అయ్యాయి! అడ్మిన్ పంపే ముఖ్యమైన సమాచారం నేరుగా మీ ఫోన్‌కు వస్తుంది.");
+    } else {
+      alert("⚠️ మీరు నోటిఫికేషన్లకు అనుమతి ఇవ్వలేదు. బ్రౌజర్ సెట్టింగ్స్‌లో Allow చేయండి.");
+    }
+  };
+
+  // మొబైల్ నోటిఫికేషన్ బార్‌లో అలర్ట్ చూపించడం
+  async function showMobileSystemNotification(title, bodyText, tagName = "agriconnect-notice") {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    try {
+      if ("serviceWorker" in navigator) {
+        const reg = await navigator.serviceWorker.ready;
+        await reg.showNotification(title, {
+          body: bodyText,
+          icon: "/Agriconnect-web/icon-192.png",
+          badge: "/Agriconnect-web/icon-192.png",
+          vibrate: [200, 100, 200],
+          tag: tagName
+        });
+      } else {
+        new Notification(title, {
+          body: bodyText,
+          icon: "/Agriconnect-web/icon-192.png"
+        });
+      }
+    } catch (e) {
+      console.warn("System notification error:", e);
+    }
+  }
+
   function getActiveNormalizedRole() {
     let raw = window.AppState?.currentRole || window.AppState?.userProfile?.roleType || window.AppState?.userProfile?.role;
     if (!raw) {
@@ -144,6 +189,13 @@
       if (targetRole === 'ALL' || targetRole === myRole) {
         noticeText.textContent = `📢 ${cfg.globalNoticeText}`;
         noticeBar.style.display = 'flex';
+
+        // కొత్త నోటీసు వచ్చినప్పుడు మొబైల్ నోటిఫికేషన్ బార్‌లో కూడా చూపించడం
+        const lastPushed = localStorage.getItem("agri_last_pushed_notice");
+        if (lastPushed !== cfg.globalNoticeText) {
+          localStorage.setItem("agri_last_pushed_notice", cfg.globalNoticeText);
+          showMobileSystemNotification("🌾 AgriConnect ముఖ్య గమనిక", cfg.globalNoticeText, "agriconnect-global-notice");
+        }
       } else {
         noticeBar.style.display = 'none';
       }
@@ -178,7 +230,7 @@
         }
       }
 
-      // Role-Targeted Global Notice
+      // Role-Targeted Global Notice + Mobile Push
       applyGlobalNoticeBanner();
 
       // Force App Update Version Check
@@ -190,6 +242,11 @@
         } else if (savedVersion !== latestServerVersion) {
           const updateBar = document.getElementById('agri-update-bar');
           if (updateBar) updateBar.style.display = 'flex';
+          showMobileSystemNotification(
+            `🆕 AgriConnect అప్‌డేట్ (${latestServerVersion})`,
+            "కొత్త ఫీచర్లు సిద్ధంగా ఉన్నాయి! యాప్ ఓపెన్ చేసి Update నొక్కండి.",
+            "agriconnect-app-update"
+          );
         }
       }
     }, (err) => console.warn("Global control listener:", err));
@@ -286,13 +343,15 @@
               const ackKey = `agri_tkt_solved_seen_${d.id}`;
               if (t.status === 'SOLVED' && !localStorage.getItem(ackKey)) {
                 localStorage.setItem(ackKey, 'true');
+                const solvedMsg = `మీ సమస్య (${t.category || 'Ticket'}) అడ్మిన్ ద్వారా పరిష్కరించబడింది!`;
                 const toast = document.getElementById('agri-ticket-toast');
                 const toastTxt = document.getElementById('agri-ticket-toast-text');
                 if (toast && toastTxt) {
-                  toastTxt.textContent = `✅ మీ సమస్య (${t.category || 'Ticket'}) అడ్మిన్ ద్వారా పరిష్కరించబడింది!`;
+                  toastTxt.textContent = `✅ ${solvedMsg}`;
                   toast.style.display = 'flex';
                   setTimeout(() => { toast.style.display = 'none'; }, 8000);
                 }
+                showMobileSystemNotification("✅ AgriConnect Support", solvedMsg, `tkt-${d.id}`);
               }
             });
           }, () => {});
