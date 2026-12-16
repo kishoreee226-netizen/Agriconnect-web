@@ -278,7 +278,7 @@ window.WalletModule = {
       localStorage.setItem("agri_user_profile", JSON.stringify(profile));
     } catch (e) {}
 
-    // 3. Firebase Firestore లోని 'users' కలెక్షన్‌ను ఖచ్చితంగా అప్‌డేట్ చేయడం
+       // 3. Firebase Firestore లోని 'users' కలెక్షన్‌ను ఖచ్చితంగా అప్‌డేట్ చేయడం
     try {
       const db = (window.db && typeof window.db.collection === "function")
         ? window.db
@@ -298,7 +298,6 @@ window.WalletModule = {
         if (docId) {
           await db.collection("users").doc(docId).set(proPayload, { merge: true });
         }
-        // ఒకవేళ docId మరియు phone వేర్వేరుగా ఉంటే, phone ద్వారా వెతికి కూడా అప్‌డేట్ చేయడం
         if (userPhone && userPhone !== docId) {
           const snap = await db.collection("users").where("phone", "==", userPhone).get();
           for (const d of snap.docs) {
@@ -306,7 +305,8 @@ window.WalletModule = {
           }
         }
 
-        await db.collection("subscriptions").add({
+        // subscriptions లాగ్‌ను సైలెంట్‌గా సేవ్ చేయడం (Firestore రూల్స్ లేకపోయినా యూజర్‌కు ఎర్రర్ చూపించదు)
+        db.collection("subscriptions").add({
           name: profile.name || "వినియోగదారుడు",
           phone: userPhone,
           role: currentRole,
@@ -317,10 +317,10 @@ window.WalletModule = {
           status: "ACTIVE",
           proExpiryDate: expiryDate,
           createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
+        }).catch(() => {});
       }
     } catch (err) {
-      console.error("Firestore subscription sync error:", err);
+      console.error("Firestore user sync error:", err);
       alert("⚠️ వాలెట్ బ్యాలెన్స్ కట్ అయింది కానీ సర్వర్ సింక్ లో చిన్న ఆలస్యం జరిగింది: " + err.message);
     }
 
