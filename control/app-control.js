@@ -1,8 +1,50 @@
 // control/app-control.js - Complete Zero-Touch Global Control, Role-Targeted Notice, Mobile Push Bar, Pro Expiry, Verified Badge, Force Update, Ticket Alert & Live Presence & Global Branded Allert & Smart Toast Engine
 
-// ==================== GLOBAL BRANDED ALERT & SMART TOAST ENGINE ====================
+// ==================== GLOBAL 3-COLOUR BRANDED ALERT, TOAST, PROMPT & CONFIRM ENGINE ====================
 (function () {
-  // 1. Toast Notification (3 సెకన్లలో ఆటోమేటిక్‌గా మాయమవుతుంది)
+  // కామన్ 3-రంగుల థీమ్ ఇంజిన్ (Error -> Red, Warning -> Yellow/Amber, Info/Success -> Green)
+  function getAgriTheme(message, explicitVariant) {
+    const text = String(message ?? "");
+    let variant = explicitVariant || null;
+
+    if (!variant) {
+      if (
+        text.startsWith("❌") ||
+        text.startsWith("⛔") ||
+        text.includes("సమస్య") ||
+        text.includes("తప్పు") ||
+        text.includes("విఫలమైంది") ||
+        text.includes("క్షమించండి") ||
+        text.includes("డిలీట్") ||
+        text.includes("తొలగించ") ||
+        text.includes("రద్దు")
+      ) {
+        variant = "error";
+      } else if (
+        text.startsWith("⚠️") ||
+        text.startsWith("⏳") ||
+        text.startsWith("💸") ||
+        text.includes("సరైన") ||
+        text.includes("దయచేసి") ||
+        text.includes("విత్‌డ్రా") ||
+        text.includes("కట్")
+      ) {
+        variant = "warning";
+      } else {
+        variant = "info";
+      }
+    }
+
+    if (variant === "error" || variant === true) {
+      return { accent: "#dc2626", title: "#991b1b" }; // Red
+    }
+    if (variant === "warning") {
+      return { accent: "#d97706", title: "#92400e" }; // Yellow / Amber
+    }
+    return { accent: "#16a34a", title: "#14532d" }; // Green
+  }
+
+  // 1. Smart Toast Notification (3.2 సెకన్లలో ఆటోమేటిక్‌గా మాయమవుతుంది)
   window.showAgriToast = function (message, type = "success") {
     let toast = document.getElementById("agri-smart-toast");
     if (!toast) {
@@ -13,7 +55,7 @@
       document.body.appendChild(toast);
     }
 
-    toast.style.background = type === "error" ? "#b91c1c" : "#15803d";
+    toast.style.background = type === "error" ? "#b91c1c" : type === "warning" ? "#b45309" : "#15803d";
     toast.textContent = String(message ?? "");
     toast.style.opacity = "1";
     toast.style.transform = "translateX(-50%) translateY(0)";
@@ -25,23 +67,23 @@
     }, 3200);
   };
 
-      // 2. Branded Modal Alert (error = Red, warning = Yellow/Amber, info = Green)
-  window.showAgriAlert = function (message, title = "AgriConnect", variant = "info") {
+  // 2. Branded 3-Colour Modal Alert
+  window.showAgriAlert = function (message, title = "AgriConnect", variant = null) {
     let modal = document.getElementById("agri-custom-alert-overlay");
     if (!modal) {
       modal = document.createElement("div");
       modal.id = "agri-custom-alert-overlay";
       modal.style.cssText =
-        "position:fixed;inset:0;background:rgba(15,23,42,0.65);z-index:9999999;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(2px);";
+        "position:fixed;inset:0;background:rgba(15,23,42,0.68);z-index:9999999;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(2px);";
       modal.innerHTML = `
-        <div id="agri-custom-alert-card" style="background:#ffffff;border-radius:18px;max-width:340px;width:100%;padding:20px;box-shadow:0 14px 34px rgba(0,0,0,0.28);border-top:5px solid #16a34a;">
+        <div id="agri-custom-alert-card" style="background:#ffffff;border-radius:20px;max-width:340px;width:100%;padding:20px;box-shadow:0 18px 38px rgba(0,0,0,0.28);border-top:6px solid #16a34a;">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
-            <img src="logo.png" alt="AgriConnect" style="width:26px;height:26px;border-radius:50%;object-fit:cover;" onerror="this.style.display='none'">
-            <span id="agri-custom-alert-title" style="font-size:17px;font-weight:800;color:#1b5e20;">AgriConnect</span>
+            <img src="logo.png" alt="AgriConnect" style="width:28px;height:28px;border-radius:6px;object-fit:cover;" onerror="this.style.display='none'">
+            <span id="agri-custom-alert-title" style="font-size:16.5px;font-weight:800;color:#14532d;">AgriConnect</span>
           </div>
           <div id="agri-custom-alert-msg" style="font-size:14.5px;color:#1e293b;line-height:1.55;margin-bottom:18px;white-space:pre-line;"></div>
           <div style="text-align:right;">
-            <button type="button" id="agri-custom-alert-ok" style="background:#16a34a;color:#ffffff;border:none;padding:9px 24px;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer;">OK</button>
+            <button type="button" id="agri-custom-alert-ok" style="background:#16a34a;color:#ffffff;border:none;padding:10px 26px;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer;">OK</button>
           </div>
         </div>
       `;
@@ -55,34 +97,23 @@
       };
     }
 
-    // 3 రంగుల సెట్టింగ్ (Error -> Red, Warning -> Yellow/Amber, Info -> Green)
-    let accentColor = "#16a34a"; // Green
-    let titleColor = "#1b5e20";
-
-    if (variant === "error" || variant === true) {
-      accentColor = "#dc2626"; // Red
-      titleColor = "#991b1b";
-    } else if (variant === "warning") {
-      accentColor = "#d97706"; // Deep Yellow / Amber (తెలుపు అక్షరాలు స్పష్టంగా కనిపించడానికి)
-      titleColor = "#92400e";
-    }
-
+    const theme = getAgriTheme(message, variant);
     const card = document.getElementById("agri-custom-alert-card");
     const titleEl = document.getElementById("agri-custom-alert-title");
     const okBtn = document.getElementById("agri-custom-alert-ok");
 
-    if (card) card.style.borderTopColor = accentColor;
+    if (card) card.style.borderTopColor = theme.accent;
     if (titleEl) {
-      titleEl.style.color = titleColor;
+      titleEl.style.color = theme.title;
       titleEl.textContent = title;
     }
-    if (okBtn) okBtn.style.background = accentColor;
+    if (okBtn) okBtn.style.background = theme.accent;
 
     document.getElementById("agri-custom-alert-msg").textContent = String(message ?? "");
     modal.style.display = "flex";
   };
 
-  // 3. Smart Auto-Router: సక్సెస్ -> Toast | వార్నింగ్ -> Yellow Alert | ఎర్రర్ -> Red Alert | సాధారణం -> Green Alert
+  // 3. Smart Auto-Router for native window.alert()
   window.alert = function (msg) {
     const text = String(msg ?? "");
     const isQuickSuccess =
@@ -96,27 +127,91 @@
       return;
     }
 
-    const isWarning =
-      text.startsWith("⚠️") ||
-      text.startsWith("⏳") ||
-      text.includes("సరైన") ||
-      text.includes("దయచేసి");
-
-    const isError =
-      text.startsWith("❌") ||
-      text.startsWith("⛔") ||
-      text.includes("సమస్య") ||
-      text.includes("తప్పు") ||
-      text.includes("విఫలమైంది") ||
-      text.includes("క్షమించండి");
-
-    let variant = "info";
-    if (isError) variant = "error";
-    else if (isWarning) variant = "warning";
-
-    window.showAgriAlert(text, "AgriConnect", variant);
+    window.showAgriAlert(text, "AgriConnect", null);
   };
 
+  // 4. AgriConnect 3-Colour Branded Prompt (ఇన్‌పుట్ బాక్స్‌తో)
+  window.showAgriPrompt = function (message, defaultValue = "", inputType = "text", placeholder = "", variant = null) {
+    return new Promise((resolve) => {
+      const old = document.getElementById("agri-custom-dialog");
+      if (old) old.remove();
+
+      const theme = getAgriTheme(message, variant);
+      const overlay = document.createElement("div");
+      overlay.id = "agri-custom-dialog";
+      overlay.style.cssText =
+        "position:fixed;inset:0;background:rgba(15,23,42,0.7);z-index:9999999;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(2px);";
+
+      overlay.innerHTML = `
+        <div style="background:#fff;border-radius:20px;max-width:340px;width:100%;padding:20px;box-shadow:0 20px 40px rgba(0,0,0,0.3);border-top:6px solid ${theme.accent};">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+            <img src="logo.png" alt="AgriConnect" style="width:28px;height:28px;border-radius:6px;object-fit:cover;" onerror="this.style.display='none'">
+            <strong style="color:${theme.title};font-size:16.5px;">AgriConnect</strong>
+          </div>
+          <p style="margin:0 0 12px;font-size:14.5px;color:#1e293b;line-height:1.5;white-space:pre-line;">${message}</p>
+          <input id="agri-prompt-input" type="${inputType}" value="${defaultValue}" placeholder="${placeholder}"
+            style="width:100%;box-sizing:border-box;padding:11px 12px;border:2px solid #cbd5e1;border-radius:10px;font-size:16px;font-weight:700;color:#0f172a;outline:none;margin-bottom:16px;">
+          <div style="display:flex;gap:10px;justify-content:flex-end;">
+            <button type="button" id="agri-dlg-cancel" style="flex:1;padding:10px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;color:#475569;font-weight:700;font-size:14px;cursor:pointer;">రద్దు</button>
+            <button type="button" id="agri-dlg-ok" style="flex:1;padding:10px;border-radius:10px;border:none;background:${theme.accent};color:#fff;font-weight:800;font-size:14px;cursor:pointer;">సరే (OK)</button>
+          </div>
+        </div>
+      `;
+
+      document.body.appendChild(overlay);
+      const inp = document.getElementById("agri-prompt-input");
+      inp.focus();
+      inp.select();
+
+      document.getElementById("agri-dlg-cancel").onclick = () => {
+        overlay.remove();
+        resolve(null);
+      };
+      document.getElementById("agri-dlg-ok").onclick = () => {
+        const val = inp.value;
+        overlay.remove();
+        resolve(val);
+      };
+    });
+  };
+
+  // 5. AgriConnect 3-Colour Branded Confirm (అవును / కాదు)
+  window.showAgriConfirm = function (message, variant = null) {
+    return new Promise((resolve) => {
+      const old = document.getElementById("agri-custom-dialog");
+      if (old) old.remove();
+
+      const theme = getAgriTheme(message, variant);
+      const overlay = document.createElement("div");
+      overlay.id = "agri-custom-dialog";
+      overlay.style.cssText =
+        "position:fixed;inset:0;background:rgba(15,23,42,0.7);z-index:9999999;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(2px);";
+
+      overlay.innerHTML = `
+        <div style="background:#fff;border-radius:20px;max-width:340px;width:100%;padding:20px;box-shadow:0 20px 40px rgba(0,0,0,0.3);border-top:6px solid ${theme.accent};">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+            <img src="logo.png" alt="AgriConnect" style="width:28px;height:28px;border-radius:6px;object-fit:cover;" onerror="this.style.display='none'">
+            <strong style="color:${theme.title};font-size:16.5px;">AgriConnect</strong>
+          </div>
+          <p style="margin:0 0 18px;font-size:14.5px;color:#1e293b;line-height:1.5;white-space:pre-line;">${message}</p>
+          <div style="display:flex;gap:10px;">
+            <button type="button" id="agri-cfm-no" style="flex:1;padding:10px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;color:#475569;font-weight:700;font-size:14px;cursor:pointer;">కాదు</button>
+            <button type="button" id="agri-cfm-yes" style="flex:1;padding:10px;border-radius:10px;border:none;background:${theme.accent};color:#fff;font-weight:800;font-size:14px;cursor:pointer;">అవును</button>
+          </div>
+        </div>
+      `;
+
+      document.body.appendChild(overlay);
+      document.getElementById("agri-cfm-no").onclick = () => {
+        overlay.remove();
+        resolve(false);
+      };
+      document.getElementById("agri-cfm-yes").onclick = () => {
+        overlay.remove();
+        resolve(true);
+      };
+    });
+  };
 })();
 
 // ==================== Zero-Touch Global Control,Role-Targeted Notice, Mobile Push Bar, Pro Expiry, Verified Badge, Force Update, Ticket Alert & Live Presence Engine ====================
