@@ -73,11 +73,9 @@ const ASSETS_TO_CACHE = [
   // Tools, Utilities & Voice Modules
   '/Agriconnect-web/tools/tools.html',
   '/Agriconnect-web/tools/tools.css',
-  '/Agriconnect-web/tools/tools.js',
   '/Agriconnect-web/tools/tools-loader.js',
   '/Agriconnect-web/utilities/utilities.html',
   '/Agriconnect-web/utilities/utilities.css',
-  '/Agriconnect-web/utilities/utilities.js',
   '/Agriconnect-web/utilities/utilities-loader.js',
   '/Agriconnect-web/voice/voice.html',
   '/Agriconnect-web/voice/voice.css',
