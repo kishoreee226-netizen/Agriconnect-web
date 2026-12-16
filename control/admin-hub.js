@@ -581,6 +581,19 @@ window.AdminHub = (function() {
     loadAllData();
   }
 
+    // రైతు యాప్ ట్యాబ్ నుండి అడ్మిన్ ట్యాబ్‌కు తిరిగి వచ్చిన వెంటనే (రీఫ్రెష్ లేకుండా) లైవ్ సింక్ చేయడం
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && sessionStorage.getItem('agri_admin_unlocked') === 'true') {
+      loadAllData();
+    }
+  });
+
+  window.addEventListener('focus', () => {
+    if (sessionStorage.getItem('agri_admin_unlocked') === 'true') {
+      loadAllData();
+    }
+  });
+
   if (sessionStorage.getItem('agri_admin_unlocked') === 'true') {
     window.addEventListener('DOMContentLoaded', () => {
       document.getElementById('adminLoginSection')?.classList.add('hidden');
