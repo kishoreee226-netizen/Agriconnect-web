@@ -77,7 +77,7 @@ window.WalletModule = {
     }
   },
 
-  // అడ్మిన్ Approve చేసిన డిపాజిట్లను రైతు వాలెట్‌లోకి లైవ్‌గా జమ చేయడం
+    // అడ్మిన్ Approve చేసిన డిపాజిట్లు & Reject అయిన విత్‌డ్రాయల్స్ లైవ్ సింక్
   syncApprovedDeposits: function() {
     const storageKey = this.getWalletStorageKey();
     if (!storageKey) return;
@@ -91,40 +91,62 @@ window.WalletModule = {
 
     db.collection("wallet_requests")
       .where("phone", "==", phone)
-      .where("type", "==", "DEPOSIT")
-      .where("status", "==", "APPROVED")
       .onSnapshot((snap) => {
         if (snap.empty) return;
         const wallet = this.getWalletData();
         let updated = false;
+        let toastMsg = "";
 
         snap.docs.forEach((doc) => {
           const req = doc.data();
-          const alreadyCredited = (wallet.history || []).some(h => h.reqId === doc.id);
-          if (!alreadyCredited) {
-            const bKey = req.role === "LABOUR" ? "labourBalance" : (req.role === "PROVIDER" ? "providerBalance" : "farmerBalance");
-            const rLabel = req.role === "LABOUR" ? "కూలీ" : (req.role === "PROVIDER" ? "ప్రొవైడర్" : "రైతు");
+          const bKey = req.role === "LABOUR" ? "labourBalance" : (req.role === "PROVIDER" ? "providerBalance" : "farmerBalance");
+          const rLabel = req.role === "LABOUR" ? "కూలీ" : (req.role === "PROVIDER" ? "ప్రొవైడర్" : "రైతు");
 
-            wallet[bKey] = Number(wallet[bKey] || 0) + Number(req.amount || 0);
-            wallet.history.unshift({
-              id: "DEP-" + Date.now(),
-              reqId: doc.id,
-              type: "DEPOSIT",
-              role: rLabel,
-              amount: Number(req.amount || 0),
-              info: `UPI Verified (UTR: ${req.utr})`,
-              date: new Date().toLocaleDateString("te-IN")
-            });
-            updated = true;
+          // 1. డిపాజిట్ APPROVED అయితే డబ్బు జమ చేయడం
+          if (req.type === "DEPOSIT" && req.status === "APPROVED") {
+            const alreadyCredited = (wallet.history || []).some(h => h.reqId === doc.id);
+            if (!alreadyCredited) {
+              wallet[bKey] = Number(wallet[bKey] || 0) + Number(req.amount || 0);
+              wallet.history.unshift({
+                id: "DEP-" + Date.now(),
+                reqId: doc.id,
+                type: "DEPOSIT",
+                role: rLabel,
+                amount: Number(req.amount || 0),
+                info: `UPI Verified (UTR: ${req.utr})`,
+                date: new Date().toLocaleDateString("te-IN")
+              });
+              updated = true;
+              toastMsg = `🎉 మీ ₹${req.amount} డిపాజిట్ ఆమోదించబడింది! వాలెట్‌లో జమ అయింది.`;
+            }
+          }
+
+          // 2. విత్‌డ్రాయల్ REJECTED అయితే మాత్రమే డబ్బు వెనక్కి (Refund) ఇవ్వడం
+          if (req.type === "WITHDRAW" && req.status === "REJECTED") {
+            const alreadyRefunded = (wallet.history || []).some(h => h.reqId === doc.id + "_REFUND");
+            if (!alreadyRefunded) {
+              wallet[bKey] = Number(wallet[bKey] || 0) + Number(req.amount || 0);
+              wallet.history.unshift({
+                id: "REF-" + Date.now(),
+                reqId: doc.id + "_REFUND",
+                type: "DEPOSIT",
+                role: rLabel,
+                amount: Number(req.amount || 0),
+                info: `Withdraw Rejected Refund (${req.upiId})`,
+                date: new Date().toLocaleDateString("te-IN")
+              });
+              updated = true;
+              toastMsg = `⚠️ మీ ₹${req.amount} విత్‌డ్రా రిక్వెస్ట్ రద్దు చేయబడింది. డబ్బు మళ్ళీ మీ వాలెట్‌కు జమ అయింది.`;
+            }
           }
         });
 
         if (updated) {
           this.saveWalletData(wallet);
           this.render();
-          alert("🎉 మీ వాలెట్ డిపాజిట్ ఆమోదించబడింది! మీ ఖాతాలో డబ్బులు జమ అయ్యాయి.");
+          if (toastMsg) alert(toastMsg);
         }
-      }, (err) => console.warn("Deposit sync listener error:", err));
+      }, (err) => console.warn("Wallet sync listener error:", err));
   },
 
   render: function() {
