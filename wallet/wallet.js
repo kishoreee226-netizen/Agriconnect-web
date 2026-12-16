@@ -1,4 +1,4 @@
-// wallet/wallet.js - AgriConnect Smart Wallet & Escrow Engine
+// wallet/wallet.js - AgriConnect Smart Wallet, Escrow & Subscription Engine
 window.WalletModule = {
   getWalletData: function() {
     const defaultWallet = {
@@ -70,14 +70,13 @@ window.WalletModule = {
       if (farmerCard) farmerCard.style.display = "none";
       if (providerCard) providerCard.style.display = "none";
       if (labourCard) labourCard.style.display = "flex";
-      if (actionsCard) actionsCard.style.display = "flex"; // కూలీ మోడ్‌లో 4వ కార్డ్ ఆన్
+      if (actionsCard) actionsCard.style.display = "flex";
     } else if (currentRole === "PROVIDER") {
       if (farmerCard) farmerCard.style.display = "none";
       if (labourCard) labourCard.style.display = "none";
       if (providerCard) providerCard.style.display = "flex";
-      if (actionsCard) actionsCard.style.display = "flex"; // ప్రొవైడర్ మోడ్‌లో 4వ కార్డ్ ఆన్
+      if (actionsCard) actionsCard.style.display = "flex";
     } else {
-      // రైతు మోడ్ లో ఉన్నప్పుడు 2x2 గ్రిడ్ లో 4 కార్డులూ కనిపిస్తాయి
       if (farmerCard) farmerCard.style.display = "flex";
       if (labourCard) labourCard.style.display = "flex";
       if (providerCard) providerCard.style.display = "flex";
@@ -110,7 +109,6 @@ window.WalletModule = {
         statusLabel.textContent = isLocked ? "🔒 Hold అయింది (రైతు ఖాతాలో భద్రం)" : "✅ Release అయింది (ఖాతాకు చేరింది)";
 
         const actionCenter = itemCard.querySelector(".escrow-action-center");
-        // కేవలం రైతు మోడ్‌లో ఉన్నప్పుడు మాత్రమే రిలీజ్ బటన్ నొక్కే అధికారం ఉంటుంది
         if (isLocked && currentRole === "FARMER") {
           const btn = actionCenter.querySelector(".btn-release-payment");
           btn.onclick = () => window.WalletModule.handleReleasePayment(esc.id);
@@ -127,7 +125,7 @@ window.WalletModule = {
 
   // వాలెట్‌లోకి డబ్బు జమ చేయడం (రైతు, కూలీ, ప్రొవైడర్ అందరికీ డైనమిక్‌గా రోల్ ఆధారంగా)
   handleAddMoney: function() {
-    const currentRole = window.AppState?.currentRole || "FARMER";
+    const currentRole = String(window.AppState?.currentRole || "FARMER").toUpperCase();
     let balanceKey = "farmerBalance";
     let roleLabel = "రైతు";
 
@@ -150,7 +148,6 @@ window.WalletModule = {
     const wallet = this.getWalletData();
     wallet[balanceKey] = Number(wallet[balanceKey] || 0) + amt;
 
-    // హిస్టరీ రికార్డ్ యాడ్ చేయడం
     if (!Array.isArray(wallet.history)) wallet.history = [];
     wallet.history.unshift({
       id: "DEP-" + Date.now(),
@@ -166,9 +163,125 @@ window.WalletModule = {
     alert(`🎉 ₹${amt} విజయవంతంగా మీ ${roleLabel} వాలెట్‌లో జమ చేయబడింది!`);
   },
 
-  // బ్యాక్‌వర్డ్ కంపాటిబిలిటీ బ్రిడ్జ్
   handleAddMoneyFarmer: function() {
     this.handleAddMoney();
+  },
+
+  // 👑 Agri Wallet నుండి Pro Subscription చెల్లింపు
+  paySubscription: async function(planType, amount) {
+    const isLoggedIn = Boolean(window.AppState?.isLoggedIn || localStorage.getItem("agri_user_profile"));
+    if (!isLoggedIn) {
+      alert("⚠️ ముందుగా మీ ఖాతాలోకి PIN తో లాగిన్ అవ్వండి!");
+      if (typeof window.closeMenuBottomPopup === "function") window.closeMenuBottomPopup();
+      if (window.AuthModule && typeof window.AuthModule.open === "function") {
+        window.AuthModule.open({ role: "FARMER" });
+      }
+      return;
+    }
+
+    const currentRole = String(window.AppState?.currentRole || "FARMER").toUpperCase();
+    let balanceKey = "farmerBalance";
+    let roleLabel = "రైతు";
+
+    if (currentRole === "LABOUR") {
+      balanceKey = "labourBalance";
+      roleLabel = "కూలీ";
+    } else if (currentRole === "PROVIDER") {
+      balanceKey = "providerBalance";
+      roleLabel = "ప్రొవైడర్";
+    }
+
+    const wallet = this.getWalletData();
+    const currentBalance = Number(wallet[balanceKey] || 0);
+    const amt = Number(amount || 0);
+    const planLabel = planType === "yearly" ? "వార్షిక ప్రో ప్లాన్ (365 రోజులు)" : "నెలవారీ ప్రో ప్లాన్ (30 రోజులు)";
+
+    // బ్యాలెన్స్ తక్కువగా ఉంటే వాలెట్ లోడ్ ఆప్షన్ చూపించడం
+    if (currentBalance < amt) {
+      const addNow = confirm(
+        `⚠️ మీ ${roleLabel} వాలెట్‌లో సరిపడా నిల్వ లేదు!\n\nకావలసిన మొత్తం: ₹${amt}\nప్రస్తుత నిల్వ: ₹${currentBalance}\n\nఇప్పుడే వాలెట్‌లో డబ్బు జమ (Add Money) చేయాలనుకుంటున్నారా?`
+      );
+      if (addNow) {
+        this.handleAddMoney();
+      }
+      return;
+    }
+
+    if (!confirm(`మీ ${roleLabel} వాలెట్ (నిల్వ: ₹${currentBalance}) నుండి ₹${amt} కట్ చేసి "${planLabel}" యాక్టివేట్ చేయమంటారా?`)) {
+      return;
+    }
+
+    // 1. వాలెట్ నుండి డబ్బులు కట్ చేయడం & హిస్టరీ రాయడం
+    wallet[balanceKey] = currentBalance - amt;
+    if (!Array.isArray(wallet.history)) wallet.history = [];
+    wallet.history.unshift({
+      id: "SUB-" + Date.now(),
+      type: "SUBSCRIPTION",
+      role: roleLabel,
+      amount: amt,
+      info: `AgriConnect Pro (${planType === 'yearly' ? 'Yearly' : 'Monthly'})`,
+      date: new Date().toLocaleDateString('te-IN')
+    });
+
+    this.saveWalletData(wallet);
+    this.render();
+
+    // 2. యూజర్ ప్రొఫైల్‌లో Pro స్టేటస్ అప్‌డేట్ చేయడం
+    const expiryDate = new Date();
+    expiryDate.setDate(expiryDate.getDate() + (planType === "yearly" ? 365 : 30));
+
+    let profile = window.AppState?.userProfile || {};
+    try {
+      const savedProf = JSON.parse(localStorage.getItem("agri_user_profile") || "{}");
+      profile = { ...savedProf, ...profile };
+    } catch (e) {}
+
+    profile.isPro = true;
+    profile.proPlan = planType;
+    profile.proExpiry = expiryDate.toISOString();
+
+    if (window.AppState) {
+      window.AppState.userProfile = profile;
+    }
+    try {
+      localStorage.setItem("agri_user_profile", JSON.stringify(profile));
+    } catch (e) {}
+
+    // 3. Firebase Firestore లో సబ్‌స్క్రిప్షన్ రికార్డ్ & యూజర్ డాక్యుమెంట్ సింక్ చేయడం
+    try {
+      if (typeof firebase !== "undefined" && firebase.firestore) {
+        const db = firebase.firestore();
+        const userPhone = String(profile.phone || profile.uid || "").trim();
+
+        await db.collection("subscriptions").add({
+          name: profile.name || "వినియోగదారుడు",
+          phone: userPhone,
+          role: currentRole,
+          planType: planType,
+          amount: amt,
+          paymentMethod: "AGRI_WALLET",
+          status: "ACTIVE",
+          expiresAt: expiryDate.toISOString(),
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+
+        if (userPhone) {
+          await db.collection("users").doc(userPhone).set({
+            isPro: true,
+            proPlan: planType,
+            proExpiry: expiryDate.toISOString()
+          }, { merge: true });
+        }
+      }
+    } catch (err) {
+      console.warn("Firestore subscription sync warning:", err);
+    }
+
+    if (typeof window.closeMenuBottomPopup === "function") {
+      window.closeMenuBottomPopup();
+    }
+
+    alert(`🎉 అభినందనలు! ₹${amt} మీ ${roleLabel} వాలెట్ నుండి చెల్లించబడింది.\n\n👑 మీ "${planLabel}" విజయవంతంగా యాక్టివేట్ అయింది!\nమిగిలిన వాలెట్ నిల్వ: ₹${wallet[balanceKey]}`);
   },
 
   // ట్రాన్సాక్షన్ హిస్టరీ ప్రివ్యూ (History Button)
@@ -182,9 +295,11 @@ window.WalletModule = {
     }
 
     let msg = "📜 ఇటీవలి వాలెట్ లావాదేవీలు:\n-----------------------------\n";
-    history.slice(0, 5).forEach((h, i) => {
+    history.slice(0, 6).forEach((h, i) => {
       if (h.type === 'DEPOSIT') {
         msg += `${i + 1}. [${h.date}] 🟢 జమ: ₹${h.amount} (${h.role})\n`;
+      } else if (h.type === 'SUBSCRIPTION') {
+        msg += `${i + 1}. [${h.date}] 👑 ప్రో ప్లాన్: -₹${h.amount} (${h.role})\n`;
       } else {
         msg += `${i + 1}. [${h.date}] 🔴 విత్‌డ్రా: ₹${h.amount} -> ${h.upi || 'UPI'} (${h.role})\n`;
       }
@@ -206,7 +321,6 @@ window.WalletModule = {
       return false;
     }
 
-    // రైతు నిల్వ నుండి కట్ చేసి ఎస్క్రో లాక్ చేయడం
     wallet.farmerBalance -= amount;
 
     wallet.lockedEscrow.unshift({
@@ -271,7 +385,7 @@ window.WalletModule = {
     return true;
   },
 
-  // ఎస్క్రో నిధులను కూలీకి లేదా ప్రొవైడర్‌కు విడుదల చేయడం (No Double-Deduction)
+  // ఎస్క్రో నిధులను కూలీకి లేదా ప్రొవైడర్‌కు విడుదల చేయడం
   handleReleasePayment: function(escrowId) {
     if (!confirm("పని/సేవ పూర్తిగా పూర్తయిందా? డబ్బును ఎదుటివారి వాలెట్‌కు విడుదల చేయమంటారా?")) {
       return;
@@ -298,7 +412,7 @@ window.WalletModule = {
     }
   },
 
-  // UPI విత్‌డ్రాయల్ (రైతు, కూలీ, ప్రొవైడర్ ముగ్గురికీ సపోర్ట్)
+  // UPI విత్‌డ్రాయల్
   handleWithdrawUPI: function(roleType = 'labour') {
     const wallet = this.getWalletData();
     let balanceKey = 'labourBalance';
@@ -336,7 +450,6 @@ window.WalletModule = {
 
     wallet[balanceKey] = currentBalance - withdrawAmount;
 
-    // హిస్టరీ రికార్డ్ యాడ్ చేయడం
     if (!Array.isArray(wallet.history)) wallet.history = [];
     wallet.history.unshift({
       id: "WTH-" + Date.now(),
@@ -363,3 +476,4 @@ window.handleWithdrawUPI = (role) => window.WalletModule.handleWithdrawUPI(role)
 window.handleAddMoney = () => window.WalletModule.handleAddMoney();
 window.handleAddMoneyFarmer = () => window.WalletModule.handleAddMoneyFarmer();
 window.showTransactionHistory = () => window.WalletModule.showTransactionHistory();
+window.paySubscriptionWithWallet = (plan, amt) => window.WalletModule.paySubscription(plan, amt);
