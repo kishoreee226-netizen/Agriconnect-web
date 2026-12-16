@@ -1,8 +1,9 @@
-const CACHE_NAME = 'agriconnect-v4';
+const CACHE_NAME = 'agriconnect-v5';
 const ASSETS_TO_CACHE = [
   // Core Shell & Firebase Config
   '/Agriconnect-web/',
   '/Agriconnect-web/index.html',
+  '/Agriconnect-web/admin.html',
   '/Agriconnect-web/style.css',
   '/Agriconnect-web/state.js',
   '/Agriconnect-web/firebase-config.js',
@@ -14,6 +15,9 @@ const ASSETS_TO_CACHE = [
   '/Agriconnect-web/icon-512.png',
   '/Agriconnect-web/terms.html',
   '/Agriconnect-web/privacy.html',
+
+  // Admin Control Hub
+  '/Agriconnect-web/control/admin-hub.js',
 
   // Config Module
   '/Agriconnect-web/config/config.css',
@@ -75,7 +79,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       return Promise.allSettled(
-        ASSETS_TO_CACHE.map((url) => cache.add(url))
+        ASSETS_TO_CACHE.map((url) => cache.add(new Request(url, { cache: 'reload' })))
       );
     })
   );
@@ -92,7 +96,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// 3. Fetch Event: Network-first with Dynamic Cache Fallback
+// 3. Fetch Event: Network-first (Bypassing stale HTTP cache) with Offline Fallback
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
@@ -109,7 +113,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-cache' })
       .then((networkResponse) => {
         if (networkResponse && networkResponse.status === 200) {
           const responseClone = networkResponse.clone();
@@ -120,7 +124,7 @@ self.addEventListener('fetch', (event) => {
         return networkResponse;
       })
       .catch(() => {
-        return caches.match(event.request).then((cachedResponse) => {
+        return caches.match(event.request, { ignoreSearch: true }).then((cachedResponse) => {
           if (cachedResponse) {
             return cachedResponse;
           }
@@ -187,7 +191,7 @@ self.addEventListener('sync', (event) => {
 self.addEventListener('periodicsync', (event) => {
   if (event.tag === 'agri-news-sync') {
     event.waitUntil(
-      fetch('/Agriconnect-web/index.html')
+      fetch('/Agriconnect-web/index.html', { cache: 'no-cache' })
         .then((response) => {
           return caches.open(CACHE_NAME).then((cache) => {
             return cache.put('/Agriconnect-web/index.html', response);
