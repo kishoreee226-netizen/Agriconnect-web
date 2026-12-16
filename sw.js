@@ -16,7 +16,7 @@ const ASSETS_TO_CACHE = [
   '/Agriconnect-web/privacy.html',
 
   // Admin & App Control Modules
-  '/Agriconnect-web/admin-hunb.html',
+  '/Agriconnect-web/admin-hub.html',
   '/Agriconnect-web/control/admin-hub.css',
   '/Agriconnect-web/control/admin-hub.js',
   '/Agriconnect-web/control/app-control.js',
