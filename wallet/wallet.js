@@ -198,7 +198,7 @@ window.WalletModule = {
     this.handleAddMoney();
   },
 
-  // 👑 Agri Wallet నుండి Pro Subscription చెల్లింపు
+    // 👑 Agri Wallet నుండి Pro Subscription చెల్లింపు (Admin Hub & Firestore Synced)
   paySubscription: async function(planType, amount) {
     if (!this.getWalletStorageKey()) {
       alert("⚠️ సబ్‌స్క్రిప్షన్ పొందడానికి ముందుగా మీ ఖాతాలోకి PIN తో లాగిన్ అవ్వండి!");
@@ -224,6 +224,7 @@ window.WalletModule = {
     const wallet = this.getWalletData();
     const currentBalance = Number(wallet[balanceKey] || 0);
     const amt = Number(amount || 0);
+    const days = planType === "yearly" ? 365 : 30;
     const planLabel = planType === "yearly" ? "వార్షిక ప్రో ప్లాన్ (365 రోజులు)" : "నెలవారీ ప్రో ప్లాన్ (30 రోజులు)";
 
     if (currentBalance < amt) {
@@ -255,9 +256,8 @@ window.WalletModule = {
     this.saveWalletData(wallet);
     this.render();
 
-    // 2. యూజర్ ప్రొఫైల్‌లో Pro స్టేటస్ అప్‌డేట్ చేయడం
-    const expiryDate = new Date();
-    expiryDate.setDate(expiryDate.getDate() + (planType === "yearly" ? 365 : 30));
+    // 2. యూజర్ ప్రొఫైల్‌లో Admin Hub ఫార్మాట్ ప్రకారం Pro స్టేటస్ అప్‌డేట్ చేయడం
+    const expiryDate = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
 
     let profile = window.AppState?.userProfile || {};
     try {
@@ -267,7 +267,9 @@ window.WalletModule = {
 
     profile.isPro = true;
     profile.proPlan = planType;
-    profile.proExpiry = expiryDate.toISOString();
+    profile.proPlanDays = days;
+    profile.proExpiryDate = expiryDate; // AdminHub వాడే ఖచ్చితమైన ఫీల్డ్ పేరు
+    profile.proExpiry = expiryDate;     // బ్యాక్‌వర్డ్ కంపాటిబిలిటీ కోసం
 
     if (window.AppState) {
       window.AppState.userProfile = profile;
@@ -276,34 +278,58 @@ window.WalletModule = {
       localStorage.setItem("agri_user_profile", JSON.stringify(profile));
     } catch (e) {}
 
-    // 3. Firebase Firestore లో సబ్‌స్క్రిప్షన్ రికార్డ్ & యూజర్ డాక్యుమెంట్ సింక్ చేయడం
+    // 3. Firebase Firestore లోని 'users' కలెక్షన్‌ను ఖచ్చితంగా అప్‌డేట్ చేయడం
     try {
-      if (typeof firebase !== "undefined" && firebase.firestore) {
-        const db = firebase.firestore();
-        const userPhone = String(profile.phone || profile.uid || "").trim();
+      const db = (window.db && typeof window.db.collection === "function")
+        ? window.db
+        : (typeof firebase !== "undefined" && firebase.firestore ? firebase.firestore() : null);
+
+      if (db) {
+        const userPhone = String(profile.phone || "").trim();
+        const docId = String(profile.id || profile.uid || userPhone).trim();
+
+        const proPayload = {
+          isPro: true,
+          proPlan: planType,
+          proPlanDays: days,
+          proExpiryDate: expiryDate
+        };
+
+        if (docId) {
+          await db.collection("users").doc(docId).set(proPayload, { merge: true });
+        }
+        // ఒకవేళ docId మరియు phone వేర్వేరుగా ఉంటే, phone ద్వారా వెతికి కూడా అప్‌డేట్ చేయడం
+        if (userPhone && userPhone !== docId) {
+          const snap = await db.collection("users").where("phone", "==", userPhone).get();
+          for (const d of snap.docs) {
+            await d.ref.update(proPayload);
+          }
+        }
 
         await db.collection("subscriptions").add({
           name: profile.name || "వినియోగదారుడు",
           phone: userPhone,
           role: currentRole,
           planType: planType,
+          proPlanDays: days,
           amount: amt,
           paymentMethod: "AGRI_WALLET",
           status: "ACTIVE",
-          expiresAt: expiryDate.toISOString(),
+          proExpiryDate: expiryDate,
           createdAt: firebase.firestore.FieldValue.serverTimestamp()
         });
-
-        if (userPhone) {
-          await db.collection("users").doc(userPhone).set({
-            isPro: true,
-            proPlan: planType,
-            proExpiry: expiryDate.toISOString()
-          }, { merge: true });
-        }
       }
     } catch (err) {
-      console.warn("Firestore subscription sync warning:", err);
+      console.error("Firestore subscription sync error:", err);
+      alert("⚠️ వాలెట్ బ్యాలెన్స్ కట్ అయింది కానీ సర్వర్ సింక్ లో చిన్న ఆలస్యం జరిగింది: " + err.message);
+    }
+
+    // 4. రైతు ప్రొఫైల్ బ్యానర్ & UI పై వెంటనే 👑 PRO బ్యాడ్జ్ అప్‌డేట్ చేయడం
+    if (window.RoleController && typeof window.RoleController.renderUserProfileBanner === "function") {
+      window.RoleController.renderUserProfileBanner();
+    }
+    if (typeof window.applyUserRoleView === "function") {
+      window.applyUserRoleView();
     }
 
     if (typeof window.closeMenuBottomPopup === "function") {
@@ -311,7 +337,7 @@ window.WalletModule = {
     }
 
     alert(`🎉 అభినందనలు! ₹${amt} మీ ${roleLabel} వాలెట్ నుండి చెల్లించబడింది.\n\n👑 మీ "${planLabel}" విజయవంతంగా యాక్టివేట్ అయింది!\nమిగిలిన వాలెట్ నిల్వ: ₹${wallet[balanceKey]}`);
-  },
+  },  
 
   // ట్రాన్సాక్షన్ హిస్టరీ ప్రివ్యూ (History Button)
   showTransactionHistory: function() {
