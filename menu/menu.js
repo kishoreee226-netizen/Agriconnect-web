@@ -227,7 +227,7 @@ window.openMenuBottomPopup = function(key) {
   titleEl.innerText = data.title;
   bodyEl.innerHTML = data.html;
 
-  // Subscription ఓపెన్ చేసినప్పుడు ప్రస్తుత వాలెట్ నిల్వ & Pro స్టేటస్ చూపించడం
+  // Subscription ఓపెన్ చేసినప్పుడు లాగిన్ అయితేనే వాలెట్ నిల్వ & Pro స్టేటస్ చూపించడం
   if (key === 'subscription') {
     const statusBanner = document.getElementById('proActiveStatusBanner');
     let user = window.AppState?.userProfile;
@@ -237,20 +237,26 @@ window.openMenuBottomPopup = function(key) {
       } catch (e) {}
     }
 
-    const currentRole = String(window.AppState?.currentRole || 'FARMER').toUpperCase();
-    let bal = 0;
-    if (window.WalletModule && typeof window.WalletModule.getWalletData === 'function') {
-      const w = window.WalletModule.getWalletData();
-      bal = currentRole === 'LABOUR' ? (w.labourBalance || 0) : (currentRole === 'PROVIDER' ? (w.providerBalance || 0) : (w.farmerBalance || 0));
-    }
+    const isLoggedIn = Boolean(window.AppState?.isLoggedIn && user);
 
     if (statusBanner) {
-      let html = `<div style="background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; padding:8px 12px; border-radius:8px; font-size:13px; font-weight:700; margin-bottom:10px;">👛 మీ ప్రస్తుత Agri Wallet నిల్వ: ₹${bal}</div>`;
-      if (user && user.isPro) {
-        const expDate = user.proExpiry ? new Date(user.proExpiry).toLocaleDateString('te-IN') : '';
-        html += `<div style="background:#dcfce7; border:1px solid #86efac; color:#166534; padding:9px 12px; border-radius:8px; font-size:13px; font-weight:700; margin-bottom:10px;">✅ మీ Pro ప్లాన్ యాక్టివ్‌గా ఉంది! ${expDate ? `(గడువు: ${expDate} వరకు)` : ''}</div>`;
+      if (!isLoggedIn) {
+        statusBanner.innerHTML = `<div style="background:#fef3c7; border:1px solid #fcd34d; color:#92400e; padding:9px 12px; border-radius:8px; font-size:13px; font-weight:700; margin-bottom:10px;">🔒 వాలెట్ ద్వారా చెల్లించడానికి ముందుగా మీ ఖాతాలోకి PIN తో లాగిన్ అవ్వండి.</div>`;
+      } else {
+        const currentRole = String(window.AppState?.currentRole || 'FARMER').toUpperCase();
+        let bal = 0;
+        if (window.WalletModule && typeof window.WalletModule.getWalletData === 'function') {
+          const w = window.WalletModule.getWalletData();
+          bal = currentRole === 'LABOUR' ? (w.labourBalance || 0) : (currentRole === 'PROVIDER' ? (w.providerBalance || 0) : (w.farmerBalance || 0));
+        }
+
+        let html = `<div style="background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; padding:8px 12px; border-radius:8px; font-size:13px; font-weight:700; margin-bottom:10px;">👛 మీ ప్రస్తుత Agri Wallet నిల్వ: ₹${bal}</div>`;
+        if (user.isPro) {
+          const expDate = user.proExpiry ? new Date(user.proExpiry).toLocaleDateString('te-IN') : '';
+          html += `<div style="background:#dcfce7; border:1px solid #86efac; color:#166534; padding:9px 12px; border-radius:8px; font-size:13px; font-weight:700; margin-bottom:10px;">✅ మీ Pro ప్లాన్ యాక్టివ్‌గా ఉంది! ${expDate ? `(గడువు: ${expDate} వరకు)` : ''}</div>`;
+        }
+        statusBanner.innerHTML = html;
       }
-      statusBanner.innerHTML = html;
     }
   }
 
