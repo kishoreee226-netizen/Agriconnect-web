@@ -257,20 +257,21 @@ window.WalletModule = {
 
       try {
         const db = this.getDB();
-        if (db) {
-          await db.collection("wallet_requests").add({
-            type: "DEPOSIT",
-            name: user.name || "వినియోగదారుడు",
-            phone: phone,
-            role: currentRole,
-            amount: amt,
-            utr: utr.trim(),
-            upiId: "",
-            status: "PENDING",
-            createdAt: firebase.firestore.FieldValue.serverTimestamp()
-          });
-          alert(`✅ మీ ₹${amt} డిపాజిట్ రిక్వెస్ట్ (UTR: ${utr.trim()}) నమోదైంది!\n\nనిర్ధారణ అయిన వెంటనే మీ వాలెట్‌లో డబ్బులు జమ అవుతాయి.`);
-        }
+        if (!db) throw new Error("Database connection not ready");
+
+        const reqId = `DEP-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+        await db.collection("wallet_requests").doc(reqId).set({
+          type: "DEPOSIT",
+          name: user.name || "వినియోగదారుడు",
+          phone: phone,
+          role: currentRole,
+          amount: amt,
+          utr: utr.trim(),
+          upiId: "",
+          status: "PENDING",
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        alert(`✅ మీ ₹${amt} డిపాజిట్ రిక్వెస్ట్ (UTR: ${utr.trim()}) నమోదైంది!\n\nనిర్ధారణ అయిన వెంటనే మీ వాలెట్‌లో డబ్బులు జమ అవుతాయి.`);
       } catch (err) {
         console.error("Wallet deposit request error:", err);
         alert("రిక్వెస్ట్ పంపడంలో సమస్య వచ్చింది: " + err.message);
@@ -597,8 +598,9 @@ window.WalletModule = {
       const db = this.getDB();
       if (!db) throw new Error("Database connection not ready");
 
-      // 1. ముందుగా Firestore లో రిక్వెస్ట్ సేవ్ చేయడం
-      await db.collection("wallet_requests").add({
+      // 1. ప్రత్యేకమైన ID తో Firestore లో రిక్వెస్ట్ సేవ్ చేయడం
+      const reqId = `WTH-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+      await db.collection("wallet_requests").doc(reqId).set({
         type: "WITHDRAW",
         name: user.name || "వినియోగదారుడు",
         phone: phone,
@@ -614,7 +616,7 @@ window.WalletModule = {
       wallet[balanceKey] = currentBalance - withdrawAmount;
       if (!Array.isArray(wallet.history)) wallet.history = [];
       wallet.history.unshift({
-        id: "WTH-" + Date.now(),
+        id: reqId,
         type: 'WITHDRAW',
         role: roleLabel,
         amount: withdrawAmount,
