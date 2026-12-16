@@ -8,6 +8,7 @@ const ASSETS_TO_CACHE = [
   '/Agriconnect-web/firebase-config.js',
   '/Agriconnect-web/firebase-db.js',
   '/Agriconnect-web/manifest.json',
+  '/Agriconnect-web/logo.png',
   '/Agriconnect-web/favicon.png',
   '/Agriconnect-web/icon-192.png',
   '/Agriconnect-web/icon-512.png',
