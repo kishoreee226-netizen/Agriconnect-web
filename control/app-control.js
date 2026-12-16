@@ -1,5 +1,83 @@
-// control/app-control.js - Complete Zero-Touch Global Control, Role-Targeted Notice, Mobile Push Bar, Pro Expiry, Verified Badge, Force Update, Ticket Alert & Live Presence Engine
+// control/app-control.js - Complete Zero-Touch Global Control, Role-Targeted Notice, Mobile Push Bar, Pro Expiry, Verified Badge, Force Update, Ticket Alert & Live Presence & Global Branded Allert & Smart Toast Engine
 
+// ==================== GLOBAL BRANDED ALERT & SMART TOAST ENGINE ====================
+(function () {
+  // 1. Toast Notification (3 సెకన్లలో ఆటోమేటిక్‌గా మాయమవుతుంది)
+  window.showAgriToast = function (message, type = "success") {
+    let toast = document.getElementById("agri-smart-toast");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.id = "agri-smart-toast";
+      toast.style.cssText =
+        "position:fixed;bottom:82px;left:50%;transform:translateX(-50%) translateY(20px);color:#fff;padding:11px 18px;border-radius:14px;font-size:13.5px;font-weight:700;z-index:9999998;opacity:0;pointer-events:none;transition:all 0.25s ease;box-shadow:0 8px 22px rgba(0,0,0,0.25);max-width:90%;text-align:center;line-height:1.4;";
+      document.body.appendChild(toast);
+    }
+
+    toast.style.background = type === "error" ? "#b91c1c" : "#15803d";
+    toast.textContent = String(message ?? "");
+    toast.style.opacity = "1";
+    toast.style.transform = "translateX(-50%) translateY(0)";
+
+    clearTimeout(window._agriToastTimer);
+    window._agriToastTimer = setTimeout(() => {
+      toast.style.opacity = "0";
+      toast.style.transform = "translateX(-50%) translateY(20px)";
+    }, 3200);
+  };
+
+  // 2. Branded Modal Alert (OK బటన్ నొక్కాల్సిన ముఖ్యమైన సమాచారం కోసం)
+  window.showAgriAlert = function (message, title = "AgriConnect") {
+    let modal = document.getElementById("agri-custom-alert-overlay");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "agri-custom-alert-overlay";
+      modal.style.cssText =
+        "position:fixed;inset:0;background:rgba(15,23,42,0.65);z-index:9999999;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(2px);";
+      modal.innerHTML = `
+        <div style="background:#ffffff;border-radius:18px;max-width:340px;width:100%;padding:20px;box-shadow:0 14px 34px rgba(0,0,0,0.28);border-top:5px solid #16a34a;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+            <img src="logo.png" alt="AgriConnect" style="width:26px;height:26px;border-radius:50%;object-fit:cover;" onerror="this.style.display='none'">
+            <span id="agri-custom-alert-title" style="font-size:17px;font-weight:800;color:#1b5e20;">AgriConnect</span>
+          </div>
+          <div id="agri-custom-alert-msg" style="font-size:14.5px;color:#1e293b;line-height:1.55;margin-bottom:18px;white-space:pre-line;"></div>
+          <div style="text-align:right;">
+            <button type="button" id="agri-custom-alert-ok" style="background:#16a34a;color:#ffffff;border:none;padding:9px 24px;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer;">OK</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      document.getElementById("agri-custom-alert-ok").onclick = function () {
+        modal.style.display = "none";
+      };
+      modal.onclick = function (e) {
+        if (e.target === modal) modal.style.display = "none";
+      };
+    }
+
+    document.getElementById("agri-custom-alert-title").textContent = title;
+    document.getElementById("agri-custom-alert-msg").textContent = String(message ?? "");
+    modal.style.display = "flex";
+  };
+
+  // 3. Smart Auto-Router: సక్సెస్ మెసేజ్‌లను Toast గా, వార్నింగ్/ఎర్రర్‌లను Branded Alert గా చూపిస్తుంది
+  window.alert = function (msg) {
+    const text = String(msg ?? "");
+    const isQuickSuccess =
+      text.startsWith("✅") ||
+      text.startsWith("🔔") ||
+      text.includes("విజయవంతంగా") ||
+      text.includes("ధన్యవాదాలు");
+
+    if (isQuickSuccess) {
+      window.showAgriToast(text, "success");
+    } else {
+      window.showAgriAlert(text, "AgriConnect");
+    }
+  };
+})();
+
+// ==================== Zero-Touch Global Control,Role-Targeted Notice, Mobile Push Bar, Pro Expiry, Verified Badge, Force Update, Ticket Alert & Live Presence Engine ====================
 (function initAgriControlEngine() {
   const LOCAL_APP_VERSION_KEY = "agri_client_app_version";
 
