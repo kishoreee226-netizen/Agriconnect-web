@@ -17,7 +17,7 @@
   <!-- Minimal Text-Only Navigation List -->
   <nav class="drawer-nav-list">
 
-<!-- A. Subscription Plans (Bottom Pop-up - Highlighted) -->
+    <!-- A. Subscription Plans (Bottom Pop-up - Highlighted) -->
     <div class="drawer-nav-item drawer-sub-highlight" onclick="openMenuBottomPopup('subscription')">
       <span class="nav-icon-text">👑</span>
       <div class="nav-text-col">
@@ -128,7 +128,7 @@
       </div>
     </div>
 
-        <!-- 3.4. Feedback & Suggestions (Bottom Pop-up) -->
+    <!-- 3.4. Feedback & Suggestions (Bottom Pop-up) -->
     <div class="drawer-nav-item" onclick="openMenuBottomPopup('feedback')">
       <span class="nav-icon-text">💬</span>
       <div class="nav-text-col">
@@ -146,7 +146,16 @@
       </div>
     </div>
 
-    <!-- 3.6. Share App (Native / WhatsApp Share) -->
+    <!-- 3.6. Mobile Push Notifications Toggle -->
+    <div id="drawerNotifNavItem" class="drawer-nav-item" onclick="window.handleDrawerNotificationClick()">
+      <span id="drawer-notif-icon" class="nav-icon-text">🔔</span>
+      <div class="nav-text-col">
+        <span id="drawer-notif-label" class="nav-label">Notifications (నోటిఫికేషన్లు)</span>
+        <span id="drawer-notif-sub" class="nav-sub">అడ్మిన్ సమాచారం నేరుగా ఫోన్‌కు పొందండి</span>
+      </div>
+    </div>
+
+    <!-- 3.7. Share App (Native / WhatsApp Share) -->
     <div class="drawer-nav-item" onclick="window.shareAgriConnectApp()">
       <span class="nav-icon-text">📤</span>
       <div class="nav-text-col">
