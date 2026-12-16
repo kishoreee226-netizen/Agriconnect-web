@@ -511,7 +511,7 @@ window.submitAgriTicket = async function() {
   }
 };
 
-// notifications baton function 
+// 9. notifications baton function 
 window.updateDrawerNotificationStatus = function () {
   const iconEl = document.getElementById("drawer-notif-icon");
   const subEl = document.getElementById("drawer-notif-sub");
