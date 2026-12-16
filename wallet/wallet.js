@@ -542,7 +542,7 @@ window.WalletModule = {
     }
   },
 
-  // UPI విత్‌డ్రాయల్ రిక్వెస్ట్ (Admin Hub కు పంపుతుంది)
+    // UPI విత్‌డ్రాయల్ రిక్వెస్ట్ (Admin Hub కు పంపుతుంది)
   handleWithdrawUPI: async function(roleType = 'labour') {
     const storageKey = this.getWalletStorageKey();
     if (!storageKey) {
@@ -593,43 +593,43 @@ window.WalletModule = {
       return;
     }
 
-    wallet[balanceKey] = currentBalance - withdrawAmount;
-
-    if (!Array.isArray(wallet.history)) wallet.history = [];
-    wallet.history.unshift({
-      id: "WTH-" + Date.now(),
-      type: 'WITHDRAW',
-      role: roleLabel,
-      amount: withdrawAmount,
-      upi: upiId.trim(),
-      date: new Date().toLocaleDateString('te-IN')
-    });
-
-    this.saveWalletData(wallet);
-    this.render();
-
     try {
       const db = this.getDB();
-      if (db) {
-        await db.collection("wallet_requests").add({
-          type: "WITHDRAW",
-          name: user.name || "వినియోగదారుడు",
-          phone: phone,
-          role: roleCode,
-          amount: withdrawAmount,
-          utr: "",
-          upiId: upiId.trim(),
-          status: "PENDING",
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
-      }
+      if (!db) throw new Error("Database connection not ready");
+
+      // 1. ముందుగా Firestore లో రిక్వెస్ట్ సేవ్ చేయడం
+      await db.collection("wallet_requests").add({
+        type: "WITHDRAW",
+        name: user.name || "వినియోగదారుడు",
+        phone: phone,
+        role: roleCode,
+        amount: withdrawAmount,
+        utr: "",
+        upiId: upiId.trim(),
+        status: "PENDING",
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+
+      // 2. సర్వర్‌లో సేవ్ అయిన తర్వాతే వాలెట్ బ్యాలెన్స్ కట్ చేయడం
+      wallet[balanceKey] = currentBalance - withdrawAmount;
+      if (!Array.isArray(wallet.history)) wallet.history = [];
+      wallet.history.unshift({
+        id: "WTH-" + Date.now(),
+        type: 'WITHDRAW',
+        role: roleLabel,
+        amount: withdrawAmount,
+        upi: upiId.trim(),
+        date: new Date().toLocaleDateString('te-IN')
+      });
+
+      this.saveWalletData(wallet);
+      this.render();
+      alert(`✅ ₹${withdrawAmount} విత్‌డ్రా రిక్వెస్ట్ అడ్మిన్‌కు పంపబడింది!\nత్వరలోనే మీ UPI (${upiId.trim()}) ఖాతాకు జమ చేయబడుతుంది.\nమిగిలిన బ్యాలెన్స్: ₹${wallet[balanceKey]}`);
     } catch (err) {
       console.error("Withdraw request sync error:", err);
+      alert("⚠️ విత్‌డ్రా రిక్వెస్ట్ పంపడంలో సమస్య వచ్చింది (బ్యాలెన్స్ కట్ కాలేదు): " + err.message);
     }
-
-    alert(`✅ ₹${withdrawAmount} విత్‌డ్రా రిక్వెస్ట్ నమోదైంది!\nత్వరలోనే మీ UPI (${upiId.trim()}) ఖాతాకు జమ చేయబడుతుంది.\nమిగిలిన బ్యాలెన్స్: ₹${wallet[balanceKey]}`);
   }
-};
 
 // Global Bridges
 window.renderWalletWidget = () => window.WalletModule.render();
