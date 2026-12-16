@@ -237,8 +237,8 @@ window.WalletModule = {
     mount.appendChild(card);
   },
 
-  // 0% ఛార్జ్ UPI Direct Pay + UTR సబ్మిషన్ (Add Money)
-  handleAddMoney: function() {
+    // 0% ఛార్జ్ UPI Direct Pay + UTR సబ్మిషన్ (AgriConnect Branded Prompt & Confirm తో)
+  handleAddMoney: async function() {
     const storageKey = this.getWalletStorageKey();
     if (!storageKey) {
       alert("⚠️ వాలెట్‌లో డబ్బు జమ చేయడానికి ముందుగా PIN తో లాగిన్ అవ్వండి!");
@@ -254,13 +254,32 @@ window.WalletModule = {
     const currentRole = String(window.AppState?.currentRole || "FARMER").toUpperCase();
     const roleLabel = currentRole === "LABOUR" ? "కూలీ" : (currentRole === "PROVIDER" ? "ప్రొవైడర్" : "రైతు");
 
-    const amountStr = prompt(`మీ ${roleLabel} వాలెట్‌లో ఎంత మొత్తం జమ చేయాలనుకుంటున్నారు (₹)?\n(కనీసం ₹10)`, "500");
+    const promptFn = typeof window.showAgriPrompt === "function"
+      ? window.showAgriPrompt
+      : (msg, def) => Promise.resolve(window.prompt(msg, def));
+
+    const confirmFn = typeof window.showAgriConfirm === "function"
+      ? window.showAgriConfirm
+      : (msg) => Promise.resolve(window.confirm(msg));
+
+    const amountStr = await promptFn(
+      `మీ ${roleLabel} వాలెట్‌లో ఎంత మొత్తం జమ చేయాలనుకుంటున్నారు (₹)?\n(కనీసం ₹10)`,
+      "500",
+      "number",
+      "మొత్తం (₹)"
+    );
     if (!amountStr) return;
+
     const amt = Number(amountStr);
     if (isNaN(amt) || amt < 10) {
       alert("దయచేసి కనీసం ₹10 లేదా అంతకంటే ఎక్కువ మొత్తాన్ని నమోదు చేయండి!");
       return;
     }
+
+    const proceedPay = await confirmFn(
+      `📲 మీ UPI యాప్ (PhonePe / GPay / Paytm) ద్వారా ₹${amt} చెల్లించడానికి సిద్ధమా?\n\nUPI ID: ${this.BUSINESS_UPI_ID}`
+    );
+    if (!proceedPay) return;
 
     // 1. PhonePe / GPay / UPI యాప్ ఓపెన్ చేయడం
     const upiUrl = `upi://pay?pa=${encodeURIComponent(this.BUSINESS_UPI_ID)}&pn=${encodeURIComponent(this.BUSINESS_NAME)}&am=${amt}&cu=INR&tn=${encodeURIComponent("AgriWallet-" + phone)}`;
@@ -268,9 +287,11 @@ window.WalletModule = {
 
     // 2. చెల్లింపు పూర్తయ్యాక 12-అంకెల UTR నంబర్ తీసుకోవడం
     setTimeout(async () => {
-      const utr = prompt(
+      const utr = await promptFn(
         `📲 మీ UPI యాప్ ద్వారా ₹${amt} చెల్లించిన తర్వాత,\nపేమెంట్ రసీదులో ఉన్న 12-అంకెల UTR / Transaction ID నమోదు చేయండి:\n\n(UPI ID: ${this.BUSINESS_UPI_ID})`,
-        ""
+        "",
+        "text",
+        "12-అంకెల UTR నంబర్"
       );
       if (!utr || utr.trim().length < 6) {
         alert("⚠️ సరైన UTR / Transaction నంబర్ నమోదు చేయకపోవడం వల్ల రిక్వెస్ట్ పంపబడలేదు.");
@@ -565,7 +586,7 @@ window.WalletModule = {
     }
   },
 
-  // UPI విత్‌డ్రాయల్ రిక్వెస్ట్ (Admin Hub కు పంపుతుంది)
+    // UPI విత్‌డ్రాయల్ రిక్వెస్ట్ (AgriConnect 3-Colour Branded Prompt & Confirm తో)
   handleWithdrawUPI: async function(roleType = 'labour') {
     const storageKey = this.getWalletStorageKey();
     if (!storageKey) {
@@ -601,7 +622,20 @@ window.WalletModule = {
       return;
     }
 
-    const amountStr = prompt(`మీ ${roleLabel} ఖాతాలో ₹${currentBalance} ఉంది.\nఎంత మొత్తం విత్‌డ్రా చేయాలనుకుంటున్నారు?`, currentBalance);
+    const promptFn = typeof window.showAgriPrompt === "function"
+      ? window.showAgriPrompt
+      : (msg, def) => Promise.resolve(window.prompt(msg, def));
+
+    const confirmFn = typeof window.showAgriConfirm === "function"
+      ? window.showAgriConfirm
+      : (msg) => Promise.resolve(window.confirm(msg));
+
+    const amountStr = await promptFn(
+      `మీ ${roleLabel} ఖాతాలో ₹${currentBalance} ఉంది.\nఎంత మొత్తం విత్‌డ్రా చేయాలనుకుంటున్నారు?`,
+      currentBalance,
+      "number",
+      "విత్‌డ్రా మొత్తం (₹)"
+    );
     if (!amountStr) return;
 
     const withdrawAmount = Number(amountStr);
@@ -610,11 +644,21 @@ window.WalletModule = {
       return;
     }
 
-    const upiId = prompt("డబ్బులు పంపాల్సిన మీ UPI ID నమోదు చేయండి (ఉదా: 9876543210@ybl):", "");
+    const upiId = await promptFn(
+      "డబ్బులు పంపాల్సిన మీ UPI ID నమోదు చేయండి (ఉదా: 9876543210@ybl):",
+      "",
+      "text",
+      "ఉదా: 9876543210@ybl"
+    );
     if (!upiId || !upiId.trim() || !upiId.includes("@")) {
       alert("దయచేసి సరైన UPI ID నమోదు చేయండి!");
       return;
     }
+
+    const isConfirmed = await confirmFn(
+      `💸 ₹${withdrawAmount} మొత్తాన్ని మీ UPI ID (${upiId.trim()}) కు విత్‌డ్రా చేయమంటారా?`
+    );
+    if (!isConfirmed) return;
 
     try {
       const db = this.getDB();
