@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agriconnect-v8';
+const CACHE_NAME = 'agriconnect-v8.1';
 const ASSETS_TO_CACHE = [
   // Core Shell & Firebase Config
   '/Agriconnect-web/',
