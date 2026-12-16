@@ -488,6 +488,7 @@ window.AdminHub = (function() {
         </div>
       `).join('');
     }
+        // render() లోని WALLET ట్యాబ్ లో:
     else if (tab === 'WALLET') {
       const filtered = state.walletReqs.filter(w =>
         (w.name || "").toLowerCase().includes(query) ||
@@ -501,15 +502,14 @@ window.AdminHub = (function() {
         return;
       }
 
-      // పెండింగ్ రిక్వెస్ట్‌లు పైన కనిపించేలా సార్ట్ చేయడం
       filtered.sort((a, b) => (a.status === 'PENDING' ? -1 : 1) - (b.status === 'PENDING' ? -1 : 1));
 
       box.innerHTML = filtered.map(w => {
         const isDep = w.type === 'DEPOSIT';
-        const isDone = w.status === 'APPROVED';
+        const isDone = w.status === 'APPROVED' || w.status === 'PAID' || w.status === 'REJECTED';
         const waUrl = buildWhatsAppLink(
           w.phone,
-          `నమస్తే ${w.name || ''} గారు, AgriConnect లో మీ ₹${w.amount} వాలెట్ ${isDep ? 'డిపాజిట్' : 'విత్‌డ్రాయల్'} పూర్తయింది.`
+          `నమస్తే ${w.name || ''} గారు, AgriConnect లో మీ ₹${w.amount} వాలెట్ ${isDep ? 'డిపాజిట్' : 'విత్‌డ్రాయల్'} (${w.status}) అప్‌డేట్ చేయబడింది.`
         );
         return `
           <div class="data-card ${isDone ? 'ticket-solved' : 'ticket-pending'}">
@@ -523,12 +523,14 @@ window.AdminHub = (function() {
             <div class="action-btns">
               <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 WhatsApp</a>
               ${!isDone ? `<button type="button" class="btn-sm btn-solve" onclick="AdminHub.approveWalletReq('${w.id}')">${isDep ? '✅ Approve జమ' : '💸 Paid (UPI)'}</button>` : ''}
+              ${!isDone ? `<button type="button" class="btn-sm btn-block" onclick="AdminHub.rejectWalletReq('${w.id}')">↩️ Reject</button>` : ''}
               <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('wallet_requests', '${w.id}')">డిలీట్</button>
             </div>
           </div>
         `;
       }).join('');
     }
+
     else if (tab === 'ITEMS') {
       const filtered = state.items.filter(it =>
         (it.name || "").toLowerCase().includes(query) ||
@@ -559,15 +561,30 @@ window.AdminHub = (function() {
     }
   }
 
-  async function approveWalletReq(reqId) {
+    async function approveWalletReq(reqId) {
     const db = getDB();
     if (!db) return;
-    if (!confirm("మీ బ్యాంక్/UPI ఖాతాలో చెల్లింపు నిర్ధారించుకున్నారా? ఆమోదించమంటారా?")) return;
+    const req = state.walletReqs.find(w => w.id === reqId);
+    if (!req) return;
+    const isDep = req.type === 'DEPOSIT';
+    if (!confirm(isDep ? "మీ బ్యాంక్ ఖాతాలో ఈ UTR తో డబ్బు జమ అయిందా?" : `యూజర్ UPI (${req.upiId}) కు ₹${req.amount} పంపించారా?`)) return;
+
     await db.collection('wallet_requests').doc(reqId).update({
-      status: 'APPROVED',
+      status: isDep ? 'APPROVED' : 'PAID',
       approvedAt: new Date().toISOString()
     });
-    alert("✅ ఆమోదించబడింది! యూజర్ వాలెట్‌లో లైవ్‌గా అప్‌డేట్ అవుతుంది.");
+    alert(isDep ? "✅ డిపాజిట్ ఆమోదించబడింది!" : "💸 చెల్లింపు (PAID) నమోదు చేయబడింది!");
+  }
+
+  async function rejectWalletReq(reqId) {
+    const db = getDB();
+    if (!db) return;
+    if (!confirm("ఈ రిక్వెస్ట్‌ను రద్దు (Reject) చేయమంటారా? విత్‌డ్రాయల్ అయితే డబ్బు మళ్ళీ యూజర్ వాలెట్‌లోకి వెనక్కి వెళ్తుంది.")) return;
+    await db.collection('wallet_requests').doc(reqId).update({
+      status: 'REJECTED',
+      rejectedAt: new Date().toISOString()
+    });
+    alert("↩️ రిక్వెస్ట్ రద్దు చేయబడింది.");
   }
 
   async function toggleVerified(phoneId, newStatus) {
