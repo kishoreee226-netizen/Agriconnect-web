@@ -166,45 +166,65 @@ window.AdminHub = (function() {
     alert(`🚀 వెర్షన్ ${ver} అప్‌డేట్ అలర్ట్ అందరు యూజర్లకు పంపబడింది!`);
   }
 
-  async function loadAllData() {
+    let unsubscribers = [];
+
+  function loadAllData() {
     const db = getDB();
     if (!db) return;
-    try {
-      const [uSnap, tSnap, fSnap, iSnap] = await Promise.all([
-        db.collection('users').get(),
-        db.collection('support_tickets').get(),
-        db.collection('feedbacks').get(),
-        db.collection('provider_items').get()
-      ]);
 
-      state.users = uSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-      state.feedbacks = fSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-      state.items = iSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    // పాత లిజనర్స్ ఉంటే క్లియర్ చేయడం
+    unsubscribers.forEach(fn => { try { fn(); } catch (e) {} });
+    unsubscribers = [];
 
+    const syncAllUI = () => {
       const roleMap = {};
       state.users.forEach(u => {
         if (u.phone) roleMap[String(u.phone).trim()] = normalizeRole(u.roleType || u.role);
       });
 
-      state.tickets = tSnap.docs.map(d => {
-        const data = d.data();
-        const tPhone = String(data.phone || '').trim();
+      state.tickets = (state.rawTickets || []).map(t => {
+        const tPhone = String(t.phone || '').trim();
         return {
-          id: d.id,
-          ...data,
+          ...t,
           senderPhone: tPhone,
-          senderRole: data.role ? normalizeRole(data.role) : (roleMap[tPhone] || 'FARMER'),
-          ticketStatus: (data.status === 'SOLVED') ? 'SOLVED' : 'PENDING'
+          senderRole: t.role ? normalizeRole(t.role) : (roleMap[tPhone] || 'FARMER'),
+          ticketStatus: (t.status === 'SOLVED') ? 'SOLVED' : 'PENDING'
         };
       });
 
       updateKPIs();
       renderVillageStats();
       render();
-    } catch (err) {
-      console.error(err);
+    };
+
+    // 1. Users రియల్-టైమ్ లిజనర్ (Pro బ్యాడ్జ్, కొత్త యూజర్లు వెంటనే లైవ్ అప్‌డేట్ అవుతాయి)
+    const unsubUsers = db.collection('users').onSnapshot((uSnap) => {
+      state.users = uSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      syncAllUI();
+    }, (err) => {
+      console.error("Users live sync error:", err);
       document.getElementById('adminContentList').innerHTML = `<p style="color:red;">డేటా లోడ్ చేయడంలో సమస్య: ${err.message}</p>`;
-    }
+    });
+
+    // 2. Support Tickets రియల్-టైమ్ లిజనర్
+    const unsubTickets = db.collection('support_tickets').onSnapshot((tSnap) => {
+      state.rawTickets = tSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      syncAllUI();
+    }, (err) => console.error("Tickets live sync error:", err));
+
+    // 3. Feedbacks రియల్-టైమ్ లిజనర్
+    const unsubFeedbacks = db.collection('feedbacks').onSnapshot((fSnap) => {
+      state.feedbacks = fSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      syncAllUI();
+    }, (err) => console.error("Feedbacks live sync error:", err));
+
+    // 4. Provider Items రియల్-టైమ్ లిజనర్
+    const unsubItems = db.collection('provider_items').onSnapshot((iSnap) => {
+      state.items = iSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      syncAllUI();
+    }, (err) => console.error("Items live sync error:", err));
+
+    unsubscribers.push(unsubUsers, unsubTickets, unsubFeedbacks, unsubItems);
   }
 
   function updateKPIs() {
