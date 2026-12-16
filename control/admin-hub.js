@@ -561,13 +561,23 @@ window.AdminHub = (function() {
     }
   }
 
-    async function approveWalletReq(reqId) {
+      async function approveWalletReq(reqId) {
     const db = getDB();
     if (!db) return;
     const req = state.walletReqs.find(w => w.id === reqId);
     if (!req) return;
     const isDep = req.type === 'DEPOSIT';
-    if (!confirm(isDep ? "మీ బ్యాంక్ ఖాతాలో ఈ UTR తో డబ్బు జమ అయిందా?" : `యూజర్ UPI (${req.upiId}) కు ₹${req.amount} పంపించారా?`)) return;
+
+    const confirmFn = typeof window.showAgriConfirm === "function"
+      ? window.showAgriConfirm
+      : (msg) => Promise.resolve(window.confirm(msg));
+
+    const ok = await confirmFn(
+      isDep
+        ? `మీ బ్యాంక్ ఖాతాలో ₹${req.amount} (UTR: ${req.utr}) జమ అయిందా?`
+        : `💸 యూజర్ UPI (${req.upiId}) కు ₹${req.amount} పంపించారా?`
+    );
+    if (!ok) return;
 
     await db.collection('wallet_requests').doc(reqId).update({
       status: isDep ? 'APPROVED' : 'PAID',
@@ -579,7 +589,16 @@ window.AdminHub = (function() {
   async function rejectWalletReq(reqId) {
     const db = getDB();
     if (!db) return;
-    if (!confirm("ఈ రిక్వెస్ట్‌ను రద్దు (Reject) చేయమంటారా? విత్‌డ్రాయల్ అయితే డబ్బు మళ్ళీ యూజర్ వాలెట్‌లోకి వెనక్కి వెళ్తుంది.")) return;
+
+    const confirmFn = typeof window.showAgriConfirm === "function"
+      ? window.showAgriConfirm
+      : (msg) => Promise.resolve(window.confirm(msg));
+
+    const ok = await confirmFn(
+      "❌ ఈ రిక్వెస్ట్‌ను రద్దు (Reject) చేయమంటారా? విత్‌డ్రాయల్ అయితే డబ్బు మళ్ళీ యూజర్ వాలెట్‌లోకి వెనక్కి వెళ్తుంది."
+    );
+    if (!ok) return;
+
     await db.collection('wallet_requests').doc(reqId).update({
       status: 'REJECTED',
       rejectedAt: new Date().toISOString()
