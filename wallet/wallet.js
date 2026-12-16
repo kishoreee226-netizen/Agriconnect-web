@@ -542,7 +542,7 @@ window.WalletModule = {
     }
   },
 
-    // UPI విత్‌డ్రాయల్ రిక్వెస్ట్ (Admin Hub కు పంపుతుంది)
+  // UPI విత్‌డ్రాయల్ రిక్వెస్ట్ (Admin Hub కు పంపుతుంది)
   handleWithdrawUPI: async function(roleType = 'labour') {
     const storageKey = this.getWalletStorageKey();
     if (!storageKey) {
@@ -630,6 +630,7 @@ window.WalletModule = {
       alert("⚠️ విత్‌డ్రా రిక్వెస్ట్ పంపడంలో సమస్య వచ్చింది (బ్యాలెన్స్ కట్ కాలేదు): " + err.message);
     }
   }
+};
 
 // Global Bridges
 window.renderWalletWidget = () => window.WalletModule.render();
