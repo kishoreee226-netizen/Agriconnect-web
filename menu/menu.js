@@ -98,6 +98,7 @@ const bottomSheetData = {
   subscription: {
     title: "👑 AgriConnect Pro ప్లాన్స్",
     html: `
+      <div id="proActiveStatusBanner"></div>
       <h5>🌾 రైతులకు ప్రత్యేక ప్రీమియం సేవలు</h5>
       <p>మీ సాగు మరియు వ్యాపారాన్ని మరింత వేగంగా విస్తరించడానికి మీకు నచ్చిన ప్లాన్‌ను ఎంచుకోండి:</p>
 
@@ -125,8 +126,11 @@ const bottomSheetData = {
           <li>మీ పోస్ట్‌లకు <b>Top Priority</b> (ముందుగా కనిపిస్తాయి)</li>
           <li>ప్రత్యేక మార్కెట్ ధరల అలర్ట్స్ & 24/7 సపోర్ట్</li>
         </ul>
-        <a href="https://wa.me/919848815564?text=%E0%B0%A8%E0%B0%AE%E0%B0%B8%E0%B1%8D%E0%B0%A4%E0%B1%87%20AgriConnect%2C%20%E0%B0%A8%E0%B1%87%E0%B0%A8%E0%B1%81%20%E2%82%B999%20Monthly%20Pro%20Subscription%20%E0%B0%AA%E0%B1%8D%E0%B0%B2%E0%B0%BE%E0%B0%A8%E0%B1%8D%20%E0%B0%A4%E0%B1%80%E0%B0%B8%E0%B1%81%E0%B0%95%E0%B1%8B%E0%B0%B5%E0%B0%BE%E0%B0%B2%E0%B0%A8%E0%B1%81%E0%B0%95%E0%B1%81%E0%B0%82%E0%B0%9F%E0%B1%81%E0%B0%A8%E0%B1%8D%E0%B0%A8%E0%B0%BE%E0%B0%A8%E0%B1%81." target="_blank" rel="noopener noreferrer" class="support-btn wa" style="display:block; text-align:center;">
-          🌿 ₹99 నెలవారీ ప్లాన్ పొందండి
+        <button type="button" onclick="window.paySubscriptionWithWallet('monthly', 99)" style="width:100%; background:#16a34a; color:#ffffff; border:none; padding:11px; border-radius:8px; font-weight:800; font-size:14px; cursor:pointer; margin-bottom:8px;">
+          👛 Agri Wallet ద్వారా ₹99 చెల్లించండి
+        </button>
+        <a href="https://wa.me/919848815564?text=%E0%B0%A8%E0%B0%AE%E0%B0%B8%E0%B1%8D%E0%B0%A4%E0%B1%87%20AgriConnect%2C%20%E0%B0%A8%E0%B1%87%E0%B0%A8%E0%B1%81%20%E2%82%B999%20Monthly%20Pro%20Subscription%20%E0%B0%AA%E0%B1%8D%E0%B0%B2%E0%B0%BE%E0%B0%A8%E0%B1%8D%20%E0%B0%A4%E0%B1%80%E0%B0%B8%E0%B1%81%E0%B0%95%E0%B1%8B%E0%B0%B5%E0%B0%BE%E0%B0%B2%E0%B0%A8%E0%B1%81%E0%B0%95%E0%B1%81%E0%B0%82%E0%B0%9F%E0%B1%81%E0%B0%A8%E0%B1%8D%E0%B0%A8%E0%B0%BE%E0%B0%A8%E0%B1%81." target="_blank" rel="noopener noreferrer" style="display:block; text-align:center; color:#166534; font-size:12.5px; font-weight:700; text-decoration:underline;">
+          💬 లేదా WhatsApp ద్వారా అడగండి
         </a>
       </div>
 
@@ -147,8 +151,11 @@ const bottomSheetData = {
           <li>హైపర్‌లోకల్ సెర్చ్‌లో <b>Verified Farmer / Provider</b> బ్యాడ్జ్</li>
           <li>అన్ని సీజన్లకు ప్రత్యేక మార్కెట్ రేట్ల అలర్ట్స్ & VIP సపోర్ట్</li>
         </ul>
-        <a href="https://wa.me/919848815564?text=%E0%B0%A8%E0%B0%AE%E0%B0%B8%E0%B1%8D%E0%B0%A4%E0%B1%87%20AgriConnect%2C%20%E0%B0%A8%E0%B1%87%E0%B0%A8%E0%B1%81%20%E2%82%B9499%20Yearly%20Pro%20Subscription%20%E0%B0%AA%E0%B1%8D%E0%B0%B2%E0%B0%BE%E0%B0%A8%E0%B1%8D%20%E0%B0%A4%E0%B1%80%E0%B0%B8%E0%B1%81%E0%B0%95%E0%B1%8B%E0%B0%B5%E0%B0%BE%E0%B0%B2%E0%B0%A8%E0%B1%81%E0%B0%95%E0%B1%81%E0%B0%82%E0%B0%9F%E0%B1%81%E0%B0%A8%E0%B1%8D%E0%B0%A8%E0%B0%BE%E0%B0%A8%E0%B1%81." target="_blank" rel="noopener noreferrer" style="display:block; text-align:center; background:#b45309; color:#ffffff; text-decoration:none; padding:11px; border-radius:8px; font-weight:800; font-size:14px;">
-          👑 ₹499 వార్షిక ప్లాన్ పొందండి (WhatsApp)
+        <button type="button" onclick="window.paySubscriptionWithWallet('yearly', 499)" style="width:100%; background:#b45309; color:#ffffff; border:none; padding:11px; border-radius:8px; font-weight:800; font-size:14px; cursor:pointer; margin-bottom:8px;">
+          👛 Agri Wallet ద్వారా ₹499 చెల్లించండి
+        </button>
+        <a href="https://wa.me/919848815564?text=%E0%B0%A8%E0%B0%AE%E0%B0%B8%E0%B1%8D%E0%B0%A4%E0%B1%87%20AgriConnect%2C%20%E0%B0%A8%E0%B1%87%E0%B0%A8%E0%B1%81%20%E2%82%B9499%20Yearly%20Pro%20Subscription%20%E0%B0%AA%E0%B1%8D%E0%B0%B2%E0%B0%BE%E0%B0%A8%E0%B1%8D%20%E0%B0%A4%E0%B1%80%E0%B0%B8%E0%B1%81%E0%B0%95%E0%B1%8B%E0%B0%B5%E0%B0%BE%E0%B0%B2%E0%B0%A8%E0%B1%81%E0%B0%95%E0%B1%81%E0%B0%82%E0%B0%9F%E0%B1%81%E0%B0%A8%E0%B1%8D%E0%B0%A8%E0%B0%BE%E0%B0%A8%E0%B1%81." target="_blank" rel="noopener noreferrer" style="display:block; text-align:center; color:#92400e; font-size:12.5px; font-weight:700; text-decoration:underline;">
+          💬 లేదా WhatsApp ద్వారా అడగండి
         </a>
       </div>
     `
@@ -220,6 +227,33 @@ window.openMenuBottomPopup = function(key) {
   titleEl.innerText = data.title;
   bodyEl.innerHTML = data.html;
 
+  // Subscription ఓపెన్ చేసినప్పుడు ప్రస్తుత వాలెట్ నిల్వ & Pro స్టేటస్ చూపించడం
+  if (key === 'subscription') {
+    const statusBanner = document.getElementById('proActiveStatusBanner');
+    let user = window.AppState?.userProfile;
+    if (!user) {
+      try {
+        user = JSON.parse(localStorage.getItem('agri_user_profile') || 'null');
+      } catch (e) {}
+    }
+
+    const currentRole = String(window.AppState?.currentRole || 'FARMER').toUpperCase();
+    let bal = 0;
+    if (window.WalletModule && typeof window.WalletModule.getWalletData === 'function') {
+      const w = window.WalletModule.getWalletData();
+      bal = currentRole === 'LABOUR' ? (w.labourBalance || 0) : (currentRole === 'PROVIDER' ? (w.providerBalance || 0) : (w.farmerBalance || 0));
+    }
+
+    if (statusBanner) {
+      let html = `<div style="background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; padding:8px 12px; border-radius:8px; font-size:13px; font-weight:700; margin-bottom:10px;">👛 మీ ప్రస్తుత Agri Wallet నిల్వ: ₹${bal}</div>`;
+      if (user && user.isPro) {
+        const expDate = user.proExpiry ? new Date(user.proExpiry).toLocaleDateString('te-IN') : '';
+        html += `<div style="background:#dcfce7; border:1px solid #86efac; color:#166534; padding:9px 12px; border-radius:8px; font-size:13px; font-weight:700; margin-bottom:10px;">✅ మీ Pro ప్లాన్ యాక్టివ్‌గా ఉంది! ${expDate ? `(గడువు: ${expDate} వరకు)` : ''}</div>`;
+      }
+      statusBanner.innerHTML = html;
+    }
+  }
+
   // Raise Ticket ఓపెన్ చేసినప్పుడు లాగిన్ అయిన యూజర్ వివరాలు ఆటోమేటిక్‌గా నింపడం
   if (key === 'ticket') {
     let user = window.AppState?.userProfile;
@@ -265,12 +299,10 @@ window.shareAgriConnectApp = async function() {
       });
       return;
     } catch (err) {
-      // యూజర్ క్యాన్సిల్ చేస్తే ఏమీ చేయనవసరం లేదు
       return;
     }
   }
 
-  // డెస్క్‌టాప్ లేదా షేర్ API లేని బ్రౌజర్‌లలో వాట్సాప్ షేర్ ఓపెన్ అవుతుంది
   const waShareUrl = `https://wa.me/?text=${encodeURIComponent(shareText + shareUrl)}`;
   window.open(waShareUrl, '_blank', 'noopener,noreferrer');
 };
@@ -307,7 +339,6 @@ window.handleDrawerLogout = function() {
 
 // 6. Generic Fullscreen App View (Fixed for Farmer, Labour & Provider Dashboards)
 window.openDirectAppView = function(containerId, title, icon, requiresAuth = false, roleType = 'FARMER') {
-  // 1. PIN లాగిన్ అవసరమై, యూజర్ లాగిన్ అవ్వకపోతే PIN పాపప్ ఓపెన్ అవుతుంది
   if (requiresAuth && window.AuthModule && !window.AuthModule.isLoggedIn()) {
     window.closeAgriMenu();
     window.AuthModule.open({
@@ -319,7 +350,6 @@ window.openDirectAppView = function(containerId, title, icon, requiresAuth = fal
 
   window.closeAgriMenu();
 
-  // 2. Farmer / Labour / Provider కోసం రోల్ మరియు డ్యాష్‌బోర్డ్ రెండరింగ్ సింక్ చేయడం
   if (requiresAuth) {
     if (!window.AppState) window.AppState = {};
     window.AppState.currentRole = roleType;
@@ -333,7 +363,6 @@ window.openDirectAppView = function(containerId, title, icon, requiresAuth = fal
     } else if (roleType === 'LABOUR' && typeof window.renderLabourWidget === 'function') {
       window.renderLabourWidget();
     } else if (roleType === 'PROVIDER' && typeof window.renderProviderDashboardView === 'function') {
-      // Provider కంటైనర్ ID ని సరిగ్గా గుర్తించడం
       const pBox = document.getElementById('provider-hub-container') || document.getElementById('provider-container');
       if (pBox) containerId = pBox.id;
       window.renderProviderDashboardView(pBox);
@@ -343,13 +372,11 @@ window.openDirectAppView = function(containerId, title, icon, requiresAuth = fal
   const box = document.getElementById(containerId);
   if (!box) return;
 
-  // కంటైనర్ దాగి ఉంటే (is-hidden / display:none) వెంటనే చూపించడం
   box.classList.remove('is-hidden');
   box.style.display = 'block';
   box.classList.add('tools-view-fullscreen');
   document.body.classList.add('modal-open-freeze');
 
-  // పాత హెడర్ ఉంటే తీసేసి కొత్తది జతచేయడం
   let existingHeader = document.getElementById('dynamicAppHeaderBar');
   if (existingHeader) existingHeader.remove();
 
@@ -377,7 +404,6 @@ window.closeDirectAppView = function(containerId) {
     headerBar.remove();
   }
 
-  // మెయిన్ వ్యూ రోల్‌ను తిరిగి సరిగ్గా అప్లై చేయడం
   if (window.RoleController && typeof window.RoleController.applyUserRoleView === 'function') {
     window.RoleController.applyUserRoleView();
   }
