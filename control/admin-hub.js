@@ -680,7 +680,7 @@ window.AdminHub = (function() {
     });
   }
 
-  return {
+    return {
     unlock,
     lock,
     exportCSV,
@@ -690,6 +690,7 @@ window.AdminHub = (function() {
     updateGlobalNotice,
     pushAppUpdate,
     approveWalletReq,
+    rejectWalletReq,
     toggleVerified,
     togglePro,
     changePin,
@@ -697,4 +698,5 @@ window.AdminHub = (function() {
     toggleTicket,
     deleteDoc
   };
+
 })();
