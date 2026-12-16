@@ -510,3 +510,32 @@ window.submitAgriTicket = async function() {
     }
   }
 };
+
+// notifications baton function 
+window.updateDrawerNotificationStatus = function () {
+  const iconEl = document.getElementById("drawer-notif-icon");
+  const subEl = document.getElementById("drawer-notif-sub");
+  if (!subEl) return;
+
+  if ("Notification" in window && Notification.permission === "granted") {
+    if (iconEl) iconEl.textContent = "🔔";
+    subEl.textContent = "✅ నోటిఫికేషన్లు ఆన్‌లో ఉన్నాయి";
+    subEl.style.color = "#15803d";
+    subEl.style.fontWeight = "700";
+  } else {
+    if (iconEl) iconEl.textContent = "🔕";
+    subEl.textContent = "అడ్మిన్ సమాచారం నేరుగా ఫోన్‌కు పొందండి";
+    subEl.style.color = "";
+    subEl.style.fontWeight = "";
+  }
+};
+
+window.handleDrawerNotificationClick = async function () {
+  if (typeof window.toggleAppNotifications === "function") {
+    await window.toggleAppNotifications();
+  }
+  window.updateDrawerNotificationStatus();
+};
+
+setTimeout(window.updateDrawerNotificationStatus, 1000);
+
