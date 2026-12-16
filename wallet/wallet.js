@@ -1,5 +1,19 @@
-// wallet/wallet.js - AgriConnect Smart Wallet, Escrow & Subscription Engine (User-Isolated)
+// wallet/wallet.js - AgriConnect Smart Wallet, Escrow, Subscription & 0% Fee UPI Engine
 window.WalletModule = {
+  // మీ వ్యాపార UPI వివరాలు (ఇక్కడ మీ అసలు UPI ID రాయండి)
+  BUSINESS_UPI_ID: "9848815564@ybl",
+  BUSINESS_NAME: "AgriConnect Technologies",
+  _depositListenerPhone: null,
+
+  getDB: function() {
+    if (window.db && typeof window.db.collection === "function") return window.db;
+    if (typeof firebase !== "undefined" && firebase.firestore) {
+      window.db = firebase.firestore();
+      return window.db;
+    }
+    return null;
+  },
+
   getWalletStorageKey: function() {
     let user = window.AppState?.userProfile;
     if (!user) {
@@ -22,11 +36,11 @@ window.WalletModule = {
 
     const storageKey = this.getWalletStorageKey();
     if (!storageKey) {
-      return emptyGuestWallet; // లాగౌట్ అయినప్పుడు (Guest View) ఎప్పుడూ ₹0 చూపిస్తుంది
+      return emptyGuestWallet;
     }
 
     const defaultUserWallet = {
-      farmerBalance: 2000, // కొత్తగా లాగిన్ అయిన యూజర్‌కు ప్రారంభ టెస్టింగ్ నిల్వ
+      farmerBalance: 0, // నిజమైన నగదు కోసం ప్రారంభ నిల్వ ₹0
       labourBalance: 0,
       providerBalance: 0,
       lockedEscrow: [],
@@ -63,7 +77,59 @@ window.WalletModule = {
     }
   },
 
+  // అడ్మిన్ Approve చేసిన డిపాజిట్లను రైతు వాలెట్‌లోకి లైవ్‌గా జమ చేయడం
+  syncApprovedDeposits: function() {
+    const storageKey = this.getWalletStorageKey();
+    if (!storageKey) return;
+    const phone = storageKey.replace("agri_wallet_", "");
+    if (this._depositListenerPhone === phone) return;
+
+    const db = this.getDB();
+    if (!db) return;
+
+    this._depositListenerPhone = phone;
+
+    db.collection("wallet_requests")
+      .where("phone", "==", phone)
+      .where("type", "==", "DEPOSIT")
+      .where("status", "==", "APPROVED")
+      .onSnapshot((snap) => {
+        if (snap.empty) return;
+        const wallet = this.getWalletData();
+        let updated = false;
+
+        snap.docs.forEach((doc) => {
+          const req = doc.data();
+          const alreadyCredited = (wallet.history || []).some(h => h.reqId === doc.id);
+          if (!alreadyCredited) {
+            const bKey = req.role === "LABOUR" ? "labourBalance" : (req.role === "PROVIDER" ? "providerBalance" : "farmerBalance");
+            const rLabel = req.role === "LABOUR" ? "కూలీ" : (req.role === "PROVIDER" ? "ప్రొవైడర్" : "రైతు");
+
+            wallet[bKey] = Number(wallet[bKey] || 0) + Number(req.amount || 0);
+            wallet.history.unshift({
+              id: "DEP-" + Date.now(),
+              reqId: doc.id,
+              type: "DEPOSIT",
+              role: rLabel,
+              amount: Number(req.amount || 0),
+              info: `UPI Verified (UTR: ${req.utr})`,
+              date: new Date().toLocaleDateString("te-IN")
+            });
+            updated = true;
+          }
+        });
+
+        if (updated) {
+          this.saveWalletData(wallet);
+          this.render();
+          alert("🎉 మీ వాలెట్ డిపాజిట్ ఆమోదించబడింది! మీ ఖాతాలో డబ్బులు జమ అయ్యాయి.");
+        }
+      }, (err) => console.warn("Deposit sync listener error:", err));
+  },
+
   render: function() {
+    this.syncApprovedDeposits();
+
     const mount = document.getElementById("wallet-container");
     if (!mount) return;
 
@@ -149,56 +215,74 @@ window.WalletModule = {
     mount.appendChild(card);
   },
 
-  // వాలెట్‌లోకి డబ్బు జమ చేయడం (లాగిన్ అయిన యూజర్‌కు మాత్రమే)
+  // 0% ఛార్జ్ UPI Direct Pay + UTR సబ్మిషన్ (Add Money)
   handleAddMoney: function() {
-    if (!this.getWalletStorageKey()) {
+    const storageKey = this.getWalletStorageKey();
+    if (!storageKey) {
       alert("⚠️ వాలెట్‌లో డబ్బు జమ చేయడానికి ముందుగా PIN తో లాగిన్ అవ్వండి!");
       return;
     }
 
+    const phone = storageKey.replace("agri_wallet_", "");
+    let user = window.AppState?.userProfile || {};
+    try {
+      user = { ...JSON.parse(localStorage.getItem("agri_user_profile") || "{}"), ...user };
+    } catch (e) {}
+
     const currentRole = String(window.AppState?.currentRole || "FARMER").toUpperCase();
-    let balanceKey = "farmerBalance";
-    let roleLabel = "రైతు";
+    const roleLabel = currentRole === "LABOUR" ? "కూలీ" : (currentRole === "PROVIDER" ? "ప్రొవైడర్" : "రైతు");
 
-    if (currentRole === "LABOUR") {
-      balanceKey = "labourBalance";
-      roleLabel = "కూలీ";
-    } else if (currentRole === "PROVIDER") {
-      balanceKey = "providerBalance";
-      roleLabel = "ప్రొవైడర్";
-    }
-
-    const amountStr = prompt(`మీ ${roleLabel} వాలెట్‌లో ఎంత మొత్తం జమ చేయాలనుకుంటున్నారు (₹)?`, "500");
+    const amountStr = prompt(`మీ ${roleLabel} వాలెట్‌లో ఎంత మొత్తం జమ చేయాలనుకుంటున్నారు (₹)?\n(కనీసం ₹10)`, "500");
     if (!amountStr) return;
     const amt = Number(amountStr);
-    if (isNaN(amt) || amt <= 0) {
-      alert("దయచేసి సరైన మొత్తాన్ని నమోదు చేయండి!");
+    if (isNaN(amt) || amt < 10) {
+      alert("దయచేసి కనీసం ₹10 లేదా అంతకంటే ఎక్కువ మొత్తాన్ని నమోదు చేయండి!");
       return;
     }
 
-    const wallet = this.getWalletData();
-    wallet[balanceKey] = Number(wallet[balanceKey] || 0) + amt;
+    // 1. PhonePe / GPay / UPI యాప్ ఓపెన్ చేయడం
+    const upiUrl = `upi://pay?pa=${encodeURIComponent(this.BUSINESS_UPI_ID)}&pn=${encodeURIComponent(this.BUSINESS_NAME)}&am=${amt}&cu=INR&tn=${encodeURIComponent("AgriWallet-" + phone)}`;
+    window.location.href = upiUrl;
 
-    if (!Array.isArray(wallet.history)) wallet.history = [];
-    wallet.history.unshift({
-      id: "DEP-" + Date.now(),
-      type: 'DEPOSIT',
-      role: roleLabel,
-      amount: amt,
-      info: 'Self Deposit (UPI/Bank)',
-      date: new Date().toLocaleDateString('te-IN')
-    });
+    // 2. చెల్లింపు పూర్తయ్యాక 12-అంకెల UTR నంబర్ తీసుకోవడం
+    setTimeout(async () => {
+      const utr = prompt(
+        `📲 మీ UPI యాప్ ద్వారా ₹${amt} చెల్లించిన తర్వాత,\nపేమెంట్ రసీదులో ఉన్న 12-అంకెల UTR / Transaction ID నమోదు చేయండి:\n\n(UPI ID: ${this.BUSINESS_UPI_ID})`,
+        ""
+      );
+      if (!utr || utr.trim().length < 6) {
+        alert("⚠️ సరైన UTR / Transaction నంబర్ నమోదు చేయకపోవడం వల్ల రిక్వెస్ట్ పంపబడలేదు.");
+        return;
+      }
 
-    this.saveWalletData(wallet);
-    this.render();
-    alert(`🎉 ₹${amt} విజయవంతంగా మీ ${roleLabel} వాలెట్‌లో జమ చేయబడింది!`);
+      try {
+        const db = this.getDB();
+        if (db) {
+          await db.collection("wallet_requests").add({
+            type: "DEPOSIT",
+            name: user.name || "వినియోగదారుడు",
+            phone: phone,
+            role: currentRole,
+            amount: amt,
+            utr: utr.trim(),
+            upiId: "",
+            status: "PENDING",
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+          alert(`✅ మీ ₹${amt} డిపాజిట్ రిక్వెస్ట్ (UTR: ${utr.trim()}) నమోదైంది!\n\nనిర్ధారణ అయిన వెంటనే మీ వాలెట్‌లో డబ్బులు జమ అవుతాయి.`);
+        }
+      } catch (err) {
+        console.error("Wallet deposit request error:", err);
+        alert("రిక్వెస్ట్ పంపడంలో సమస్య వచ్చింది: " + err.message);
+      }
+    }, 1200);
   },
 
   handleAddMoneyFarmer: function() {
     this.handleAddMoney();
   },
 
-    // 👑 Agri Wallet నుండి Pro Subscription చెల్లింపు (Admin Hub & Firestore Synced)
+  // 👑 Agri Wallet నుండి Pro Subscription చెల్లింపు
   paySubscription: async function(planType, amount) {
     if (!this.getWalletStorageKey()) {
       alert("⚠️ సబ్‌స్క్రిప్షన్ పొందడానికి ముందుగా మీ ఖాతాలోకి PIN తో లాగిన్ అవ్వండి!");
@@ -229,7 +313,7 @@ window.WalletModule = {
 
     if (currentBalance < amt) {
       const addNow = confirm(
-        `⚠️ మీ ${roleLabel} వాలెట్‌లో సరిపడా నిల్వ లేదు!\n\nకావలసిన మొత్తం: ₹${amt}\nప్రస్తుత నిల్వ: ₹${currentBalance}\n\nఇప్పుడే వాలెట్‌లో డబ్బు జమ (Add Money) చేయాలనుకుంటున్నారా?`
+        `⚠️ మీ ${roleLabel} వాలెట్‌లో సరిపడా నిల్వ లేదు!\n\nకావలసిన మొత్తం: ₹${amt}\nప్రస్తుత నిల్వ: ₹${currentBalance}\n\nఇప్పుడే UPI ద్వారా వాలెట్‌లో డబ్బు జమ (Add Money) చేయాలనుకుంటున్నారా?`
       );
       if (addNow) {
         this.handleAddMoney();
@@ -241,7 +325,6 @@ window.WalletModule = {
       return;
     }
 
-    // 1. వాలెట్ నుండి డబ్బులు కట్ చేయడం & హిస్టరీ రాయడం
     wallet[balanceKey] = currentBalance - amt;
     if (!Array.isArray(wallet.history)) wallet.history = [];
     wallet.history.unshift({
@@ -256,7 +339,6 @@ window.WalletModule = {
     this.saveWalletData(wallet);
     this.render();
 
-    // 2. యూజర్ ప్రొఫైల్‌లో Admin Hub ఫార్మాట్ ప్రకారం Pro స్టేటస్ అప్‌డేట్ చేయడం
     const expiryDate = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
 
     let profile = window.AppState?.userProfile || {};
@@ -268,8 +350,8 @@ window.WalletModule = {
     profile.isPro = true;
     profile.proPlan = planType;
     profile.proPlanDays = days;
-    profile.proExpiryDate = expiryDate; // AdminHub వాడే ఖచ్చితమైన ఫీల్డ్ పేరు
-    profile.proExpiry = expiryDate;     // బ్యాక్‌వర్డ్ కంపాటిబిలిటీ కోసం
+    profile.proExpiryDate = expiryDate;
+    profile.proExpiry = expiryDate;
 
     if (window.AppState) {
       window.AppState.userProfile = profile;
@@ -278,12 +360,8 @@ window.WalletModule = {
       localStorage.setItem("agri_user_profile", JSON.stringify(profile));
     } catch (e) {}
 
-       // 3. Firebase Firestore లోని 'users' కలెక్షన్‌ను ఖచ్చితంగా అప్‌డేట్ చేయడం
     try {
-      const db = (window.db && typeof window.db.collection === "function")
-        ? window.db
-        : (typeof firebase !== "undefined" && firebase.firestore ? firebase.firestore() : null);
-
+      const db = this.getDB();
       if (db) {
         const userPhone = String(profile.phone || "").trim();
         const docId = String(profile.id || profile.uid || userPhone).trim();
@@ -305,7 +383,6 @@ window.WalletModule = {
           }
         }
 
-        // subscriptions లాగ్‌ను సైలెంట్‌గా సేవ్ చేయడం (Firestore రూల్స్ లేకపోయినా యూజర్‌కు ఎర్రర్ చూపించదు)
         db.collection("subscriptions").add({
           name: profile.name || "వినియోగదారుడు",
           phone: userPhone,
@@ -321,10 +398,8 @@ window.WalletModule = {
       }
     } catch (err) {
       console.error("Firestore user sync error:", err);
-      alert("⚠️ వాలెట్ బ్యాలెన్స్ కట్ అయింది కానీ సర్వర్ సింక్ లో చిన్న ఆలస్యం జరిగింది: " + err.message);
     }
 
-    // 4. రైతు ప్రొఫైల్ బ్యానర్ & UI పై వెంటనే 👑 PRO బ్యాడ్జ్ అప్‌డేట్ చేయడం
     if (window.RoleController && typeof window.RoleController.renderUserProfileBanner === "function") {
       window.RoleController.renderUserProfileBanner();
     }
@@ -337,9 +412,9 @@ window.WalletModule = {
     }
 
     alert(`🎉 అభినందనలు! ₹${amt} మీ ${roleLabel} వాలెట్ నుండి చెల్లించబడింది.\n\n👑 మీ "${planLabel}" విజయవంతంగా యాక్టివేట్ అయింది!\nమిగిలిన వాలెట్ నిల్వ: ₹${wallet[balanceKey]}`);
-  },  
+  },
 
-  // ట్రాన్సాక్షన్ హిస్టరీ ప్రివ్యూ (History Button)
+  // ట్రాన్సాక్షన్ హిస్టరీ ప్రివ్యూ
   showTransactionHistory: function() {
     const wallet = this.getWalletData();
     const history = wallet.history || [];
@@ -467,23 +542,33 @@ window.WalletModule = {
     }
   },
 
-  // UPI విత్‌డ్రాయల్
-  handleWithdrawUPI: function(roleType = 'labour') {
-    if (!this.getWalletStorageKey()) {
+  // UPI విత్‌డ్రాయల్ రిక్వెస్ట్ (Admin Hub కు పంపుతుంది)
+  handleWithdrawUPI: async function(roleType = 'labour') {
+    const storageKey = this.getWalletStorageKey();
+    if (!storageKey) {
       alert("⚠️ విత్‌డ్రా చేయడానికి ముందుగా PIN తో లాగిన్ అవ్వండి!");
       return;
     }
 
+    const phone = storageKey.replace("agri_wallet_", "");
+    let user = window.AppState?.userProfile || {};
+    try {
+      user = { ...JSON.parse(localStorage.getItem("agri_user_profile") || "{}"), ...user };
+    } catch (e) {}
+
     const wallet = this.getWalletData();
     let balanceKey = 'labourBalance';
     let roleLabel = 'కూలీ';
+    let roleCode = 'LABOUR';
 
     if (roleType === 'farmer') {
       balanceKey = 'farmerBalance';
       roleLabel = 'రైతు';
+      roleCode = 'FARMER';
     } else if (roleType === 'provider') {
       balanceKey = 'providerBalance';
       roleLabel = 'ప్రొవైడర్';
+      roleCode = 'PROVIDER';
     }
 
     const currentBalance = Number(wallet[balanceKey] || 0);
@@ -502,9 +587,9 @@ window.WalletModule = {
       return;
     }
 
-    const upiId = prompt("మీ UPI ID నమోదు చేయండి (ఉదా: 9876543210@upi):", "");
-    if (!upiId || !upiId.trim()) {
-      alert("సరైన UPI ID నమోదు చేయండి!");
+    const upiId = prompt("డబ్బులు పంపాల్సిన మీ UPI ID నమోదు చేయండి (ఉదా: 9876543210@ybl):", "");
+    if (!upiId || !upiId.trim() || !upiId.includes("@")) {
+      alert("దయచేసి సరైన UPI ID నమోదు చేయండి!");
       return;
     }
 
@@ -523,7 +608,26 @@ window.WalletModule = {
     this.saveWalletData(wallet);
     this.render();
 
-    alert(`✅ ₹${withdrawAmount} మీ UPI (${upiId.trim()}) కి విజయవంతంగా పంపబడింది!\nమిగిలిన బ్యాలెన్స్: ₹${wallet[balanceKey]}`);
+    try {
+      const db = this.getDB();
+      if (db) {
+        await db.collection("wallet_requests").add({
+          type: "WITHDRAW",
+          name: user.name || "వినియోగదారుడు",
+          phone: phone,
+          role: roleCode,
+          amount: withdrawAmount,
+          utr: "",
+          upiId: upiId.trim(),
+          status: "PENDING",
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      }
+    } catch (err) {
+      console.error("Withdraw request sync error:", err);
+    }
+
+    alert(`✅ ₹${withdrawAmount} విత్‌డ్రా రిక్వెస్ట్ నమోదైంది!\nత్వరలోనే మీ UPI (${upiId.trim()}) ఖాతాకు జమ చేయబడుతుంది.\nమిగిలిన బ్యాలెన్స్: ₹${wallet[balanceKey]}`);
   }
 };
 
