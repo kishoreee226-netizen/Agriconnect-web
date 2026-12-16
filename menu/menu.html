@@ -17,6 +17,15 @@
   <!-- Minimal Text-Only Navigation List -->
   <nav class="drawer-nav-list">
 
+<!-- A. Subscription Plans (Bottom Pop-up - Highlighted) -->
+    <div class="drawer-nav-item drawer-sub-highlight" onclick="openMenuBottomPopup('subscription')">
+      <span class="nav-icon-text">👑</span>
+      <div class="nav-text-col">
+        <span class="nav-label">Pro Subscription</span>
+        <span class="nav-sub">ప్రీమియం ప్లాన్స్ & ప్రయోజనాలు</span>
+      </div>
+    </div>
+
     <!-- === 1. CORE SERVICES (PIN PROTECTED) === -->
     <!-- 1.1. Farmer Hub (PIN Protected) -->
     <div class="drawer-nav-item" onclick="window.openDirectAppView('farmer-post-container', 'రైతు సేవలు & పంటలు', '🌾', true, 'FARMER')">
@@ -119,16 +128,7 @@
       </div>
     </div>
 
-    <!-- 3.4. Subscription Plans (Bottom Pop-up - Highlighted) -->
-    <div class="drawer-nav-item drawer-sub-highlight" onclick="openMenuBottomPopup('subscription')">
-      <span class="nav-icon-text">👑</span>
-      <div class="nav-text-col">
-        <span class="nav-label">Pro Subscription</span>
-        <span class="nav-sub">ప్రీమియం ప్లాన్స్ & ప్రయోజనాలు</span>
-      </div>
-    </div>
-
-        <!-- 3.5. Feedback & Suggestions (Bottom Pop-up) -->
+        <!-- 3.4. Feedback & Suggestions (Bottom Pop-up) -->
     <div class="drawer-nav-item" onclick="openMenuBottomPopup('feedback')">
       <span class="nav-icon-text">💬</span>
       <div class="nav-text-col">
@@ -137,7 +137,7 @@
       </div>
     </div>
 
-    <!-- 3.6. Raise Ticket (Same Bottom Pop-up) -->
+    <!-- 3.5. Raise Ticket (Same Bottom Pop-up) -->
     <div class="drawer-nav-item" onclick="openMenuBottomPopup('ticket')">
       <span class="nav-icon-text">🎫</span>
       <div class="nav-text-col">
@@ -146,7 +146,7 @@
       </div>
     </div>
 
-    <!-- 3.7. Share App (Native / WhatsApp Share) -->
+    <!-- 3.6. Share App (Native / WhatsApp Share) -->
     <div class="drawer-nav-item" onclick="window.shareAgriConnectApp()">
       <span class="nav-icon-text">📤</span>
       <div class="nav-text-col">
