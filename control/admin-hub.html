@@ -103,14 +103,19 @@
         </div>
       </div>
 
-<select id="excelExportSelect" onchange="if(this.value){ AdminHub.exportCSV(this.value); this.value=''; }" style="background:#f59e0b;color:#fff;font-weight:700;border:none;border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:8px;cursor:pointer;">
-  <option value="">📥 Excel ఎక్స్‌పోర్ట్</option>
-  <option value="USERS">👥 యూజర్లు (Users)</option>
-  <option value="POSTS">🌾 పనులు & కూలీలు (Posts)</option>
-  <option value="BOOKINGS">🚜 బుకింగ్స్ (Bookings)</option>
-  <option value="WALLET">💰 వాలెట్ లావాదేవీలు (Wallet)</option>
-  <option value="SPOTS">🚨 స్పాట్ అలర్ట్‌లు (Spot Alerts)</option>
-</select>
+<!-- 📥 Excel రిపోర్ట్‌ల డౌన్‌లోడ్ బార్ -->
+<div class="control-card" style="background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,0.06);display:flex;align-items:center;justify-content:space-between;gap:10px;">
+  <span style="font-weight:800;font-size:14px;color:#14532d;white-space:nowrap;">📊 Excel రిపోర్ట్‌లు</span>
+  <select id="excelExportSelect" onchange="if(this.value){ AdminHub.exportCSV(this.value); this.value=''; }" style="flex:1;max-width:220px;background:#f59e0b;color:#fff;font-weight:700;border:none;border-radius:8px;padding:8px 10px;font-size:13px;cursor:pointer;">
+    <option value="">📥 Excel ఎక్స్‌పోర్ట్</option>
+    <option value="USERS">👥 యూజర్లు (Users)</option>
+    <option value="POSTS">🌾 పనులు & కూలీలు (Posts)</option>
+    <option value="BOOKINGS">🚜 బుకింగ్స్ (Bookings)</option>
+    <option value="WALLET">💰 వాలెట్ లావాదేవీలు (Wallet)</option>
+    <option value="SPOTS">🚨 స్పాట్ అలర్ట్‌లు (Spot Alerts)</option>
+  </select>
+</div>
+
 
       <!-- Separate Pill Tabs -->
       <div class="tabs">
