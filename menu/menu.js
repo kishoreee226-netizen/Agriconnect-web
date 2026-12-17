@@ -546,45 +546,89 @@ window.handleDrawerNotificationClick = async function () {
 
 setTimeout(window.updateDrawerNotificationStatus, 1000);
 
-// settings.js - Modular Account Settings (Profile Photo, Name, Village & 4-Digit PIN)
+// 10. ==================== ACCOUNT SETTINGS ====================
 (function () {
   "use strict";
 
   const AgriSettings = {
     pendingPhotoBase64: null,
 
-    // లాగిన్ అయిన యూజర్ డేటా పొందడం
+    // లాగిన్ అయిన యూజర్ డేటాను అన్ని మార్గాల ద్వారా ఖచ్చితంగా గుర్తించడం
     getCurrentUser() {
-      if (window.AuthModule && typeof window.AuthModule.getCurrentUser === "function") {
-        const u = window.AuthModule.getCurrentUser();
-        if (u && u.phone) return u;
+      // 1. AuthModule ద్వారా చెక్ చేయడం
+      if (window.AuthModule) {
+        if (typeof window.AuthModule.getCurrentUser === "function") {
+          const u = window.AuthModule.getCurrentUser();
+          if (u && (u.phone || u.mobile)) return { ...u, phone: u.phone || u.mobile };
+        }
+        if (window.AuthModule.currentUser && (window.AuthModule.currentUser.phone || window.AuthModule.currentUser.mobile)) {
+          const u = window.AuthModule.currentUser;
+          return { ...u, phone: u.phone || u.mobile };
+        }
+        if (window.AuthModule.user && (window.AuthModule.user.phone || window.AuthModule.user.mobile)) {
+          const u = window.AuthModule.user;
+          return { ...u, phone: u.phone || u.mobile };
+        }
       }
-      try {
-        const raw =
-          localStorage.getItem("agriconnect_user") ||
-          localStorage.getItem("agri_user") ||
-          sessionStorage.getItem("agriconnect_user");
-        return raw ? JSON.parse(raw) : null;
-      } catch (e) {
-        return null;
+
+      // 2. Global window వేరియబుల్స్ చెక్ చేయడం
+      const globalCandidates = [window.currentUser, window.loggedInUser, window.agriUser];
+      for (const g of globalCandidates) {
+        if (g && (g.phone || g.mobile)) {
+          return { ...g, phone: g.phone || g.mobile };
+        }
       }
+
+      // 3. localStorage & sessionStorage లోని అన్ని కీలను స్కాన్ చేయడం
+      const stores = [localStorage, sessionStorage];
+      for (const store of stores) {
+        try {
+          for (let i = 0; i < store.length; i++) {
+            const key = store.key(i);
+            const val = store.getItem(key);
+            if (!val) continue;
+            if (val.startsWith("{")) {
+              const parsed = JSON.parse(val);
+              const ph = parsed.phone || parsed.mobile || (parsed.user && (parsed.user.phone || parsed.user.mobile));
+              if (ph && /^\d{10}$/.test(String(ph).trim())) {
+                return { ...(parsed.user || parsed), phone: String(ph).trim() };
+              }
+            } else if (/^\d{10}$/.test(val.trim()) && /phone|user|auth|agri|login/i.test(key)) {
+              return { phone: val.trim() };
+            }
+          }
+        } catch (e) {}
+      }
+
+      // 4. స్క్రీన్‌పై ఉన్న ప్రొఫైల్ కార్డ్ / ఇన్‌పుట్ నుండి 10 అంకెల మొబైల్ నంబర్ తీసుకోవడం
+      const phoneInput = document.querySelector("#userPhone, #farmerPhone, #labourPhone, #providerPhone, input[readonly][value]");
+      if (phoneInput && /^\d{10}$/.test(String(phoneInput.value).trim())) {
+        return { phone: String(phoneInput.value).trim() };
+      }
+
+      return null;
     },
 
-    // లాగిన్ స్టేటస్ బట్టి మెనూలో Settings బటన్ చూపించడం / దాచడం
+    // లాగిన్ స్టేటస్ బట్టి మెనూలో Settings బటన్ చూపించడం / దాచడం (Logout బటన్‌తో సమానంగా)
     syncMenuVisibility() {
       const settingsItem = document.getElementById("drawerSettingsNavItem");
+      const logoutItem = document.getElementById("drawerLogoutNavItem");
       if (!settingsItem) return;
-      const isLoggedIn =
-        (window.AuthModule && typeof window.AuthModule.isLoggedIn === "function"
-          ? window.AuthModule.isLoggedIn()
-          : Boolean(this.getCurrentUser()));
+
+      let isLoggedIn = false;
+      if (window.AuthModule && typeof window.AuthModule.isLoggedIn === "function") {
+        isLoggedIn = Boolean(window.AuthModule.isLoggedIn());
+      } else if (logoutItem) {
+        const logoutStyle = window.getComputedStyle(logoutItem);
+        isLoggedIn = logoutStyle.display !== "none" && !logoutItem.classList.contains("hidden");
+      } else {
+        isLoggedIn = Boolean(this.getCurrentUser());
+      }
 
       if (isLoggedIn) {
-        settingsItem.classList.remove("hidden");
-        settingsItem.style.display = "";
+        settingsItem.style.setProperty("display", "flex", "important");
       } else {
-        settingsItem.classList.add("hidden");
-        settingsItem.style.display = "none";
+        settingsItem.style.setProperty("display", "none", "important");
       }
     },
 
@@ -608,7 +652,6 @@ setTimeout(window.updateDrawerNotificationStatus, 1000);
       overlay.classList.add("active");
       overlay.style.display = "flex";
 
-      // Firestore నుండి తాజా యూజర్ వివరాలు తెచ్చుకోవడం
       let user = { ...localUser };
       try {
         if (window.firebase && firebase.firestore) {
@@ -682,7 +725,6 @@ setTimeout(window.updateDrawerNotificationStatus, 1000);
       `;
     },
 
-    // ఫోటో సైజు తగ్గించి (Compress చేసి) Base64 గా మార్చడం
     handlePhotoSelect(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
@@ -718,7 +760,6 @@ setTimeout(window.updateDrawerNotificationStatus, 1000);
       reader.readAsDataURL(file);
     },
 
-    // పేరు, ఊరు & ప్రొఫైల్ ఫోటో Firestore లో సేవ్ చేయడం
     async saveProfile(phone) {
       const name = (document.getElementById("setNameInput")?.value || "").trim();
       const village = (document.getElementById("setVillageInput")?.value || "").trim();
@@ -743,15 +784,6 @@ setTimeout(window.updateDrawerNotificationStatus, 1000);
 
         await firebase.firestore().collection("users").doc(String(phone)).set(updates, { merge: true });
 
-        // లోకల్ సెషన్ అప్‌డేట్ చేయడం
-        const cur = this.getCurrentUser();
-        if (cur) {
-          const merged = { ...cur, name, village, photo: this.pendingPhotoBase64 || cur.photo };
-          ["agriconnect_user", "agri_user"].forEach((k) => {
-            if (localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify(merged));
-          });
-        }
-
         if (window.showAgriToast) window.showAgriToast("✅ ప్రొఫైల్ వివరాలు విజయవంతంగా అప్‌డేట్ అయ్యాయి!");
         else alert("✅ ప్రొఫైల్ వివరాలు విజయవంతంగా అప్‌డేట్ అయ్యాయి!");
       } catch (err) {
@@ -762,7 +794,6 @@ setTimeout(window.updateDrawerNotificationStatus, 1000);
       }
     },
 
-    // 4-డిజిట్ PIN మార్చడం
     async changePin(phone) {
       const oldPin = (document.getElementById("setOldPinInput")?.value || "").trim();
       const newPin = (document.getElementById("setNewPinInput")?.value || "").trim();
@@ -820,16 +851,22 @@ setTimeout(window.updateDrawerNotificationStatus, 1000);
 
   window.AgriSettings = AgriSettings;
 
-  // పేజీ లోడ్ అయినప్పుడు & మెనూ తెరిచిన ప్రతిసారీ లాగిన్ స్టేటస్ చెక్ చేయడం
-  document.addEventListener("DOMContentLoaded", () => {
+  // మెనూ తెరిచిన ప్రతిసారీ & ప్రతి 800ms కి Logout బటన్ స్టేటస్‌తో సింక్ చేయడం
+  function bindSettingsSync() {
     AgriSettings.syncMenuVisibility();
     const drawer = document.getElementById("agriDrawerPanel");
     if (drawer && window.MutationObserver) {
       new MutationObserver(() => AgriSettings.syncMenuVisibility()).observe(drawer, {
         attributes: true,
-        attributeFilter: ["class", "aria-hidden"],
+        attributeFilter: ["class", "aria-hidden", "style"],
       });
     }
-  });
-})();
+    setInterval(() => AgriSettings.syncMenuVisibility(), 800);
+  }
 
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindSettingsSync);
+  } else {
+    bindSettingsSync();
+  }
+})();
