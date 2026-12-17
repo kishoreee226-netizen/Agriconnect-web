@@ -103,29 +103,17 @@
         </div>
       </div>
 
-<!-- 📊 Excel / CSV రిపోర్ట్‌ల డౌన్‌లోడ్ కార్డు -->
-<div class="control-card" style="background:#fff;border-radius:14px;padding:14px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,0.06);">
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
-    <span style="font-weight:800;font-size:14px;color:#14532d;white-space:nowrap;">📊 Excel రిపోర్ట్‌లు</span>
-    <span style="font-size:11px;font-weight:700;background:#dcfce7;color:#166534;padding:3px 8px;border-radius:999px;white-space:nowrap;flex-shrink:0;">1-Click CSV</span>
-  </div>
-  <div style="display:grid;grid-template-columns:repeat(2, 1fr);gap:8px;">
-    <button type="button" onclick="AdminHub.exportCSV('USERS')" style="background:#15803d;color:#fff;border:none;border-radius:8px;padding:9px 8px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;">
-      👥 యూజర్లు
-    </button>
-    <button type="button" onclick="AdminHub.exportCSV('WALLET')" style="background:#d97706;color:#fff;border:none;border-radius:8px;padding:9px 8px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;">
-      💰 వాలెట్
-    </button>
-    <button type="button" onclick="AdminHub.exportCSV('POSTS')" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:9px 8px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;">
-      🌾 పనులు
-    </button>
-    <button type="button" onclick="AdminHub.exportCSV('BOOKINGS')" style="background:#7c3aed;color:#fff;border:none;border-radius:8px;padding:9px 8px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;">
-      🚜 బుకింగ్స్
-    </button>
-    <button type="button" onclick="AdminHub.exportCSV('SPOTS')" style="grid-column:span 2;background:#dc2626;color:#fff;border:none;border-radius:8px;padding:9px 8px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;">
-      🚨 స్పాట్ అలర్ట్‌లు (Spot Alerts)
-    </button>
-  </div>
+<!-- 📥 Excel రిపోర్ట్‌ల డౌన్‌లోడ్ బార్ -->
+<div class="control-card" style="background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,0.06);display:flex;align-items:center;justify-content:space-between;gap:10px;">
+  <span style="font-weight:800;font-size:14px;color:#14532d;white-space:nowrap;">📊 Excel రిపోర్ట్‌లు</span>
+  <select id="excelExportSelect" onchange="if(this.value){ AdminHub.exportCSV(this.value); this.value=''; }" style="flex:1;max-width:220px;background:#f59e0b;color:#fff;font-weight:700;border:none;border-radius:8px;padding:8px 10px;font-size:13px;cursor:pointer;">
+    <option value="">📥 Excel ఎక్స్‌పోర్ట్</option>
+    <option value="USERS">👥 యూజర్లు (Users)</option>
+    <option value="POSTS">🌾 పనులు & కూలీలు (Posts)</option>
+    <option value="BOOKINGS">🚜 బుకింగ్స్ (Bookings)</option>
+    <option value="WALLET">💰 వాలెట్ లావాదేవీలు (Wallet)</option>
+    <option value="SPOTS">🚨 స్పాట్ అలర్ట్‌లు (Spot Alerts)</option>
+  </select>
 </div>
 
       <!-- Separate Pill Tabs -->
