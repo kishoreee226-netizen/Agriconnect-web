@@ -290,6 +290,37 @@ window.AdminHub = (function() {
     if (cntB) {
       cntB.innerText = state.bookings.length;
     }
+
+    // వాలెట్ & Pro సబ్‌స్క్రిప్షన్ ఆర్థిక గణాంకాలు (3x3 KPI గ్రిడ్ కోసం)
+    const approvedDeposits = state.walletReqs
+      .filter(w => w.type === 'DEPOSIT' && w.status === 'APPROVED')
+      .reduce((sum, w) => sum + (Number(w.amount) || 0), 0);
+
+    const pendingWithdraws = state.walletReqs
+      .filter(w => w.type !== 'DEPOSIT' && w.status === 'PENDING')
+      .reduce((sum, w) => sum + (Number(w.amount) || 0), 0);
+
+    const MONTHLY_PRO_PRICE = 99;   // మీ యాప్ నెలవారీ Pro ధర
+    const YEARLY_PRO_PRICE = 499;   // మీ యాప్ వార్షిక Pro ధర
+    const subRevenue = state.users
+      .filter(u => u.isPro)
+      .reduce((sum, u) => {
+        if (u.proAmount || u.subscriptionAmount) {
+          return sum + (Number(u.proAmount || u.subscriptionAmount) || 0);
+        }
+        const days = Number(u.proPlanDays) || 30;
+        return sum + (days >= 300 ? YEARLY_PRO_PRICE : MONTHLY_PRO_PRICE);
+      }, 0);
+
+    const depEl = document.getElementById('statTotalDeposits');
+    if (depEl) depEl.innerText = `₹${approvedDeposits.toLocaleString('en-IN')}`;
+
+    const withEl = document.getElementById('statPendingWithdraws');
+    if (withEl) withEl.innerText = `₹${pendingWithdraws.toLocaleString('en-IN')}`;
+
+    const subEl = document.getElementById('statSubRevenue');
+    if (subEl) subEl.innerText = `₹${subRevenue.toLocaleString('en-IN')}`;
+
   }
 
   // గ్రామం వారీగా టాప్ 5 గణాంకాలు
