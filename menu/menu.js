@@ -422,10 +422,19 @@ window.closeDirectAppView = function(containerId) {
   }
 };
 
-// 7. Submit Feedback to Firebase Firestore
+// 7. Submit Feedback to Firebase Firestore (With User Phone & Role)
 window.submitAgriFeedback = async function() {
   const rating = document.getElementById('fbRatingSelect')?.value || '5';
-  const name = document.getElementById('fbUserName')?.value.trim() || 'Anonymous Farmer';
+  const activeUser = (window.AppState && window.AppState.userProfile) ? window.AppState.userProfile : null;
+  const userPhone = (activeUser && activeUser.phone)
+    ? String(activeUser.phone).trim()
+    : (typeof window.getActiveUserPhone === 'function' ? window.getActiveUserPhone() : '');
+  const userRole = (activeUser && (activeUser.roleType || activeUser.role))
+    ? String(activeUser.roleType || activeUser.role).toUpperCase().trim()
+    : 'GUEST';
+
+  const inputName = document.getElementById('fbUserName')?.value.trim();
+  const name = inputName || (activeUser && activeUser.name) || 'Anonymous Farmer';
   const message = document.getElementById('fbUserMsg')?.value.trim();
   const btn = document.getElementById('fbSubmitBtn');
 
@@ -443,6 +452,8 @@ window.submitAgriFeedback = async function() {
     if (typeof firebase !== 'undefined' && firebase.firestore) {
       await firebase.firestore().collection('feedbacks').add({
         name: name,
+        phone: userPhone,
+        role: userRole,
         rating: Number(rating),
         message: message,
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
