@@ -185,6 +185,44 @@ body { margin: 0; background: #f1f5f9; color: #1e293b; padding-bottom: 40px; }
 .status-live { background: #dcfce7; color: #166534; }
 .status-paused { background: #fee2e2; color: #991b1b; }
 
+/* 📊 స్లిమ్ Excel రిపోర్ట్‌ల బార్ */
+.excel-export-card {
+  background: #fff;
+  border-radius: 10px;
+  padding: 7px 12px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.excel-export-title {
+  font-weight: 700;
+  font-size: 13px;
+  color: #14532d;
+  white-space: nowrap;
+}
+
+.excel-export-select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 30px;
+  height: 30px;
+  background: #f59e0b;
+  color: #fff;
+  font-size: 14px;
+  border: none;
+  border-radius: 7px;
+  padding: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+  text-align: center;
+}
+
 /* Navigation Pill Tabs */
 .tabs {
   display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px;
