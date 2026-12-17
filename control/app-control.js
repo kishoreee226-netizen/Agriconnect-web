@@ -1,4 +1,4 @@
-// control/app-control.js - Complete Zero-Touch Global Control, Role-Targeted Notice, Mobile Push Bar, Pro Expiry, Verified Badge, Force Update, Ticket Alert & Live Presence & Global Branded Allert & Smart Toast Engine
+// control/app-control.js - Complete Zero-Touch Global Control, Role-Targeted Notice, Mobile Push Bar, Pro Expiry, Verified Badge, Branded Center Force Update, Ticket Alert & Live Presence & Global Branded Alert & Smart Toast Engine
 
 // ==================== GLOBAL 3-COLOUR BRANDED ALERT, TOAST, PROMPT & CONFIRM ENGINE ====================
 (function () {
@@ -214,7 +214,7 @@
   };
 })();
 
-// ==================== Zero-Touch Global Control,Role-Targeted Notice, Mobile Push Bar, Pro Expiry, Verified Badge, Force Update, Ticket Alert & Live Presence Engine ====================
+// ==================== Zero-Touch Global Control, Role-Targeted Notice, Mobile Push Bar, Pro Expiry, Verified Badge, Branded Center Force Update, Ticket Alert & Live Presence Engine ====================
 (function initAgriControlEngine() {
   const LOCAL_APP_VERSION_KEY = "agri_client_app_version";
 
@@ -228,15 +228,26 @@
       gap: 10px; position: sticky; top: 0; z-index: 9990;
       box-shadow: 0 2px 8px rgba(0,0,0,0.15);
     }
-    #agri-update-bar {
-      background: linear-gradient(90deg, #0284c7, #0369a1);
-      color: #fff; padding: 8px 14px; font-size: 13px; font-weight: 700;
-      display: none; align-items: center; justify-content: space-between;
-      gap: 10px; position: sticky; top: 0; z-index: 9992;
+    #agri-force-update-overlay {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(5px); z-index: 9999999;
+      display: none; align-items: center; justify-content: center; padding: 20px;
     }
-    .agri-update-btn {
-      background: #fff; color: #0369a1; border: none; padding: 4px 10px;
-      border-radius: 6px; font-weight: 800; font-size: 12px; cursor: pointer;
+    .agri-force-update-card {
+      background: #ffffff; width: 100%; max-width: 350px; border-radius: 22px;
+      border-top: 6px solid #16a34a; padding: 24px 20px; text-align: center;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+      animation: agriPopScale 0.25s ease-out;
+    }
+    @keyframes agriPopScale {
+      from { transform: scale(0.9); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .agri-force-update-btn {
+      width: 100%; padding: 13px; border: none; border-radius: 14px;
+      background: linear-gradient(135deg, #16a34a, #15803d); color: #ffffff;
+      font-size: 15px; font-weight: 800; cursor: pointer;
+      box-shadow: 0 4px 14px rgba(22, 163, 74, 0.35);
     }
     #agri-ticket-toast {
       position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%);
@@ -271,14 +282,28 @@
 
   // 2. DOM Elements జతచేయడం
   function ensureControlElements() {
-    if (!document.getElementById('agri-update-bar')) {
-      const updateBar = document.createElement('div');
-      updateBar.id = 'agri-update-bar';
-      updateBar.innerHTML = `
-        <span>🆕 కొత్త అప్‌డేట్ సిద్ధంగా ఉంది! తాజా ఫీచర్ల కోసం రీఫ్రెష్ చేయండి.</span>
-        <button type="button" class="agri-update-btn" onclick="window.forceAgriAppReload()">🔄 Update</button>
+    // స్క్రీన్ మధ్యలో AgriConnect బ్రాండ్ లోగోతో Force App Update Modal
+    if (!document.getElementById('agri-force-update-overlay')) {
+      const updateOverlay = document.createElement('div');
+      updateOverlay.id = 'agri-force-update-overlay';
+      updateOverlay.innerHTML = `
+        <div class="agri-force-update-card">
+          <img src="logo.png" alt="AgriConnect" style="width:68px;height:68px;border-radius:16px;object-fit:cover;margin:0 auto 12px;border:3px solid #dcfce7;display:block;box-shadow:0 4px 12px rgba(22,163,74,0.2);" onerror="this.style.display='none'">
+          <div style="display:inline-block;background:#dcfce7;color:#15803d;font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:20px;margin-bottom:8px;">
+            🆕 కొత్త వెర్షన్ <span id="agri-update-ver-badge"></span>
+          </div>
+          <h3 style="margin:0 0 8px;font-size:18px;font-weight:800;color:#14532d;">
+            AgriConnect యాప్ అప్‌డేట్
+          </h3>
+          <p style="margin:0 0 20px;font-size:14px;color:#475569;line-height:1.55;">
+            మెరుగైన వేగం మరియు కొత్త ఫీచర్ల కోసం దయచేసి యాప్‌ను ఇప్పుడే అప్‌డేట్ చేయండి.
+          </p>
+          <button type="button" class="agri-force-update-btn" onclick="window.forceAgriAppReload()">
+            🔄 ఇప్పుడే Update చేయండి
+          </button>
+        </div>
       `;
-      document.body.prepend(updateBar);
+      document.body.appendChild(updateOverlay);
     }
 
     if (!document.getElementById('agri-global-notice-bar')) {
@@ -305,7 +330,7 @@
       const pauseOverlay = document.createElement('div');
       pauseOverlay.id = 'agri-app-pause-overlay';
       pauseOverlay.innerHTML = `
-        <div style="font-size:52px; margin-bottom:12px;">⏸️</div>
+        <img src="logo.png" alt="AgriConnect" style="width:68px;height:68px;border-radius:16px;object-fit:cover;margin-bottom:14px;border:3px solid #fbbf24;" onerror="this.style.display='none'">
         <h2 style="margin:0 0 8px; color:#fbbf24;">AgriConnect తాత్కాలిక విరామం</h2>
         <p id="agri-pause-reason" style="max-width:340px; font-size:15px; line-height:1.5; color:#e2e8f0;">
           యాప్‌లో కొత్త అప్‌డేట్స్ జరుగుతున్నాయి. దయచేసి కొద్దిసేపటి తర్వాత మళ్ళీ ప్రయత్నించండి.
@@ -324,6 +349,12 @@
       try {
         const keys = await caches.keys();
         await Promise.all(keys.map(k => caches.delete(k)));
+      } catch (e) {}
+    }
+    if ('serviceWorker' in navigator) {
+      try {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map(r => r.unregister()));
       } catch (e) {}
     }
     window.location.reload(true);
@@ -405,7 +436,6 @@
         noticeText.textContent = `📢 ${cfg.globalNoticeText}`;
         noticeBar.style.display = 'flex';
 
-        // కొత్త నోటీసు వచ్చినప్పుడు మొబైల్ నోటిఫికేషన్ బార్‌లో కూడా చూపించడం
         const lastPushed = localStorage.getItem("agri_last_pushed_notice");
         if (lastPushed !== cfg.globalNoticeText) {
           localStorage.setItem("agri_last_pushed_notice", cfg.globalNoticeText);
@@ -448,15 +478,18 @@
       // Role-Targeted Global Notice + Mobile Push
       applyGlobalNoticeBanner();
 
-      // Force App Update Version Check
+      // Force App Update Version Check (Center Branded Modal with Logo)
       if (cfg.appVersion) {
         latestServerVersion = String(cfg.appVersion).trim();
         const savedVersion = localStorage.getItem(LOCAL_APP_VERSION_KEY);
         if (!savedVersion) {
           localStorage.setItem(LOCAL_APP_VERSION_KEY, latestServerVersion);
         } else if (savedVersion !== latestServerVersion) {
-          const updateBar = document.getElementById('agri-update-bar');
-          if (updateBar) updateBar.style.display = 'flex';
+          const updateOverlay = document.getElementById('agri-force-update-overlay');
+          const verBadge = document.getElementById('agri-update-ver-badge');
+          if (verBadge) verBadge.textContent = latestServerVersion;
+          if (updateOverlay) updateOverlay.style.display = 'flex';
+
           showMobileSystemNotification(
             `🆕 AgriConnect అప్‌డేట్ (${latestServerVersion})`,
             "కొత్త ఫీచర్లు సిద్ధంగా ఉన్నాయి! యాప్ ఓపెన్ చేసి Update నొక్కండి.",
