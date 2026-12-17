@@ -546,3 +546,290 @@ window.handleDrawerNotificationClick = async function () {
 
 setTimeout(window.updateDrawerNotificationStatus, 1000);
 
+// settings.js - Modular Account Settings (Profile Photo, Name, Village & 4-Digit PIN)
+(function () {
+  "use strict";
+
+  const AgriSettings = {
+    pendingPhotoBase64: null,
+
+    // లాగిన్ అయిన యూజర్ డేటా పొందడం
+    getCurrentUser() {
+      if (window.AuthModule && typeof window.AuthModule.getCurrentUser === "function") {
+        const u = window.AuthModule.getCurrentUser();
+        if (u && u.phone) return u;
+      }
+      try {
+        const raw =
+          localStorage.getItem("agriconnect_user") ||
+          localStorage.getItem("agri_user") ||
+          sessionStorage.getItem("agriconnect_user");
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    },
+
+    // లాగిన్ స్టేటస్ బట్టి మెనూలో Settings బటన్ చూపించడం / దాచడం
+    syncMenuVisibility() {
+      const settingsItem = document.getElementById("drawerSettingsNavItem");
+      if (!settingsItem) return;
+      const isLoggedIn =
+        (window.AuthModule && typeof window.AuthModule.isLoggedIn === "function"
+          ? window.AuthModule.isLoggedIn()
+          : Boolean(this.getCurrentUser()));
+
+      if (isLoggedIn) {
+        settingsItem.classList.remove("hidden");
+        settingsItem.style.display = "";
+      } else {
+        settingsItem.classList.add("hidden");
+        settingsItem.style.display = "none";
+      }
+    },
+
+    // సెట్టింగ్స్ బాటమ్ పాప్-అప్ తెరవడం
+    async open() {
+      if (typeof window.closeAgriMenu === "function") window.closeAgriMenu();
+
+      const localUser = this.getCurrentUser();
+      if (!localUser || !localUser.phone) {
+        alert("🔒 సెట్టింగ్స్ తెరవడానికి ముందుగా మీ ఖాతాలోకి లాగిన్ అవ్వండి.");
+        return;
+      }
+
+      const overlay = document.getElementById("agriBottomPopupOverlay");
+      const titleEl = document.getElementById("bottomPopupTitle");
+      const bodyEl = document.getElementById("bottomPopupBody");
+      if (!overlay || !titleEl || !bodyEl) return;
+
+      titleEl.innerHTML = "⚙️ ఖాతా సెట్టింగ్స్ (Settings)";
+      bodyEl.innerHTML = `<div style="text-align:center;padding:24px;color:#64748b;font-weight:700;">⏳ మీ వివరాలు లోడ్ అవుతున్నాయి...</div>`;
+      overlay.classList.add("active");
+      overlay.style.display = "flex";
+
+      // Firestore నుండి తాజా యూజర్ వివరాలు తెచ్చుకోవడం
+      let user = { ...localUser };
+      try {
+        if (window.firebase && firebase.firestore) {
+          const snap = await firebase.firestore().collection("users").doc(String(localUser.phone)).get();
+          if (snap.exists) user = { ...user, ...snap.data() };
+        }
+      } catch (err) {
+        console.warn("Settings fetch fallback to local user:", err);
+      }
+
+      this.pendingPhotoBase64 = user.photo || user.photoUrl || "";
+      const safeName = (user.name || "").replace(/"/g, "&quot;");
+      const safeVillage = (user.village || user.city || "").replace(/"/g, "&quot;");
+      const roleLabel =
+        user.role === "FARMER" ? "🌾 రైతు" :
+        user.role === "LABOUR" ? "👷 కూలీ" :
+        user.role === "PROVIDER" ? "🚜 ప్రొవైడర్" : "👤 సభ్యుడు";
+
+      const avatarPreview = this.pendingPhotoBase64
+        ? `<img id="setPhotoPreviewImg" src="${this.pendingPhotoBase64}" style="width:76px;height:76px;border-radius:50%;object-fit:cover;border:3px solid #16a34a;">`
+        : `<div id="setPhotoPlaceholder" style="width:76px;height:76px;border-radius:50%;background:#dcfce7;color:#166534;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;border:3px solid #16a34a;">👤</div>`;
+
+      bodyEl.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:14px;padding-bottom:10px;">
+          <!-- 1. PROFILE SETTINGS CARD -->
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:14px;">
+            <div style="font-size:14px;font-weight:800;color:#1b5e20;margin-bottom:10px;">👤 ప్రొఫైల్ వివరాలు (${roleLabel})</div>
+
+            <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px;">
+              <div id="setAvatarWrap">${avatarPreview}</div>
+              <div style="flex:1;">
+                <label for="setPhotoInput" style="display:inline-block;background:#16a34a;color:#fff;padding:8px 12px;border-radius:9px;font-size:12.5px;font-weight:700;cursor:pointer;">
+                  📷 ఫోటో మార్చండి
+                </label>
+                <input type="file" id="setPhotoInput" accept="image/*" style="display:none;" onchange="AgriSettings.handlePhotoSelect(event)">
+                <div style="font-size:11px;color:#64748b;margin-top:4px;">మొబైల్: <b>${user.phone}</b> (మార్చలేరు)</div>
+              </div>
+            </div>
+
+            <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">పూర్తి పేరు (Name)</label>
+            <input type="text" id="setNameInput" value="${safeName}" placeholder="మీ పేరు నమోదు చేయండి"
+              style="width:100%;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;margin-bottom:10px;box-sizing:border-box;">
+
+            <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">గ్రామం / ఊరు (Village)</label>
+            <input type="text" id="setVillageInput" value="${safeVillage}" placeholder="మీ గ్రామం పేరు"
+              style="width:100%;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;margin-bottom:12px;box-sizing:border-box;">
+
+            <button type="button" id="btnSaveProfileSet" onclick="AgriSettings.saveProfile('${user.phone}')"
+              style="width:100%;background:#1b5e20;color:#fff;border:none;padding:11px;border-radius:10px;font-size:14px;font-weight:800;cursor:pointer;">
+              ✅ ప్రొఫైల్ సేవ్ చేయండి
+            </button>
+          </div>
+
+          <!-- 2. PIN CHANGE CARD -->
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:14px;">
+            <div style="font-size:14px;font-weight:800;color:#0369a1;margin-bottom:10px;">🔐 4-డిజిట్ లాగిన్ PIN మార్పు</div>
+
+            <input type="password" id="setOldPinInput" maxlength="4" inputmode="numeric" placeholder="పాత 4-డిజిట్ PIN"
+              style="width:100%;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;margin-bottom:8px;box-sizing:border-box;">
+            <input type="password" id="setNewPinInput" maxlength="4" inputmode="numeric" placeholder="కొత్త 4-డిజిట్ PIN"
+              style="width:100%;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;margin-bottom:8px;box-sizing:border-box;">
+            <input type="password" id="setConfirmPinInput" maxlength="4" inputmode="numeric" placeholder="కొత్త PIN మళ్ళీ నమోదు చేయండి"
+              style="width:100%;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;margin-bottom:10px;box-sizing:border-box;">
+
+            <button type="button" id="btnSavePinSet" onclick="AgriSettings.changePin('${user.phone}')"
+              style="width:100%;background:#0284c7;color:#fff;border:none;padding:11px;border-radius:10px;font-size:14px;font-weight:800;cursor:pointer;">
+              🔑 కొత్త PIN మార్చండి
+            </button>
+          </div>
+        </div>
+      `;
+    },
+
+    // ఫోటో సైజు తగ్గించి (Compress చేసి) Base64 గా మార్చడం
+    handlePhotoSelect(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const maxDim = 220;
+          let w = img.width;
+          let h = img.height;
+          if (w > h) {
+            if (w > maxDim) { h = Math.round((h * maxDim) / w); w = maxDim; }
+          } else {
+            if (h > maxDim) { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+
+          const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.78);
+          this.pendingPhotoBase64 = compressedDataUrl;
+
+          const wrap = document.getElementById("setAvatarWrap");
+          if (wrap) {
+            wrap.innerHTML = `<img id="setPhotoPreviewImg" src="${compressedDataUrl}" style="width:76px;height:76px;border-radius:50%;object-fit:cover;border:3px solid #16a34a;">`;
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    },
+
+    // పేరు, ఊరు & ప్రొఫైల్ ఫోటో Firestore లో సేవ్ చేయడం
+    async saveProfile(phone) {
+      const name = (document.getElementById("setNameInput")?.value || "").trim();
+      const village = (document.getElementById("setVillageInput")?.value || "").trim();
+      const btn = document.getElementById("btnSaveProfileSet");
+
+      if (!name) {
+        alert("⚠️ దయచేసి మీ పేరు నమోదు చేయండి.");
+        return;
+      }
+
+      try {
+        if (btn) { btn.disabled = true; btn.textContent = "⏳ సేవ్ అవుతోంది..."; }
+
+        const updates = {
+          name,
+          village,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        };
+        if (this.pendingPhotoBase64) {
+          updates.photo = this.pendingPhotoBase64;
+        }
+
+        await firebase.firestore().collection("users").doc(String(phone)).set(updates, { merge: true });
+
+        // లోకల్ సెషన్ అప్‌డేట్ చేయడం
+        const cur = this.getCurrentUser();
+        if (cur) {
+          const merged = { ...cur, name, village, photo: this.pendingPhotoBase64 || cur.photo };
+          ["agriconnect_user", "agri_user"].forEach((k) => {
+            if (localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify(merged));
+          });
+        }
+
+        if (window.showAgriToast) window.showAgriToast("✅ ప్రొఫైల్ వివరాలు విజయవంతంగా అప్‌డేట్ అయ్యాయి!");
+        else alert("✅ ప్రొఫైల్ వివరాలు విజయవంతంగా అప్‌డేట్ అయ్యాయి!");
+      } catch (err) {
+        console.error("Save profile error:", err);
+        alert("❌ సేవ్ చేయడంలో లోపం జరిగింది: " + err.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "✅ ప్రొఫైల్ సేవ్ చేయండి"; }
+      }
+    },
+
+    // 4-డిజిట్ PIN మార్చడం
+    async changePin(phone) {
+      const oldPin = (document.getElementById("setOldPinInput")?.value || "").trim();
+      const newPin = (document.getElementById("setNewPinInput")?.value || "").trim();
+      const confirmPin = (document.getElementById("setConfirmPinInput")?.value || "").trim();
+      const btn = document.getElementById("btnSavePinSet");
+
+      if (!/^\d{4}$/.test(oldPin) || !/^\d{4}$/.test(newPin)) {
+        alert("⚠️ పాత మరియు కొత్త PIN రెండూ 4 అంకెలు (0-9) ఉండాలి.");
+        return;
+      }
+      if (newPin !== confirmPin) {
+        alert("⚠️ కొత్త PIN మరియు నిర్ధారణ PIN ఒకేలా లేవు!");
+        return;
+      }
+      if (oldPin === newPin) {
+        alert("⚠️ పాత PIN మరియు కొత్త PIN వేర్వేరుగా ఉండాలి.");
+        return;
+      }
+
+      try {
+        if (btn) { btn.disabled = true; btn.textContent = "⏳ తనిఖీ చేస్తోంది..."; }
+
+        const docRef = firebase.firestore().collection("users").doc(String(phone));
+        const snap = await docRef.get();
+        if (!snap.exists) {
+          alert("❌ యూజర్ ఖాతా కనుగొనబడలేదు.");
+          return;
+        }
+
+        const savedPin = String(snap.data().pin || "");
+        if (savedPin !== oldPin) {
+          alert("❌ మీరు నమోదు చేసిన పాత PIN తప్పు!");
+          return;
+        }
+
+        await docRef.update({
+          pin: newPin,
+          pinUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        });
+
+        document.getElementById("setOldPinInput").value = "";
+        document.getElementById("setNewPinInput").value = "";
+        document.getElementById("setConfirmPinInput").value = "";
+
+        if (window.showAgriToast) window.showAgriToast("🔑 కొత్త 4-డిజిట్ PIN విజయవంతంగా మార్చబడింది!");
+        else alert("🔑 కొత్త 4-డిజిట్ PIN విజయవంతంగా మార్చబడింది!");
+      } catch (err) {
+        console.error("Change PIN error:", err);
+        alert("❌ PIN మార్చడంలో లోపం జరిగింది: " + err.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "🔑 కొత్త PIN మార్చండి"; }
+      }
+    },
+  };
+
+  window.AgriSettings = AgriSettings;
+
+  // పేజీ లోడ్ అయినప్పుడు & మెనూ తెరిచిన ప్రతిసారీ లాగిన్ స్టేటస్ చెక్ చేయడం
+  document.addEventListener("DOMContentLoaded", () => {
+    AgriSettings.syncMenuVisibility();
+    const drawer = document.getElementById("agriDrawerPanel");
+    if (drawer && window.MutationObserver) {
+      new MutationObserver(() => AgriSettings.syncMenuVisibility()).observe(drawer, {
+        attributes: true,
+        attributeFilter: ["class", "aria-hidden"],
+      });
+    }
+  });
+})();
+
