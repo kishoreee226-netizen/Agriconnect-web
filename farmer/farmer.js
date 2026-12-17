@@ -630,6 +630,7 @@ window.submitSpotAlert = function() {
   const farmerName = window.AppState?.userProfile?.name || "రైతు";
   const farmerPhone = window.AppState?.userProfile?.phone || window.AppState?.userProfile?.mobile || "";
   const farmerVillage = window.AppState?.userProfile?.village || "స్థానిక ప్రాంతం";
+  const nowTime = new Date().toLocaleTimeString('te-IN');
 
   const spotAlertData = {
     id: "SPOT-" + Date.now(),
@@ -640,7 +641,8 @@ window.submitSpotAlert = function() {
     quantity: qty,
     wage: Number(wage),
     status: "URGENT_BROADCAST",
-    createdAtText: new Date().toLocaleTimeString('te-IN')
+    createdAt: nowTime,
+    createdAtText: nowTime
   };
 
   // 1. Local Storage లో సేవ్
@@ -648,13 +650,11 @@ window.submitSpotAlert = function() {
   alerts.unshift(spotAlertData);
   localStorage.setItem("agri_spot_alerts", JSON.stringify(alerts));
 
-  // 2. Firebase Firestore ('spot_alerts') లో రియల్-టైమ్ సేవ్ (Admin Hub కోసం)
+  // 2. Firebase Firestore ('spot_alerts') లో రియల్-టైమ్ సేవ్ (Labour, Provider & Admin Hub కోసం)
   const fsDb = window.db || (typeof db !== 'undefined' ? db : null);
   if (fsDb) {
-    fsDb.collection("spot_alerts").doc(spotAlertData.id).set({
-      ...spotAlertData,
-      createdAt: firebase.firestore.FieldValue.serverTimestamp()
-    }).catch(err => console.warn("Spot alert cloud sync error:", err));
+    fsDb.collection("spot_alerts").doc(spotAlertData.id).set(spotAlertData)
+      .catch(err => console.warn("Spot alert cloud sync error:", err));
   }
 
   window.closeSpotModal();
