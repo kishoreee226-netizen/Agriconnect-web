@@ -579,12 +579,16 @@ window.AdminHub = (function() {
     );
     if (!ok) return;
 
-    await db.collection('wallet_requests').doc(reqId).update({
-      status: isDep ? 'APPROVED' : 'PAID',
-      approvedAt: new Date().toISOString()
-    });
-    alert(isDep ? "✅ డిపాజిట్ ఆమోదించబడింది!" : "💸 చెల్లింపు (PAID) నమోదు చేయబడింది!");
-  }
+        try {
+      await db.collection('wallet_requests').doc(reqId).update({
+        status: isDep ? 'APPROVED' : 'PAID',
+        approvedAt: new Date().toISOString()
+      });
+      alert(isDep ? "✅ డిపాజిట్ ఆమోదించబడింది!" : "💸 చెల్లింపు (PAID) నమోదు చేయబడింది!");
+    } catch (err) {
+      console.error("Wallet status update error:", err);
+      alert("❌ అప్‌డేట్ సమస్య: " + err.message);
+    }
 
   async function rejectWalletReq(reqId) {
     const db = getDB();
