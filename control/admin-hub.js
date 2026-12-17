@@ -357,11 +357,26 @@ window.AdminHub = (function() {
     render();
   }
 
+    // ఫోన్ నంబర్ ఆధారంగా యూజర్ తాజా ప్రొఫైల్ ఫోటో & పేరు తెచ్చే హెల్పర్
+  function getUserAvatarAndName(phone, fallbackName) {
+    const cleanPhone = String(phone || '').trim();
+    const matchedUser = cleanPhone
+      ? state.users.find(u => String(u.phone || '').trim() === cleanPhone)
+      : null;
+    const displayName = (matchedUser && matchedUser.name) ? matchedUser.name : (fallbackName || 'వినియోగదారుడు');
+    const photo = (matchedUser && (matchedUser.photo || matchedUser.photoUrl)) || '';
+    const avatarHtml = photo
+      ? `<img src="${photo}" alt="${displayName}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #16a34a;flex-shrink:0;">`
+      : `<div style="width:44px;height:44px;border-radius:50%;background:#dcfce7;color:#166534;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;border:2px solid #bbf7d0;flex-shrink:0;">👤</div>`;
+    return { displayName, avatarHtml };
+  }
+
   function render() {
     const box = document.getElementById('adminContentList');
     const query = (document.getElementById('searchQueryInput')?.value || "").toLowerCase().trim();
     const tab = state.currentTab;
 
+    // 1. FARMER / LABOUR / PROVIDER TABS
     if (tab === 'FARMER' || tab === 'LABOUR' || tab === 'PROVIDER') {
       const planFilter = document.getElementById('userPlanFilter')?.value || 'ALL';
       const filtered = state.users.filter(u => {
@@ -383,7 +398,7 @@ window.AdminHub = (function() {
         return;
       }
 
-            box.innerHTML = filtered.map(u => {
+      box.innerHTML = filtered.map(u => {
         const roleClass = tab === 'LABOUR' ? 'labour' : (tab === 'PROVIDER' ? 'provider' : 'farmer');
         const subCat = tab === 'PROVIDER' && u.providerType ? ` (${u.providerType})` : '';
         const onlineNow = isUserOnlineRecently(u);
@@ -430,8 +445,9 @@ window.AdminHub = (function() {
           </div>
         `;
       }).join('');
-
     }
+
+    // 2. TICKETS TAB
     else if (tab === 'TICKETS') {
       const roleFilter = document.getElementById('ticketRoleFilter')?.value || 'ALL';
       const statusFilter = document.getElementById('ticketStatusFilter')?.value || 'ALL';
@@ -439,7 +455,9 @@ window.AdminHub = (function() {
       const filtered = state.tickets.filter(t => {
         if (roleFilter !== 'ALL' && t.senderRole !== roleFilter) return false;
         if (statusFilter !== 'ALL' && t.ticketStatus !== statusFilter) return false;
-        return (t.name || "").toLowerCase().includes(query) ||
+        const { displayName } = getUserAvatarAndName(t.senderPhone, t.name);
+        return displayName.toLowerCase().includes(query) ||
+               (t.name || "").toLowerCase().includes(query) ||
                (t.senderPhone || "").includes(query) ||
                (t.category || "").toLowerCase().includes(query) ||
                (t.message || "").toLowerCase().includes(query);
@@ -453,16 +471,20 @@ window.AdminHub = (function() {
       box.innerHTML = filtered.map(t => {
         const isSolved = t.ticketStatus === 'SOLVED';
         const rClass = t.senderRole === 'LABOUR' ? 'labour' : (t.senderRole === 'PROVIDER' ? 'provider' : 'farmer');
-        const waUrl = buildWhatsAppLink(t.senderPhone, `నమస్తే ${t.name || ''} గారు, మీరు AgriConnect లో పంపిన "${t.category || 'సమస్య'}" టికెట్ గురించి మాట్లాడుతున్నాము.`);
+        const { displayName, avatarHtml } = getUserAvatarAndName(t.senderPhone, t.name);
+        const waUrl = buildWhatsAppLink(t.senderPhone, `నమస్తే ${displayName} గారు, మీరు AgriConnect లో పంపిన "${t.category || 'సమస్య'}" టికెట్ గురించి మాట్లాడుతున్నాము.`);
 
         return `
           <div class="data-card ${isSolved ? 'ticket-solved' : 'ticket-pending'}">
-            <div style="flex:1; min-width:220px;">
-              <strong>${t.name || 'వినియోగదారుడు'}</strong> (${t.senderPhone || '-'})
-              <span class="badge ${rClass}">${t.senderRole}</span>
-              <span class="badge ${isSolved ? 'solved' : 'pending'}">${isSolved ? '✅ SOLVED' : '⏳ PENDING'}</span>
-              <div class="tkt-cat">📌 ${t.category || 'సమస్య'}</div>
-              <p class="card-msg">${t.message || ''}</p>
+            <div style="display:flex;align-items:flex-start;gap:12px;flex:1;min-width:220px;">
+              ${avatarHtml}
+              <div>
+                <strong>${displayName}</strong> (${t.senderPhone || '-'})
+                <span class="badge ${rClass}">${t.senderRole}</span>
+                <span class="badge ${isSolved ? 'solved' : 'pending'}">${isSolved ? '✅ SOLVED' : '⏳ PENDING'}</span>
+                <div class="tkt-cat">📌 ${t.category || 'సమస్య'}</div>
+                <p class="card-msg">${t.message || ''}</p>
+              </div>
             </div>
             <div class="action-btns">
               ${t.senderPhone ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 WhatsApp</a>` : ''}
@@ -475,35 +497,49 @@ window.AdminHub = (function() {
         `;
       }).join('');
     }
+
+    // 3. FEEDBACKS TAB
     else if (tab === 'FEEDBACKS') {
-      const filtered = state.feedbacks.filter(f =>
-        (f.name || "").toLowerCase().includes(query) ||
-        (f.message || "").toLowerCase().includes(query)
-      );
+      const filtered = state.feedbacks.filter(f => {
+        const { displayName } = getUserAvatarAndName(f.phone, f.name);
+        return displayName.toLowerCase().includes(query) ||
+               (f.name || "").toLowerCase().includes(query) ||
+               (f.phone || "").includes(query) ||
+               (f.message || "").toLowerCase().includes(query);
+      });
 
       if (!filtered.length) {
         box.innerHTML = `<p class="empty-msg">ఇంకా అభిప్రాయాలు రాలేదు.</p>`;
         return;
       }
 
-      box.innerHTML = filtered.map(f => `
-        <div class="data-card">
-          <div style="flex:1;">
-            <strong>${f.name || 'వినియోగదారుడు'}</strong> — <span>${'⭐'.repeat(f.rating || 5)}</span>
-            <p class="card-msg">${f.message || ''}</p>
+      box.innerHTML = filtered.map(f => {
+        const { displayName, avatarHtml } = getUserAvatarAndName(f.phone, f.name);
+        return `
+          <div class="data-card">
+            <div style="display:flex;align-items:flex-start;gap:12px;flex:1;">
+              ${avatarHtml}
+              <div>
+                <strong>${displayName}</strong>${f.phone ? ` (${f.phone})` : ''} — <span>${'⭐'.repeat(f.rating || 5)}</span>
+                <p class="card-msg">${f.message || ''}</p>
+              </div>
+            </div>
+            <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('feedbacks', '${f.id}')">డిలీట్</button>
           </div>
-          <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('feedbacks', '${f.id}')">డిలీట్</button>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
-        // render() లోని WALLET ట్యాబ్ లో:
+
+    // 4. WALLET TAB
     else if (tab === 'WALLET') {
-      const filtered = state.walletReqs.filter(w =>
-        (w.name || "").toLowerCase().includes(query) ||
-        (w.phone || "").includes(query) ||
-        (w.utr || "").toLowerCase().includes(query) ||
-        (w.upiId || "").toLowerCase().includes(query)
-      );
+      const filtered = state.walletReqs.filter(w => {
+        const { displayName } = getUserAvatarAndName(w.phone, w.name);
+        return displayName.toLowerCase().includes(query) ||
+               (w.name || "").toLowerCase().includes(query) ||
+               (w.phone || "").includes(query) ||
+               (w.utr || "").toLowerCase().includes(query) ||
+               (w.upiId || "").toLowerCase().includes(query);
+      });
 
       if (!filtered.length) {
         box.innerHTML = `<p class="empty-msg">వాలెట్ డిపాజిట్ / విత్‌డ్రా రిక్వెస్ట్‌లు లేవు.</p>`;
@@ -515,17 +551,21 @@ window.AdminHub = (function() {
       box.innerHTML = filtered.map(w => {
         const isDep = w.type === 'DEPOSIT';
         const isDone = w.status === 'APPROVED' || w.status === 'PAID' || w.status === 'REJECTED';
+        const { displayName, avatarHtml } = getUserAvatarAndName(w.phone, w.name);
         const waUrl = buildWhatsAppLink(
           w.phone,
-          `నమస్తే ${w.name || ''} గారు, AgriConnect లో మీ ₹${w.amount} వాలెట్ ${isDep ? 'డిపాజిట్' : 'విత్‌డ్రాయల్'} (${w.status}) అప్‌డేట్ చేయబడింది.`
+          `నమస్తే ${displayName} గారు, AgriConnect లో మీ ₹${w.amount} వాలెట్ ${isDep ? 'డిపాజిట్' : 'విత్‌డ్రాయల్'} (${w.status}) అప్‌డేట్ చేయబడింది.`
         );
         return `
           <div class="data-card ${isDone ? 'ticket-solved' : 'ticket-pending'}">
-            <div style="flex:1; min-width:220px;">
-              <strong>${isDep ? '🟢 DEPOSIT' : '🔴 WITHDRAW'} — ₹${w.amount}</strong> (${w.name || 'వినియోగదారుడు'} - ${w.phone})
-              <span class="badge ${isDone ? 'solved' : 'pending'}">${w.status}</span>
-              <div class="card-meta">
-                ${isDep ? `🧾 UTR: <b>${w.utr || '-'}</b>` : `📲 UPI ID: <b>${w.upiId || '-'}</b>`} &nbsp;|&nbsp; రోల్: <b>${w.role || 'FARMER'}</b>
+            <div style="display:flex;align-items:flex-start;gap:12px;flex:1;min-width:220px;">
+              ${avatarHtml}
+              <div>
+                <strong>${isDep ? '🟢 DEPOSIT' : '🔴 WITHDRAW'} — ₹${w.amount}</strong> (${displayName} - ${w.phone})
+                <span class="badge ${isDone ? 'solved' : 'pending'}">${w.status}</span>
+                <div class="card-meta">
+                  ${isDep ? `🧾 UTR: <b>${w.utr || '-'}</b>` : `📲 UPI ID: <b>${w.upiId || '-'}</b>`} &nbsp;|&nbsp; రోల్: <b>${w.role || 'FARMER'}</b>
+                </div>
               </div>
             </div>
             <div class="action-btns">
@@ -539,12 +579,15 @@ window.AdminHub = (function() {
       }).join('');
     }
 
+    // 5. ITEMS TAB
     else if (tab === 'ITEMS') {
-      const filtered = state.items.filter(it =>
-        (it.name || "").toLowerCase().includes(query) ||
-        (it.owner || "").toLowerCase().includes(query) ||
-        (it.phone || "").includes(query)
-      );
+      const filtered = state.items.filter(it => {
+        const { displayName } = getUserAvatarAndName(it.phone, it.owner);
+        return (it.name || "").toLowerCase().includes(query) ||
+               displayName.toLowerCase().includes(query) ||
+               (it.owner || "").toLowerCase().includes(query) ||
+               (it.phone || "").includes(query);
+      });
 
       if (!filtered.length) {
         box.innerHTML = `<p class="empty-msg">పరికరాలు/సేవలు కనుగొనబడలేదు.</p>`;
@@ -552,12 +595,16 @@ window.AdminHub = (function() {
       }
 
       box.innerHTML = filtered.map(it => {
-        const waUrl = buildWhatsAppLink(it.phone, `నమస్తే ${it.owner || ''} గారు, AgriConnect లో మీ "${it.name}" లిస్టింగ్ గురించి సంప్రదిస్తున్నాము.`);
+        const { displayName, avatarHtml } = getUserAvatarAndName(it.phone, it.owner);
+        const waUrl = buildWhatsAppLink(it.phone, `నమస్తే ${displayName} గారు, AgriConnect లో మీ "${it.name}" లిస్టింగ్ గురించి సంప్రదిస్తున్నాము.`);
         return `
           <div class="data-card">
-            <div>
-              <strong>${it.name}</strong> — <span class="item-rate">${it.rate}</span>
-              <div class="card-meta">👤 ${it.owner} (${it.phone}) | 📍 ${it.village || '-'}</div>
+            <div style="display:flex;align-items:center;gap:12px;">
+              ${avatarHtml}
+              <div>
+                <strong>${it.name}</strong> — <span class="item-rate">${it.rate}</span>
+                <div class="card-meta">👤 ${displayName} (${it.phone}) | 📍 ${it.village || '-'}</div>
+              </div>
             </div>
             <div class="action-btns">
               ${it.phone ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 WhatsApp</a>` : ''}
