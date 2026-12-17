@@ -1,4 +1,4 @@
-// control/admin-hub.js - Complete Modular Admin Controller (With Live Wallet, Posts & Bookings)
+// control/admin-hub.js - Complete Modular Admin Controller (Features #1 to #5 Integrated)
 
 window.AdminHub = (function() {
   const MASTER_ADMIN_PIN = "852026";
@@ -36,6 +36,15 @@ window.AdminHub = (function() {
     if (!u.isOnline || !u.lastSeen) return false;
     const diffMs = Date.now() - new Date(u.lastSeen).getTime();
     return diffMs >= 0 && diffMs < 3 * 60 * 1000;
+  }
+
+  // Feature #3 Helper: Pro గడువుకు ఇంకా ఎన్ని రోజులు మిగిలి ఉన్నాయో లెక్కించడం
+  function getProDaysLeft(user) {
+    if (!user || !user.proExpiryDate) return null;
+    const exp = new Date(user.proExpiryDate);
+    if (isNaN(exp.getTime())) return null;
+    const diffMs = exp.getTime() - Date.now();
+    return Math.ceil(diffMs / (1000 * 60 * 60 * 24));
   }
 
   function formatShortDate(iso) {
@@ -177,7 +186,6 @@ window.AdminHub = (function() {
     const db = getDB();
     if (!db) return;
 
-    // పాత లిజనర్స్ ఉంటే క్లియర్ చేయడం
     unsubscribers.forEach(fn => { try { fn(); } catch (e) {} });
     unsubscribers = [];
 
@@ -242,15 +250,16 @@ window.AdminHub = (function() {
       syncAllUI();
     }, (err) => console.error("Farmer posts sync error:", err));
 
-        // 7. Farmer Bookings & Provider Accepts రియల్-టైమ్ లిజనర్
+    // 7. Farmer Bookings & Provider Accepts రియల్-టైమ్ లిజనర్
     const unsubBookings = db.collection('farmer_bookings').onSnapshot((bSnap) => {
       state.bookings = bSnap.docs.map(d => ({ id: d.id, ...d.data() }));
       syncAllUI();
     }, (err) => console.error("Bookings sync error:", err));
 
     // 8. Spot Alerts రియల్-టైమ్ లిజనర్
-    const unsubSpots = db.collection('spot_alerts').orderBy('createdAt', 'desc').onSnapshot((snap) => {
+    const unsubSpots = db.collection('spot_alerts').onSnapshot((snap) => {
       state.spotAlerts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      state.spotAlerts.sort((a, b) => (b.id || '').localeCompare(a.id || ''));
       syncAllUI();
     }, (err) => console.warn("Spot alerts listener:", err));
 
@@ -312,8 +321,8 @@ window.AdminHub = (function() {
       .filter(w => w.type !== 'DEPOSIT' && w.status === 'PENDING')
       .reduce((sum, w) => sum + (Number(w.amount) || 0), 0);
 
-    const MONTHLY_PRO_PRICE = 99;   // మీ యాప్ నెలవారీ Pro ధర
-    const YEARLY_PRO_PRICE = 499;   // మీ యాప్ వార్షిక Pro ధర
+    const MONTHLY_PRO_PRICE = 99;
+    const YEARLY_PRO_PRICE = 499;
     const subRevenue = state.users
       .filter(u => u.isPro)
       .reduce((sum, u) => {
@@ -358,34 +367,102 @@ window.AdminHub = (function() {
       sorted.map(([village, cnt]) => `<span class="village-chip">${village} (${cnt})</span>`).join('');
   }
 
-  // 1-Click Excel / CSV Export
-  function exportCSV() {
-    if (!state.users.length) {
-      alert("ఎక్స్‌పోర్ట్ చేయడానికి యూజర్ల డేటా లేదు.");
+  // Feature #5: Multi-Report 1-Click Excel / CSV Export (Users, Posts, Bookings, Wallet, Spot Alerts)
+  function exportCSV(type = 'USERS') {
+    let rows = [];
+    const dateTag = new Date().toISOString().slice(0, 10);
+    const fileName = `AgriConnect_${type}_${dateTag}.csv`;
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+
+    if (type === 'USERS') {
+      rows.push(["Name", "Phone", "Role", "SubCategory", "Village", "PIN", "IsPro", "ProExpiry", "IsVerified", "IsBlocked", "LastSeen"]);
+      state.users.forEach(u => {
+        rows.push([
+          u.name || '',
+          u.phone || '',
+          normalizeRole(u.roleType || u.role),
+          u.providerType || '',
+          u.village || '',
+          u.pin || '',
+          u.isPro ? "YES" : "NO",
+          formatShortDate(u.proExpiryDate),
+          u.isVerified ? "YES" : "NO",
+          u.isBlocked ? "YES" : "NO",
+          formatLastSeen(u.lastSeen)
+        ]);
+      });
+    } else if (type === 'POSTS') {
+      rows.push(["Farmer Name", "Farmer Phone", "Village", "Crop", "Work Type", "Date", "Wage", "Required", "Accepted Count"]);
+      state.posts.forEach(p => {
+        rows.push([
+          p.farmerName || '',
+          p.farmerPhone || '',
+          p.village || '',
+          p.crop || '',
+          p.workType || '',
+          p.workDate || p.date || '',
+          p.wage || 0,
+          p.totalRequired || p.count || 1,
+          (p.confirmedLabours || []).length
+        ]);
+      });
+    } else if (type === 'BOOKINGS') {
+      rows.push(["Item Name", "Rate", "Farmer Name", "Farmer Phone", "Village", "Owner Name", "Owner Phone", "Date", "Duration", "Status"]);
+      state.bookings.forEach(b => {
+        rows.push([
+          b.itemName || '',
+          b.rate || '',
+          b.farmerName || '',
+          b.farmerPhone || '',
+          b.village || '',
+          b.ownerName || '',
+          b.providerPhone || b.phone || '',
+          b.date || '',
+          b.duration || '',
+          b.status || ''
+        ]);
+      });
+    } else if (type === 'WALLET') {
+      rows.push(["Type", "Name", "Phone", "Role", "Amount", "UTR / UPI ID", "Status"]);
+      state.walletReqs.forEach(w => {
+        rows.push([
+          w.type || '',
+          w.name || '',
+          w.phone || '',
+          w.role || '',
+          w.amount || 0,
+          w.type === 'DEPOSIT' ? (w.utr || '') : (w.upiId || ''),
+          w.status || ''
+        ]);
+      });
+    } else if (type === 'SPOTS') {
+      rows.push(["Alert ID", "Service Type", "Quantity", "Wage", "Farmer Name", "Farmer Phone", "Location", "Time", "Status"]);
+      (state.spotAlerts || []).forEach(s => {
+        rows.push([
+          s.id || '',
+          s.roleTarget || '',
+          s.quantity || '',
+          s.wage || 0,
+          s.farmerName || '',
+          s.farmerPhone || '',
+          s.location || '',
+          s.createdAtText || s.createdAt || '',
+          s.status || ''
+        ]);
+      });
+    }
+
+    if (rows.length <= 1) {
+      alert("ఎక్స్‌పోర్ట్ చేయడానికి ఈ విభాగంలో డేటా లేదు.");
       return;
     }
 
-    const headers = ["Name", "Phone", "Role", "SubCategory", "Village", "PIN", "IsPro", "ProExpiry", "IsVerified", "IsBlocked", "LastSeen"];
-    const rows = state.users.map(u => [
-      `"${String(u.name || '').replace(/"/g, '""')}"`,
-      `"${u.phone || ''}"`,
-      `"${normalizeRole(u.roleType || u.role)}"`,
-      `"${u.providerType || ''}"`,
-      `"${String(u.village || '').replace(/"/g, '""')}"`,
-      `"${u.pin || ''}"`,
-      u.isPro ? "YES" : "NO",
-      `"${formatShortDate(u.proExpiryDate)}"`,
-      u.isVerified ? "YES" : "NO",
-      u.isBlocked ? "YES" : "NO",
-      `"${formatLastSeen(u.lastSeen)}"`
-    ].join(","));
-
-    const csvContent = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+    const csvContent = "\uFEFF" + rows.map(r => r.map(esc).join(",")).join("\n");
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `AgriConnect_Users_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = fileName;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -421,6 +498,8 @@ window.AdminHub = (function() {
       searchInput.placeholder = "🔍 రైతు పేరు, పంట, పని రకం, గ్రామం లేదా కూలీ ద్వారా వెతకండి...";
     } else if (tab === 'BOOKINGS') {
       searchInput.placeholder = "🔍 రైతు, యజమాని, పరికరం లేదా స్టేటస్ ద్వారా వెతకండి...";
+    } else if (tab === 'SPOTS') {
+      searchInput.placeholder = "🔍 రైతు పేరు, ఫోన్, గ్రామం లేదా సేవ ద్వారా వెతకండి...";
     } else {
       searchInput.placeholder = "🔍 పరికరం పేరు లేదా యజమాని ఫోన్ ద్వారా వెతకండి...";
     }
@@ -428,7 +507,6 @@ window.AdminHub = (function() {
     render();
   }
 
-  // ఫోన్ నంబర్ ఆధారంగా యూజర్ తాజా ప్రొఫైల్ ఫోటో & పేరు తెచ్చే హెల్పర్
   function getUserAvatarAndName(phone, fallbackName) {
     const cleanPhone = String(phone || '').trim();
     const matchedUser = cleanPhone
@@ -447,7 +525,7 @@ window.AdminHub = (function() {
     const query = (document.getElementById('searchQueryInput')?.value || "").toLowerCase().trim();
     const tab = state.currentTab;
 
-    // 1. FARMER / LABOUR / PROVIDER TABS
+    // 1. FARMER / LABOUR / PROVIDER TABS (With Feature #3: Pro Expiring Soon & Expired Filter)
     if (tab === 'FARMER' || tab === 'LABOUR' || tab === 'PROVIDER') {
       const planFilter = document.getElementById('userPlanFilter')?.value || 'ALL';
       const filtered = state.users.filter(u => {
@@ -461,6 +539,14 @@ window.AdminHub = (function() {
         if (planFilter === 'PRO') return Boolean(u.isPro);
         if (planFilter === 'FREE') return !u.isPro;
         if (planFilter === 'BLOCKED') return Boolean(u.isBlocked);
+        if (planFilter === 'EXPIRING_SOON') {
+          const daysLeft = getProDaysLeft(u);
+          return Boolean(u.isPro) && daysLeft !== null && daysLeft >= 0 && daysLeft <= 7;
+        }
+        if (planFilter === 'EXPIRED') {
+          const daysLeft = getProDaysLeft(u);
+          return daysLeft !== null && daysLeft < 0;
+        }
         return true;
       });
 
@@ -473,8 +559,20 @@ window.AdminHub = (function() {
         const roleClass = tab === 'LABOUR' ? 'labour' : (tab === 'PROVIDER' ? 'provider' : 'farmer');
         const subCat = tab === 'PROVIDER' && u.providerType ? ` (${u.providerType})` : '';
         const onlineNow = isUserOnlineRecently(u);
-        const expiryInfo = (u.isPro && u.proExpiryDate) ? ` | ⏳ గడువు: <b>${formatShortDate(u.proExpiryDate)}</b>` : '';
-        const waUrl = buildWhatsAppLink(u.phone, `నమస్తే ${u.name || ''} గారు, AgriConnect అడ్మిన్ బృందం నుండి సంప్రదిస్తున్నాము.`);
+
+        const daysLeft = getProDaysLeft(u);
+        const isExpiringSoon = u.isPro && daysLeft !== null && daysLeft >= 0 && daysLeft <= 7;
+        const isExpired = daysLeft !== null && daysLeft < 0;
+
+        const expiryInfo = u.proExpiryDate
+          ? ` | ⏳ గడువు: <b style="color:${isExpired ? '#dc2626' : (isExpiringSoon ? '#d97706' : 'inherit')};">${formatShortDate(u.proExpiryDate)}${isExpiringSoon ? ` (${daysLeft} రోజులే!)` : (isExpired ? ' (ముగిసింది)' : '')}</b>`
+          : '';
+
+        const waMsg = (isExpiringSoon || isExpired)
+          ? `నమస్తే ${u.name || ''} గారు, AgriConnect లో మీ Pro సభ్యత్వం గడువు (${formatShortDate(u.proExpiryDate)}) ${isExpired ? 'ముగిసింది' : `ఇంకా ${daysLeft} రోజుల్లో ముగుస్తోంది`}. నిరంతర సేవల కోసం వెంటనే Renew చేసుకోగలరు.`
+          : `నమస్తే ${u.name || ''} గారు, AgriConnect అడ్మిన్ బృందం నుండి సంప్రదిస్తున్నాము.`;
+
+        const waUrl = buildWhatsAppLink(u.phone, waMsg);
         const userPhoto = u.photo || u.photoUrl || '';
         const avatarHtml = userPhoto
           ? `<img src="${userPhoto}" alt="${u.name || 'User'}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #16a34a;flex-shrink:0;">`
@@ -490,6 +588,8 @@ window.AdminHub = (function() {
                 ${onlineNow ? '<span class="badge online">🟢 ONLINE</span>' : ''}
                 ${u.isVerified ? '<span class="badge verified">☑️ VERIFIED</span>' : ''}
                 ${u.isPro ? '<span class="badge pro">👑 PRO</span>' : ''}
+                ${isExpiringSoon ? '<span class="badge pending">⏳ EXPIRING SOON</span>' : ''}
+                ${isExpired ? '<span class="badge blocked">⚠️ EXPIRED</span>' : ''}
                 ${u.isBlocked ? '<span class="badge blocked">⛔ BLOCKED</span>' : ''}
                 <div class="card-meta">
                   📍 ${u.village || '-'} &nbsp;|&nbsp; 🔑 PIN: <b>${u.pin || '----'}</b>${expiryInfo}
@@ -518,7 +618,7 @@ window.AdminHub = (function() {
       }).join('');
     }
 
-    // 2. TICKETS TAB
+    // 2. TICKETS TAB (With Feature #4: Admin Reply Note)
     else if (tab === 'TICKETS') {
       const roleFilter = document.getElementById('ticketRoleFilter')?.value || 'ALL';
       const statusFilter = document.getElementById('ticketStatusFilter')?.value || 'ALL';
@@ -544,21 +644,26 @@ window.AdminHub = (function() {
         const rClass = t.senderRole === 'LABOUR' ? 'labour' : (t.senderRole === 'PROVIDER' ? 'provider' : 'farmer');
         const { displayName, avatarHtml } = getUserAvatarAndName(t.senderPhone, t.name);
         const waUrl = buildWhatsAppLink(t.senderPhone, `నమస్తే ${displayName} గారు, మీరు AgriConnect లో పంపిన "${t.category || 'సమస్య'}" టికెట్ గురించి మాట్లాడుతున్నాము.`);
+        const safeReplyArg = String(t.adminReply || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, ' ');
 
         return `
           <div class="data-card ${isSolved ? 'ticket-solved' : 'ticket-pending'}">
             <div style="display:flex;align-items:flex-start;gap:12px;flex:1;min-width:220px;">
               ${avatarHtml}
-              <div>
+              <div style="flex:1;">
                 <strong>${displayName}</strong> (${t.senderPhone || '-'})
                 <span class="badge ${rClass}">${t.senderRole}</span>
                 <span class="badge ${isSolved ? 'solved' : 'pending'}">${isSolved ? '✅ SOLVED' : '⏳ PENDING'}</span>
                 <div class="tkt-cat">📌 ${t.category || 'సమస్య'}</div>
                 <p class="card-msg">${t.message || ''}</p>
+                ${t.adminReply ? `<div style="margin-top:6px;padding:6px 10px;background:#eff6ff;border-left:3px solid #2563eb;border-radius:6px;font-size:12.5px;color:#1e3a8a;"><b>✍️ అడ్మిన్ రిప్లై:</b> ${t.adminReply}</div>` : ''}
               </div>
             </div>
             <div class="action-btns">
               ${t.senderPhone ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 WhatsApp</a>` : ''}
+              <button type="button" class="btn-sm btn-pro" onclick="AdminHub.replyTicket('${t.id}', '${safeReplyArg}')">
+                ✍️ రిప్లై
+              </button>
               <button type="button" class="btn-sm btn-solve" onclick="AdminHub.toggleTicket('${t.id}', '${isSolved ? 'PENDING' : 'SOLVED'}')">
                 ${isSolved ? '⏳ Re-open' : '✅ Solve చేయండి'}
               </button>
@@ -809,7 +914,7 @@ window.AdminHub = (function() {
       }).join('');
     }
 
-   // 8. SPOT BOOKINGS / ALERTS TAB
+    // 8. SPOT BOOKINGS / ALERTS TAB
     else if (tab === 'SPOTS') {
       const filtered = (state.spotAlerts || []).filter(s => {
         const { displayName } = getUserAvatarAndName(s.farmerPhone, s.farmerName);
@@ -855,7 +960,7 @@ window.AdminHub = (function() {
     }
   }
 
-// APPROVE WALLET REQUEST 
+  // APPROVE WALLET REQUEST
   async function approveWalletReq(reqId) {
     const db = getDB();
     if (!db) return;
@@ -886,7 +991,7 @@ window.AdminHub = (function() {
     }
   }
 
-// REJECT WALLET REQUEST 
+  // REJECT WALLET REQUEST
   async function rejectWalletReq(reqId) {
     const db = getDB();
     if (!db) return;
@@ -963,6 +1068,24 @@ window.AdminHub = (function() {
     alert(shouldBlock ? "⛔ యూజర్ ఖాతా బ్లాక్ చేయబడింది!" : "✅ యూజర్ ఖాతా అన్‌బ్లాక్ చేయబడింది.");
   }
 
+  // Feature #4: Admin Reply Note to Ticket
+  async function replyTicket(ticketId, existingReply) {
+    const db = getDB();
+    if (!db) return;
+    const replyText = prompt("రైతు/యూజర్‌కు పంపవలసిన సమాధానం (Admin Reply) రాయండి:", existingReply || "");
+    if (replyText === null) return;
+    try {
+      await db.collection('support_tickets').doc(ticketId).update({
+        adminReply: replyText.trim(),
+        status: 'SOLVED',
+        resolvedAt: new Date().toISOString()
+      });
+      alert("✅ మీ సమాధానం (Reply) సేవ్ చేయబడింది!");
+    } catch (e) {
+      alert("❌ రిప్లై సేవ్ సమస్య: " + e.message);
+    }
+  }
+
   async function toggleTicket(ticketId, nextStatus) {
     const db = getDB();
     if (!db) return;
@@ -979,7 +1102,6 @@ window.AdminHub = (function() {
     await db.collection(col).doc(docId).delete();
   }
 
-  // రైతు యాప్ ట్యాబ్ నుండి అడ్మిన్ ట్యాబ్‌కు తిరిగి వచ్చిన వెంటనే (రీఫ్రెష్ లేకుండా) లైవ్ సింక్ చేయడం
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && sessionStorage.getItem('agri_admin_unlocked') === 'true') {
       loadAllData();
@@ -1030,6 +1152,7 @@ window.AdminHub = (function() {
     togglePro,
     changePin,
     toggleBlock,
+    replyTicket,
     toggleTicket,
     deleteDoc,
     resolveSpotAlert
