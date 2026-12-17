@@ -588,6 +588,31 @@ window.lockBookingEscrow = async function(bookingId, amount, itemName) {
 };
 
 // 9. ⚡ స్పాట్ బుకింగ్ ఫంక్షన్స్
+window.openSpotModal = function() {
+  let modal = document.getElementById("spot-booking-modal");
+  if (!modal) {
+    const tpl = document.getElementById("spot-booking-modal-template") || document.getElementById("farmer-spot-modal-template");
+    if (tpl) {
+      document.body.appendChild(tpl.content.cloneNode(true));
+      modal = document.getElementById("spot-booking-modal");
+    }
+  }
+  if (modal) {
+    modal.classList.remove("is-hidden");
+    modal.style.display = "flex";
+  } else {
+    alert("Error: spot-booking-modal HTML లో కనుగొనబడలేదు!");
+  }
+};
+
+window.closeSpotModal = function() {
+  const modal = document.getElementById("spot-booking-modal");
+  if (modal) {
+    modal.style.display = "none";
+    modal.classList.add("is-hidden");
+  }
+};
+
 window.submitSpotAlert = function() {
   const typeSelect = document.getElementById("spot-service-type");
   const qtyInput = document.getElementById("spot-quantity");
