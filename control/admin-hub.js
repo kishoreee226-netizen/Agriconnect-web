@@ -1000,6 +1000,21 @@ window.AdminHub = (function() {
     });
   }
 
+  async function resolveSpotAlert(id) {
+    const db = getDB();
+    if (!db) return;
+    try {
+      await db.collection('spot_alerts').doc(id).update({ status: 'RESOLVED' });
+      if (typeof showToast === 'function') {
+        showToast('✅ స్పాట్ అలర్ట్ పూర్తయినట్లు మార్చబడింది');
+      } else {
+        alert('✅ స్పాట్ అలర్ట్ పూర్తయినట్లు మార్చబడింది');
+      }
+    } catch (e) {
+      alert('Error: ' + e.message);
+    }
+  }
+
   return {
     unlock,
     lock,
@@ -1016,7 +1031,8 @@ window.AdminHub = (function() {
     changePin,
     toggleBlock,
     toggleTicket,
-    deleteDoc
+    deleteDoc,
+    resolveSpotAlert
   };
 
 })();
