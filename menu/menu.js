@@ -546,116 +546,37 @@ window.handleDrawerNotificationClick = async function () {
 
 setTimeout(window.updateDrawerNotificationStatus, 1000);
 
-// 10. ==================== ACCOUNT SETTINGS ====================
-// ==================== ACCOUNT SETTINGS (AgriDB & Live Dashboard Sync) ====================
+// 10. ==================== ACCOUNT SETTINGS (Synced with auth.js & AppState) ====================
 (function () {
   "use strict";
 
   const AgriSettings = {
     pendingPhotoBase64: null,
-    resolvedDocId: null,
-    resolvedRole: null,
 
-    // 1. ప్రస్తుతం లాగిన్ అయిన యూజర్ & రోల్ గుర్తించడం
+    // 1. auth.js లోని AppState & agri_user_profile నుండి అసలు యూజర్ తీసుకోవడం
     getCurrentUser() {
-      if (window.AuthModule) {
-        if (typeof window.AuthModule.getCurrentUser === "function") {
-          const u = window.AuthModule.getCurrentUser();
-          if (u && (u.phone || u.mobile)) return { ...u, phone: String(u.phone || u.mobile).trim() };
+      if (window.AppState && window.AppState.isLoggedIn && window.AppState.userProfile) {
+        return window.AppState.userProfile;
+      }
+      try {
+        const saved = localStorage.getItem("agri_user_profile");
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.phone) return parsed;
         }
-        const cand = window.AuthModule.currentUser || window.AuthModule.user;
-        if (cand && (cand.phone || cand.mobile)) {
-          return { ...cand, phone: String(cand.phone || cand.mobile).trim() };
-        }
-      }
-
-      for (const g of [window.currentUser, window.loggedInUser, window.agriUser]) {
-        if (g && (g.phone || g.mobile)) return { ...g, phone: String(g.phone || g.mobile).trim() };
-      }
-
-      for (const store of [localStorage, sessionStorage]) {
-        try {
-          for (let i = 0; i < store.length; i++) {
-            const key = store.key(i);
-            const val = store.getItem(key);
-            if (!val) continue;
-            if (val.startsWith("{")) {
-              const parsed = JSON.parse(val);
-              const uObj = parsed.user || parsed;
-              const ph = uObj.phone || uObj.mobile;
-              if (ph && /^\d{10}$/.test(String(ph).trim())) {
-                return { ...uObj, phone: String(ph).trim() };
-              }
-            } else if (/^\d{10}$/.test(val.trim()) && /phone|user|auth|agri|login/i.test(key)) {
-              return { phone: val.trim() };
-            }
-          }
-        } catch (e) {}
-      }
-
-      const phoneInput = document.querySelector("#userPhone, #farmerPhone, #labourPhone, #providerPhone, input[readonly][value]");
-      if (phoneInput && /^\d{10}$/.test(String(phoneInput.value).trim())) {
-        return { phone: String(phoneInput.value).trim() };
-      }
+      } catch (e) {}
       return null;
     },
 
-    // Firestore లోని 'users' కలెక్షన్‌లో ఈ ఫోన్ నంబర్ ఏ డాక్యుమెంట్ ID తో ఉందో ఖచ్చితంగా కనుక్కోవడం
-    async findUserDoc(phone, roleHint = "") {
-      const db = window.db || (window.firebase && firebase.firestore());
-      if (!db) return null;
-
-      const cleanPhone = String(phone).trim();
-      const possibleIds = [];
-      if (roleHint) possibleIds.push(`${roleHint.toUpperCase()}_${cleanPhone}`);
-      possibleIds.push(cleanPhone, `FARMER_${cleanPhone}`, `LABOUR_${cleanPhone}`, `PROVIDER_${cleanPhone}`);
-
-      // ముందుగా డైరెక్ట్ డాక్యుమెంట్ IDs చెక్ చేయడం
-      for (const docId of [...new Set(possibleIds)]) {
-        try {
-          const snap = await db.collection("users").doc(docId).get();
-          if (snap.exists) {
-            return { docId: snap.id, data: snap.data() };
-          }
-        } catch (e) {}
-      }
-
-      // లేకపోతే phone ఫీల్డ్ ద్వారా Query చేసి అసలు డాక్యుమెంట్ పట్టడం
-      try {
-        const qSnap = await db.collection("users").where("phone", "==", cleanPhone).get();
-        if (!qSnap.empty) {
-          let chosen = qSnap.docs[0];
-          if (roleHint) {
-            const match = qSnap.docs.find((d) => String(d.data().role || "").toUpperCase() === roleHint.toUpperCase());
-            if (match) chosen = match;
-          }
-          return { docId: chosen.id, data: chosen.data() };
-        }
-      } catch (e) {}
-
-      return { docId: cleanPhone, data: {} };
-    },
-
-    // లాగిన్ స్టేటస్ బట్టి మెనూలో Settings బటన్ చూపించడం / దాచడం
+    // లాగిన్ అయితేనే మెనూలో Settings చూపించడం
     syncMenuVisibility() {
       const settingsItem = document.getElementById("drawerSettingsNavItem");
-      const logoutItem = document.getElementById("drawerLogoutNavItem");
       if (!settingsItem) return;
-
-      let isLoggedIn = false;
-      if (window.AuthModule && typeof window.AuthModule.isLoggedIn === "function") {
-        isLoggedIn = Boolean(window.AuthModule.isLoggedIn());
-      } else if (logoutItem) {
-        const logoutStyle = window.getComputedStyle(logoutItem);
-        isLoggedIn = logoutStyle.display !== "none" && !logoutItem.classList.contains("hidden");
-      } else {
-        isLoggedIn = Boolean(this.getCurrentUser());
-      }
-
-      settingsItem.style.setProperty("display", isLoggedIn ? "flex" : "none", "important");
+      const loggedIn = Boolean(window.AppState && window.AppState.isLoggedIn && this.getCurrentUser());
+      settingsItem.style.setProperty("display", loggedIn ? "flex" : "none", "important");
     },
 
-    // 2. సెట్టింగ్స్ పాప్-అప్ తెరవడం
+    // 2. సెట్టింగ్స్ బాటమ్ పాప్-అప్ తెరవడం
     async open() {
       if (typeof window.closeAgriMenu === "function") window.closeAgriMenu();
 
@@ -675,19 +596,25 @@ setTimeout(window.updateDrawerNotificationStatus, 1000);
       overlay.classList.add("active");
       overlay.style.display = "flex";
 
-      const found = await this.findUserDoc(localUser.phone, localUser.role || "");
-      this.resolvedDocId = found ? found.docId : localUser.phone;
-      const user = { ...localUser, ...(found ? found.data : {}) };
-      this.resolvedRole = (user.role || "").toUpperCase();
+      const cleanPhone = String(localUser.phone).trim();
+      let user = { ...localUser };
+
+      try {
+        if (window.db && window.db.collection) {
+          const snap = await window.db.collection("users").doc(cleanPhone).get();
+          if (snap.exists) user = { ...user, ...snap.data() };
+        }
+      } catch (err) {
+        console.warn("Settings Firestore load fallback:", err);
+      }
 
       this.pendingPhotoBase64 = user.photo || user.photoUrl || "";
       const safeName = (user.name || "").replace(/"/g, "&quot;");
-      const safeVillage = (user.village || user.city || "").replace(/"/g, "&quot;");
-this.lastLoadedVillage = user.village || user.city || "";
+      const safeVillage = (user.village || "").replace(/"/g, "&quot;");
+      const role = String(user.roleType || user.role || "FARMER").toUpperCase();
       const roleLabel =
-        this.resolvedRole === "FARMER" ? "🌾 రైతు" :
-        this.resolvedRole === "LABOUR" ? "👷 కూలీ" :
-        this.resolvedRole === "PROVIDER" ? "🚜 ప్రొవైడర్" : "👤 సభ్యుడు";
+        role === "LABOUR" ? "👷 కూలీ (Labour)" :
+        role === "PROVIDER" ? "🚜 యజమాని (Provider)" : "🌾 రైతు (Farmer)";
 
       const avatarPreview = this.pendingPhotoBase64
         ? `<img id="setPhotoPreviewImg" src="${this.pendingPhotoBase64}" style="width:76px;height:76px;border-radius:50%;object-fit:cover;border:3px solid #16a34a;">`
@@ -695,7 +622,7 @@ this.lastLoadedVillage = user.village || user.city || "";
 
       bodyEl.innerHTML = `
         <div style="display:flex;flex-direction:column;gap:14px;padding-bottom:10px;">
-          <!-- 1. PROFILE SETTINGS CARD -->
+          <!-- 1. PROFILE SETTINGS -->
           <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:14px;">
             <div style="font-size:14px;font-weight:800;color:#1b5e20;margin-bottom:10px;">👤 ప్రొఫైల్ వివరాలు (${roleLabel})</div>
 
@@ -706,7 +633,7 @@ this.lastLoadedVillage = user.village || user.city || "";
                   📷 ఫోటో మార్చండి
                 </label>
                 <input type="file" id="setPhotoInput" accept="image/*" style="display:none;" onchange="AgriSettings.handlePhotoSelect(event)">
-                <div style="font-size:11px;color:#64748b;margin-top:4px;">మొబైల్: <b>${user.phone}</b> (మార్చలేరు)</div>
+                <div style="font-size:11px;color:#64748b;margin-top:4px;">మొబైల్: <b>${cleanPhone}</b> (మార్చలేరు)</div>
               </div>
             </div>
 
@@ -718,13 +645,13 @@ this.lastLoadedVillage = user.village || user.city || "";
             <input type="text" id="setVillageInput" value="${safeVillage}" placeholder="మీ గ్రామం పేరు"
               style="width:100%;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;margin-bottom:12px;box-sizing:border-box;">
 
-            <button type="button" id="btnSaveProfileSet" onclick="AgriSettings.saveProfile('${user.phone}')"
+            <button type="button" id="btnSaveProfileSet" onclick="AgriSettings.saveProfile('${cleanPhone}')"
               style="width:100%;background:#1b5e20;color:#fff;border:none;padding:11px;border-radius:10px;font-size:14px;font-weight:800;cursor:pointer;">
               ✅ ప్రొఫైల్ సేవ్ చేయండి
             </button>
           </div>
 
-          <!-- 2. PIN CHANGE CARD -->
+          <!-- 2. PIN CHANGE -->
           <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:14px;">
             <div style="font-size:14px;font-weight:800;color:#0369a1;margin-bottom:10px;">🔐 4-డిజిట్ లాగిన్ PIN మార్పు</div>
 
@@ -735,7 +662,7 @@ this.lastLoadedVillage = user.village || user.city || "";
             <input type="password" id="setConfirmPinInput" maxlength="4" inputmode="numeric" placeholder="కొత్త PIN మళ్ళీ నమోదు చేయండి"
               style="width:100%;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;margin-bottom:10px;box-sizing:border-box;">
 
-            <button type="button" id="btnSavePinSet" onclick="AgriSettings.changePin('${user.phone}')"
+            <button type="button" id="btnSavePinSet" onclick="AgriSettings.changePin('${cleanPhone}')"
               style="width:100%;background:#0284c7;color:#fff;border:none;padding:11px;border-radius:10px;font-size:14px;font-weight:800;cursor:pointer;">
               🔑 కొత్త PIN మార్చండి
             </button>
@@ -754,7 +681,7 @@ this.lastLoadedVillage = user.village || user.city || "";
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement("canvas");
-          const maxDim = 220;
+          const maxDim = 200;
           let w = img.width;
           let h = img.height;
           if (w > h) {
@@ -779,132 +706,51 @@ this.lastLoadedVillage = user.village || user.city || "";
       reader.readAsDataURL(file);
     },
 
-        // 4. సేవ్ చేసిన వెంటనే డ్యాష్‌బోర్డ్ ప్రొఫైల్ కార్డ్ & ఫారమ్స్ లైవ్‌గా అప్‌డేట్ చేయడం
-    refreshDashboardUI({ name, village, photo }) {
-      const oldVillage = (this.lastLoadedVillage || "").trim();
+    // 4. డ్యాష్‌బోర్డ్ ప్రొఫైల్ కార్డ్‌లోని నీలిరంగు 👤 సర్కిల్‌లో ఫోటో వేయడం
+    applyAvatarPhoto(photo) {
+      if (!photo) return;
 
-      // A. localStorage / sessionStorage / AuthModule అప్‌డేట్
-      for (const store of [localStorage, sessionStorage]) {
-        try {
-          for (let i = 0; i < store.length; i++) {
-            const key = store.key(i);
-            const val = store.getItem(key);
-            if (val && val.startsWith("{")) {
-              const parsed = JSON.parse(val);
-              const target = parsed.user || parsed;
-              if (target && (target.phone || target.mobile)) {
-                target.name = name;
-                target.village = village;
-                target.city = village;
-                if (photo) {
-                  target.photo = photo;
-                  target.photoUrl = photo;
-                  target.avatar = photo;
-                }
-                store.setItem(key, JSON.stringify(parsed));
-              }
-            }
-          }
-        } catch (e) {}
-      }
-
-      if (window.AuthModule) {
-        const uObj = window.AuthModule.currentUser || window.AuthModule.user;
-        if (uObj) {
-          uObj.name = name;
-          uObj.village = village;
-          uObj.city = village;
-          if (photo) {
-            uObj.photo = photo;
-            uObj.photoUrl = photo;
-          }
-        }
-        if (typeof window.AuthModule.updateProfileUI === "function") {
-          window.AuthModule.updateProfileUI();
-        } else if (typeof window.AuthModule.renderAuthUI === "function") {
-          window.AuthModule.renderAuthUI();
-        }
-      }
-
-      // B. పేరు అప్‌డేట్
-      document.querySelectorAll("#profileName, #loggedUserName, #dashUserName, .profile-name, .user-card-name")
-        .forEach((el) => { el.textContent = name; });
-
-      // C. ఊరు / గ్రామం (Village) అప్‌డేట్ (IDs + ప్రొఫైల్ కార్డ్ లో 📍 పక్కన ఉన్న టెక్స్ట్)
-      if (village) {
-        document.querySelectorAll("#profileVillage, #userVillage, #loggedUserVillage, #dashUserVillage, #profileCity, .profile-village")
-          .forEach((el) => { el.textContent = village; });
-
-        // ప్రొఫైల్ కార్డ్ లో 📍 (Pin icon) ఉన్న ఎలిమెంట్ పక్కన ఊరు పేరు మార్చడం
-        const logoutBtn = document.querySelector("#logoutBtn, button[onclick*='logout' i]");
-        const profileCard = logoutBtn ? logoutBtn.closest("div[class*='card'], div[style*='border-radius']") : null;
-        if (profileCard) {
-          profileCard.querySelectorAll("span, div, p").forEach((el) => {
-            if (el.children.length === 0) {
-              const txt = el.textContent.trim();
-              if (txt.includes("📍")) {
-                el.textContent = `📍 ${village}`;
-              } else if (oldVillage && txt === oldVillage) {
-                el.textContent = village;
-              }
-            }
-          });
-        }
-      }
-
-      // D. ప్రొఫైల్ ఫోటో అప్‌డేట్ (IDs + ప్రొఫైల్ కార్డ్ లోని 👤 అవతార్ సర్కిల్)
-      if (photo) {
-        document.querySelectorAll("#profileAvatar, #userAvatar, #userAvatarImg, #loggedUserPhoto, .profile-avatar img")
-          .forEach((el) => {
-            if (el.tagName === "IMG") {
-              el.src = photo;
-              el.style.display = "block";
-            } else {
-              el.innerHTML = `<img src="${photo}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">`;
-            }
-          });
-
-        const logoutBtn = document.querySelector("#logoutBtn, button[onclick*='logout' i]");
-        const profileCard = logoutBtn ? logoutBtn.closest("div[class*='card'], div[style*='border-radius']") : null;
-        if (profileCard) {
-          // ప్రొఫైల్ కార్డ్ లోని మొదటి చిన్న సర్కిల్ / అవతార్ బాక్స్ లో ఫోటో పెట్టడం
-          const avatarBox = profileCard.querySelector("img, [id*='avatar' i], [class*='avatar' i]");
-          if (avatarBox) {
-            if (avatarBox.tagName === "IMG") {
-              avatarBox.src = photo;
-            } else {
-              avatarBox.style.padding = "0";
-              avatarBox.style.overflow = "hidden";
-              avatarBox.innerHTML = `<img src="${photo}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;">`;
-            }
+      // తెలిసిన IDs / Classes
+      document.querySelectorAll("#profileAvatar, #userAvatar, #userAvatarImg, #loggedUserPhoto, #profileAvatarPlaceholder, .profile-avatar, .user-avatar")
+        .forEach((el) => {
+          if (el.tagName === "IMG") {
+            el.src = photo;
+            el.style.display = "block";
           } else {
-            // 👤 ఎమోజీ ఉన్న డివ్ ని గుర్తించి అందులో ఫోటో పెట్టడం
-            profileCard.querySelectorAll("div, span").forEach((el) => {
-              if (el.children.length === 0 && el.textContent.trim() === "👤") {
-                el.style.padding = "0";
-                el.style.overflow = "hidden";
-                el.innerHTML = `<img src="${photo}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;">`;
-              }
-            });
+            el.style.padding = "0";
+            el.style.overflow = "hidden";
+            el.innerHTML = `<img src="${photo}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;">`;
           }
-        }
-      }
+        });
 
-      // E. ఫారమ్‌లలో ఉన్న పేరు & ఊరు ఇన్‌పుట్స్ మార్చడం
-      document.querySelectorAll("#farmerName, #labourName, #providerName").forEach((inp) => { inp.value = name; });
-      if (village) {
-        document.querySelectorAll("#farmerVillage, #labourVillage, #providerVillage, #farmerCity, #labourCity, #providerCity, input[placeholder*='గ్రామం'], input[placeholder*='ఊరు']")
-          .forEach((inp) => { inp.value = village; });
-        if (oldVillage) {
-          document.querySelectorAll("input[type='text']").forEach((inp) => {
-            if (inp.value.trim() === oldVillage) inp.value = village;
+      // "లాగౌట్" బటన్ ఉన్న ప్రొఫైల్ కార్డ్ లోని నీలిరంగు సర్కిల్ అవతార్‌ను పట్టుకుని ఫోటో వేయడం
+      const logoutBtn = Array.from(document.querySelectorAll("button")).find((b) => /లాగౌట్|logout/i.test(b.textContent));
+      if (logoutBtn) {
+        let card = logoutBtn.parentElement;
+        while (card && card !== document.body) {
+          const circles = Array.from(card.querySelectorAll("div, span, img")).filter((el) => {
+            if (el === logoutBtn || el.contains(logoutBtn)) return false;
+            const r = el.getBoundingClientRect();
+            const br = window.getComputedStyle(el).borderRadius;
+            return r.width >= 38 && r.width <= 95 && Math.abs(r.width - r.height) <= 10 && (br.includes("50%") || parseFloat(br) >= 20);
           });
+          if (circles.length > 0) {
+            const target = circles[0];
+            if (target.tagName === "IMG") {
+              target.src = photo;
+            } else {
+              target.style.padding = "0";
+              target.style.overflow = "hidden";
+              target.innerHTML = `<img src="${photo}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;">`;
+            }
+            break;
+          }
+          card = card.parentElement;
         }
       }
-      this.lastLoadedVillage = village;
     },
 
-    // 5. ప్రొఫైల్ వివరాలను AgriDB ద్వారా Firebase లో సేవ్ చేయడం
+    // 5. ప్రొఫైల్ సేవ్ చేయడం (AppState + localStorage + Firestore + Live UI)
     async saveProfile(phone) {
       const name = (document.getElementById("setNameInput")?.value || "").trim();
       const village = (document.getElementById("setVillageInput")?.value || "").trim();
@@ -914,31 +760,45 @@ this.lastLoadedVillage = user.village || user.city || "";
         alert("⚠️ దయచేసి మీ పేరు నమోదు చేయండి.");
         return;
       }
+      if (!village) {
+        alert("⚠️ దయచేసి మీ గ్రామం పేరు నమోదు చేయండి.");
+        return;
+      }
 
       try {
         if (btn) { btn.disabled = true; btn.textContent = "⏳ సేవ్ అవుతోంది..."; }
 
-        const updates = { name, village, city: village };
+        const currentProfile = this.getCurrentUser() || { phone };
+        const updatedProfile = {
+          ...currentProfile,
+          name,
+          village,
+          updatedAt: new Date().toISOString(),
+        };
         if (this.pendingPhotoBase64) {
-          updates.photo = this.pendingPhotoBase64;
-          updates.photoUrl = this.pendingPhotoBase64;
+          updatedProfile.photo = this.pendingPhotoBase64;
+          updatedProfile.photoUrl = this.pendingPhotoBase64;
         }
 
-        const targetDocId = this.resolvedDocId || String(phone).trim();
-
+        // A. Firestore 'users/{phone}' లో సేవ్ చేయడం
         if (window.AgriDB && typeof window.AgriDB.saveRecord === "function") {
-          await window.AgriDB.saveRecord("users", updates, targetDocId);
-        } else if (window.db) {
-          await window.db.collection("users").doc(targetDocId).set({
-            ...updates,
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-          }, { merge: true });
-        } else {
-          throw new Error("Database కనెక్ట్ కాలేదు.");
+          await window.AgriDB.saveRecord("users", updatedProfile, String(phone));
+        } else if (window.db && window.db.collection) {
+          await window.db.collection("users").doc(String(phone)).set(updatedProfile, { merge: true });
         }
 
-        // డ్యాష్‌బోర్డ్ కార్డ్ & లోకల్ స్టోరేజ్ వెంటనే అప్‌డేట్ చేయడం
-        this.refreshDashboardUI({ name, village, photo: this.pendingPhotoBase64 });
+        // B. auth.js లోని AppState & localStorage అప్‌డేట్ చేయడం
+        if (window.AppState) {
+          window.AppState.userProfile = updatedProfile;
+        }
+        localStorage.setItem("agri_user_profile", JSON.stringify(updatedProfile));
+        localStorage.setItem("agri_last_user", JSON.stringify(updatedProfile));
+
+        // C. డ్యాష్‌బోర్డ్ కార్డ్ & ఫారమ్ రీఫ్రెష్ చేయడం + ఫోటో అప్లై చేయడం
+        if (typeof window.applyUserRoleView === "function") {
+          window.applyUserRoleView();
+        }
+        setTimeout(() => this.applyAvatarPhoto(updatedProfile.photo), 120);
 
         if (typeof window.closeMenuBottomPopup === "function") window.closeMenuBottomPopup(null);
         if (window.showAgriToast) window.showAgriToast("✅ ప్రొఫైల్ వివరాలు & ఫోటో విజయవంతంగా అప్‌డేట్ అయ్యాయి!");
@@ -950,7 +810,6 @@ this.lastLoadedVillage = user.village || user.city || "";
         if (btn) { btn.disabled = false; btn.textContent = "✅ ప్రొఫైల్ సేవ్ చేయండి"; }
       }
     },
-
 
     // 6. 4-డిజిట్ PIN మార్చడం
     async changePin(phone) {
@@ -975,26 +834,30 @@ this.lastLoadedVillage = user.village || user.city || "";
       try {
         if (btn) { btn.disabled = true; btn.textContent = "⏳ తనిఖీ చేస్తోంది..."; }
 
-        const db = window.db || (window.firebase && firebase.firestore());
-        const targetDocId = this.resolvedDocId || String(phone).trim();
-        const docRef = db.collection("users").doc(targetDocId);
+        const docRef = window.db.collection("users").doc(String(phone));
         const snap = await docRef.get();
-
         if (!snap.exists) {
           alert("❌ యూజర్ ఖాతా కనుగొనబడలేదు.");
           return;
         }
 
-        const savedPin = String(snap.data().pin || "");
-        if (savedPin !== oldPin) {
+        if (String(snap.data().pin || "") !== oldPin) {
           alert("❌ మీరు నమోదు చేసిన పాత PIN తప్పు!");
           return;
         }
 
-        if (window.AgriDB && typeof window.AgriDB.saveRecord === "function") {
-          await window.AgriDB.saveRecord("users", { pin: newPin }, targetDocId);
-        } else {
-          await docRef.update({ pin: newPin });
+        await docRef.update({
+          pin: newPin,
+          updatedAt: new Date().toISOString(),
+        });
+
+        // AppState & localStorage లో కూడా కొత్త PIN అప్‌డేట్ చేయడం
+        const cur = this.getCurrentUser();
+        if (cur) {
+          cur.pin = newPin;
+          if (window.AppState) window.AppState.userProfile = cur;
+          localStorage.setItem("agri_user_profile", JSON.stringify(cur));
+          localStorage.setItem("agri_last_user", JSON.stringify(cur));
         }
 
         document.getElementById("setOldPinInput").value = "";
@@ -1015,21 +878,36 @@ this.lastLoadedVillage = user.village || user.city || "";
 
   window.AgriSettings = AgriSettings;
 
-  function bindSettingsSync() {
+  // పేజీ లోడ్/రీఫ్రెష్ అయిన ప్రతిసారీ సేవ్ అయిన ఫోటోను డ్యాష్‌బోర్డ్ కార్డ్ పై ఉంచడం
+  function initSettingsHooks() {
     AgriSettings.syncMenuVisibility();
-    const drawer = document.getElementById("agriDrawerPanel");
-    if (drawer && window.MutationObserver) {
-      new MutationObserver(() => AgriSettings.syncMenuVisibility()).observe(drawer, {
-        attributes: true,
-        attributeFilter: ["class", "aria-hidden", "style"],
-      });
+
+    const u = AgriSettings.getCurrentUser();
+    if (u && (u.photo || u.photoUrl)) {
+      AgriSettings.applyAvatarPhoto(u.photo || u.photoUrl);
     }
+
+    // applyUserRoleView రన్ అయిన ప్రతిసారీ ఫోటో రీ-అప్లై చేయడం
+    if (typeof window.applyUserRoleView === "function" && !window.applyUserRoleView._photoWrapped) {
+      const origFn = window.applyUserRoleView;
+      window.applyUserRoleView = function (...args) {
+        const res = origFn.apply(this, args);
+        const cur = AgriSettings.getCurrentUser();
+        if (cur && (cur.photo || cur.photoUrl)) {
+          setTimeout(() => AgriSettings.applyAvatarPhoto(cur.photo || cur.photoUrl), 60);
+        }
+        AgriSettings.syncMenuVisibility();
+        return res;
+      };
+      window.applyUserRoleView._photoWrapped = true;
+    }
+
     setInterval(() => AgriSettings.syncMenuVisibility(), 800);
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", bindSettingsSync);
+    document.addEventListener("DOMContentLoaded", () => setTimeout(initSettingsHooks, 300));
   } else {
-    bindSettingsSync();
+    setTimeout(initSettingsHooks, 300);
   }
 })();
