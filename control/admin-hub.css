@@ -71,27 +71,33 @@ body { margin: 0; background: #f1f5f9; color: #1e293b; padding-bottom: 40px; }
 
 .container { max-width: 980px; margin: 16px auto; padding: 0 14px; }
 
-/* KPI Stats Grid (3 Columns x 2 Rows) */
+/* Mobile-Responsive 3x3 KPI Grid (No Horizontal Cut-off) */
 .stats-grid {
-  display: grid; grid-template-columns: repeat(3, 1fr);
-  gap: 8px; margin-bottom: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
 }
-.stat-card {
-  background: #fff; padding: 10px 8px; border-radius: 10px;
-  border-top: 3px solid #16a34a; box-shadow: 0 2px 5px rgba(0,0,0,0.04);
-  text-align: center;
-}
-.stat-card.kpi-pro { border-top-color: #f59e0b; }
-.stat-card.kpi-tkt-total { border-top-color: #6366f1; }
-.stat-card.kpi-tkt-solved { border-top-color: #16a34a; }
-.stat-card.kpi-tkt-pending { border-top-color: #ef4444; }
-.stat-card.kpi-feedback { border-top-color: #8b5cf6; }
 
-.stat-card h4 {
-  margin: 0; font-size: 11px; color: #64748b;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+.stats-grid .stat-card {
+  min-width: 0;
+  padding: 10px 6px;
+  box-sizing: border-box;
 }
-.stat-card .num { font-size: 19px; font-weight: 800; color: #0f172a; margin-top: 3px; }
+
+.stats-grid .stat-card h4 {
+  font-size: 11px;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stats-grid .stat-card .num {
+  font-size: 18px;
+  margin-top: 4px;
+}
 
 /* Village Breakdown Bar */
 .village-strip {
