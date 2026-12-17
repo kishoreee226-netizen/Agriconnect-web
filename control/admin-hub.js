@@ -589,6 +589,7 @@ window.AdminHub = (function() {
       console.error("Wallet status update error:", err);
       alert("❌ అప్‌డేట్ సమస్య: " + err.message);
     }
+}
 
   async function rejectWalletReq(reqId) {
     const db = getDB();
