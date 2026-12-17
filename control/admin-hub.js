@@ -1,4 +1,4 @@
-// control/admin-hub.js - Complete Modular Admin Controller (With Live Wallet Requests)
+// control/admin-hub.js - Complete Modular Admin Controller (With Live Wallet, Posts & Bookings)
 
 window.AdminHub = (function() {
   const MASTER_ADMIN_PIN = "852026";
@@ -10,6 +10,8 @@ window.AdminHub = (function() {
     feedbacks: [],
     items: [],
     walletReqs: [],
+    posts: [],
+    bookings: [],
     currentTab: 'FARMER'
   };
 
@@ -232,7 +234,20 @@ window.AdminHub = (function() {
       syncAllUI();
     }, (err) => console.error("Wallet requests sync error:", err));
 
-    unsubscribers.push(unsubUsers, unsubTickets, unsubFeedbacks, unsubItems, unsubWallet);
+    // 6. Farmer Posted Jobs & Labour Accepts రియల్-టైమ్ లిజనర్
+    const unsubPosts = db.collection('farmer_posted_jobs').onSnapshot((pSnap) => {
+      state.posts = pSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      state.posts.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+      syncAllUI();
+    }, (err) => console.error("Farmer posts sync error:", err));
+
+    // 7. Farmer Bookings & Provider Accepts రియల్-టైమ్ లిజనర్
+    const unsubBookings = db.collection('farmer_bookings').onSnapshot((bSnap) => {
+      state.bookings = bSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      syncAllUI();
+    }, (err) => console.error("Bookings sync error:", err));
+
+    unsubscribers.push(unsubUsers, unsubTickets, unsubFeedbacks, unsubItems, unsubWallet, unsubPosts, unsubBookings);
   }
 
   function updateKPIs() {
@@ -264,6 +279,16 @@ window.AdminHub = (function() {
     const cntW = document.getElementById('cnt-WALLET');
     if (cntW) {
       cntW.innerText = state.walletReqs.filter(w => w.status === 'PENDING').length;
+    }
+
+    const cntP = document.getElementById('cnt-POSTS');
+    if (cntP) {
+      cntP.innerText = state.posts.length;
+    }
+
+    const cntB = document.getElementById('cnt-BOOKINGS');
+    if (cntB) {
+      cntB.innerText = state.bookings.length;
     }
   }
 
@@ -350,6 +375,10 @@ window.AdminHub = (function() {
       searchInput.placeholder = "🔍 అభిప్రాయాలు లేదా పేరు ద్వారా వెతకండి...";
     } else if (tab === 'WALLET') {
       searchInput.placeholder = "🔍 పేరు, ఫోన్ నంబర్, UTR లేదా UPI ID ద్వారా వెతకండి...";
+    } else if (tab === 'POSTS') {
+      searchInput.placeholder = "🔍 రైతు పేరు, పంట, పని రకం, గ్రామం లేదా కూలీ ద్వారా వెతకండి...";
+    } else if (tab === 'BOOKINGS') {
+      searchInput.placeholder = "🔍 రైతు, యజమాని, పరికరం లేదా స్టేటస్ ద్వారా వెతకండి...";
     } else {
       searchInput.placeholder = "🔍 పరికరం పేరు లేదా యజమాని ఫోన్ ద్వారా వెతకండి...";
     }
@@ -357,7 +386,7 @@ window.AdminHub = (function() {
     render();
   }
 
-    // ఫోన్ నంబర్ ఆధారంగా యూజర్ తాజా ప్రొఫైల్ ఫోటో & పేరు తెచ్చే హెల్పర్
+  // ఫోన్ నంబర్ ఆధారంగా యూజర్ తాజా ప్రొఫైల్ ఫోటో & పేరు తెచ్చే హెల్పర్
   function getUserAvatarAndName(phone, fallbackName) {
     const cleanPhone = String(phone || '').trim();
     const matchedUser = cleanPhone
@@ -614,9 +643,132 @@ window.AdminHub = (function() {
         `;
       }).join('');
     }
+
+    // 6. FARMER POSTS & LABOUR ACCEPTS TAB
+    else if (tab === 'POSTS') {
+      const filtered = state.posts.filter(p => {
+        const { displayName } = getUserAvatarAndName(p.farmerPhone, p.farmerName);
+        const confirmedNames = (p.confirmedLabours || []).map(c => `${c.name || ''} ${c.phone || ''}`).join(' ').toLowerCase();
+        return displayName.toLowerCase().includes(query) ||
+               (p.farmerName || "").toLowerCase().includes(query) ||
+               (p.farmerPhone || "").includes(query) ||
+               (p.crop || "").toLowerCase().includes(query) ||
+               (p.workType || "").toLowerCase().includes(query) ||
+               (p.village || "").toLowerCase().includes(query) ||
+               confirmedNames.includes(query);
+      });
+
+      if (!filtered.length) {
+        box.innerHTML = `<p class="empty-msg">రైతులు పోస్ట్ చేసిన పనులు ఏవీ లేవు.</p>`;
+        return;
+      }
+
+      box.innerHTML = filtered.map(p => {
+        const { displayName, avatarHtml } = getUserAvatarAndName(p.farmerPhone, p.farmerName);
+        const confirmed = p.confirmedLabours || [];
+        const reqCount = parseInt(p.totalRequired || p.count || 1);
+        const isFull = confirmed.length >= reqCount;
+        const waUrl = buildWhatsAppLink(
+          p.farmerPhone,
+          `నమస్తే ${displayName} గారు, AgriConnect లో మీరు పెట్టిన "${p.crop} - ${p.workType}" పని పోస్ట్ గురించి మాట్లాడుతున్నాము.`
+        );
+
+        const acceptedHtml = confirmed.length > 0
+          ? `<div style="margin-top:8px;padding:8px 10px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;font-size:12.5px;">
+              <b style="color:#166534;">✅ Accept చేసిన కూలీలు (${confirmed.length}/${reqCount}):</b>
+              ${confirmed.map(c => {
+                const cWa = buildWhatsAppLink(c.phone, `నమస్తే ${c.name || ''} గారు, మీరు AgriConnect లో అంగీకరించిన "${p.crop} - ${p.workType}" పని గురించి మాట్లాడుతున్నాము.`);
+                return `<div style="margin-top:4px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <span>👷 <b>${c.name || 'కూలీ'}</b> (${c.phone || '-'})</span>
+                  ${c.phone ? `<a href="${cWa}" target="_blank" rel="noopener noreferrer" style="color:#15803d;font-weight:700;text-decoration:none;">💬 WhatsApp</a>` : ''}
+                </div>`;
+              }).join('')}
+            </div>`
+          : `<div style="margin-top:6px;font-size:12px;color:#b45309;">⏳ ఇంకా కూలీలు Accept చేయలేదు (0/${reqCount})</div>`;
+
+        return `
+          <div class="data-card ${isFull ? 'ticket-solved' : 'ticket-pending'}">
+            <div style="display:flex;align-items:flex-start;gap:12px;flex:1;min-width:230px;">
+              ${avatarHtml}
+              <div style="flex:1;">
+                <strong>🌾 ${p.crop || 'పంట'} — ${p.workType || 'పని'}</strong>
+                <span class="badge ${isFull ? 'solved' : 'pending'}">${isFull ? `✅ కోటా పూర్తి (${confirmed.length}/${reqCount})` : `⏳ ${confirmed.length}/${reqCount} మంది`}</span>
+                <div class="card-meta">
+                  👨‍🌾 రైతు: <b>${displayName}</b> (${p.farmerPhone || '-'}) &nbsp;|&nbsp; 📍 ${p.village || '-'}
+                  <br>📅 తేదీ: <b>${p.workDate || p.date || '-'}</b> &nbsp;|&nbsp; 💰 రోజు కూలీ: <b>₹${p.wage || 0}</b>
+                </div>
+                ${acceptedHtml}
+              </div>
+            </div>
+            <div class="action-btns">
+              ${p.farmerPhone ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 రైతు WA</a>` : ''}
+              <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('farmer_posted_jobs', '${p.id}')">డిలీట్</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 7. EQUIPMENT / SERVICE BOOKINGS & PROVIDER ACCEPTS TAB
+    else if (tab === 'BOOKINGS') {
+      const filtered = state.bookings.filter(b => {
+        const { displayName } = getUserAvatarAndName(b.farmerPhone, b.farmerName);
+        return displayName.toLowerCase().includes(query) ||
+               (b.farmerName || "").toLowerCase().includes(query) ||
+               (b.farmerPhone || "").includes(query) ||
+               (b.ownerName || "").toLowerCase().includes(query) ||
+               (b.providerPhone || b.phone || "").includes(query) ||
+               (b.itemName || "").toLowerCase().includes(query) ||
+               (b.status || "").toLowerCase().includes(query);
+      });
+
+      if (!filtered.length) {
+        box.innerHTML = `<p class="empty-msg">యంత్రాలు / విత్తనాలు / రవాణా బుకింగ్‌లు ఏవీ లేవు.</p>`;
+        return;
+      }
+
+      box.innerHTML = filtered.map(b => {
+        const { displayName: farmerDisp, avatarHtml } = getUserAvatarAndName(b.farmerPhone, b.farmerName);
+        const pPhone = b.providerPhone || b.phone || '';
+        const { displayName: providerDisp } = getUserAvatarAndName(pPhone, b.ownerName);
+
+        const isAccepted = b.status === 'ACCEPTED' || b.escrowLocked || (b.status && b.status.includes('Escrow'));
+        const isRejected = b.status === 'REJECTED';
+        const statusBadge = isRejected
+          ? `<span class="badge blocked">❌ REJECTED</span>`
+          : isAccepted
+            ? `<span class="badge solved">✅ ${b.escrowLocked ? 'ACCEPTED + ESCROW 🔒' : 'ACCEPTED'}</span>`
+            : `<span class="badge pending">⏳ PENDING</span>`;
+
+        const farmerWa = buildWhatsAppLink(b.farmerPhone, `నమస్తే ${farmerDisp} గారు, మీరు బుక్ చేసిన "${b.itemName}" గురించి AgriConnect అడ్మిన్ నుండి సంప్రదిస్తున్నాము.`);
+        const provWa = buildWhatsAppLink(pPhone, `నమస్తే ${providerDisp} గారు, మీ "${b.itemName}" బుకింగ్ గురించి AgriConnect అడ్మిన్ నుండి సంప్రదిస్తున్నాము.`);
+
+        return `
+          <div class="data-card ${isAccepted ? 'ticket-solved' : 'ticket-pending'}">
+            <div style="display:flex;align-items:flex-start;gap:12px;flex:1;min-width:230px;">
+              ${avatarHtml}
+              <div>
+                <strong>🚜 ${b.itemName || 'పరికరం'}</strong> — <span class="item-rate">${b.rate || '-'}</span>
+                ${statusBadge}
+                <div class="card-meta">
+                  👨‍🌾 రైతు: <b>${farmerDisp}</b> (${b.farmerPhone || '-'}) &nbsp;|&nbsp; 📍 ${b.village || '-'}
+                  <br>🤝 యజమాని: <b>${providerDisp}</b> (${pPhone || '-'})
+                  <br>📅 తేదీ: <b>${b.date || '-'}</b> &nbsp;|&nbsp; ⏱️ పరిమాణం: <b>${b.duration || '-'}</b>
+                </div>
+              </div>
+            </div>
+            <div class="action-btns">
+              ${b.farmerPhone ? `<a href="${farmerWa}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 రైతు</a>` : ''}
+              ${pPhone ? `<a href="${provWa}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-pro">💬 యజమాని</a>` : ''}
+              <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('farmer_bookings', '${b.id}')">డిలీట్</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
   }
 
-      async function approveWalletReq(reqId) {
+  async function approveWalletReq(reqId) {
     const db = getDB();
     if (!db) return;
     const req = state.walletReqs.find(w => w.id === reqId);
@@ -634,7 +786,7 @@ window.AdminHub = (function() {
     );
     if (!ok) return;
 
-        try {
+    try {
       await db.collection('wallet_requests').doc(reqId).update({
         status: isDep ? 'APPROVED' : 'PAID',
         approvedAt: new Date().toISOString()
@@ -644,7 +796,7 @@ window.AdminHub = (function() {
       console.error("Wallet status update error:", err);
       alert("❌ అప్‌డేట్ సమస్య: " + err.message);
     }
-}
+  }
 
   async function rejectWalletReq(reqId) {
     const db = getDB();
@@ -759,7 +911,7 @@ window.AdminHub = (function() {
     });
   }
 
-    return {
+  return {
     unlock,
     lock,
     exportCSV,
