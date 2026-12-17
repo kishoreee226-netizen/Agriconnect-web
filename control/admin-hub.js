@@ -12,6 +12,7 @@ window.AdminHub = (function() {
     walletReqs: [],
     posts: [],
     bookings: [],
+    spotAlerts: [],
     currentTab: 'FARMER'
   };
 
@@ -799,6 +800,52 @@ window.AdminHub = (function() {
     }
   }
 
+// 8. SPOT BOOKINGS FROM FARMERS TAB
+   if (state.currentTab === 'SPOTS') {
+     let list = state.spotAlerts;
+     if (q) {
+       list = list.filter(s =>
+         (s.farmerName || '').toLowerCase().includes(q) ||
+         (s.farmerPhone || '').includes(q) ||
+         (s.location || '').toLowerCase().includes(q) ||
+         (s.roleTarget || '').toLowerCase().includes(q)
+       );
+     }
+     if (!list.length) {
+       container.innerHTML = `<div class="empty-msg">🚨 ప్రస్తుతం అత్యవసర స్పాట్ అలర్ట్‌లు లేవు.</div>`;
+       return;
+     }
+     container.innerHTML = list.map(s => {
+       const info = getUserAvatarAndName(s.farmerPhone, s.farmerName);
+       const isResolved = s.status === 'RESOLVED';
+       const typeLabel = s.roleTarget === 'LABOUR' ? 'కూలీలు' : (s.roleTarget === 'TRACTOR' ? 'ట్రాక్టర్' : 'రవాణా');
+       return `
+         <div class="user-card" style="border-left: 4px solid ${isResolved ? '#16a34a' : '#dc2626'};">
+           <div class="card-top">
+             ${info.avatarHtml}
+             <div class="card-info">
+               <div class="card-title">
+                 🚨 ${typeLabel} (${escapeHtml(String(s.quantity || ''))}) — ₹${escapeHtml(String(s.wage || 0))}
+                 <span class="badge" style="background:${isResolved ? '#dcfce7' : '#fee2e2'};color:${isResolved ? '#166534' : '#b91c1c'};">
+                   ${isResolved ? '✅ RESOLVED' : '⚡ URGENT'}
+                 </span>
+               </div>
+               <div class="card-sub">👨‍🌾 రైతు: <b>${escapeHtml(info.name)}</b> ${s.farmerPhone ? `(${escapeHtml(s.farmerPhone)})` : ''} | 📍 ${escapeHtml(s.location || 'N/A')}</div>
+               ${s.createdAtText ? `<div class="card-sub">🕒 సమయం: ${escapeHtml(s.createdAtText)}</div>` : ''}
+             </div>
+           </div>
+           <div class="card-actions">
+             ${s.farmerPhone ? `<a href="https://wa.me/91${s.farmerPhone.replace(/\D/g,'').slice(-10)}" target="_blank" class="btn-sm btn-wa">💬 రైతు WA</a>` : ''}
+             ${!isResolved ? `<button type="button" class="btn-sm" style="background:#16a34a;color:#fff;" onclick="AdminHub.resolveSpotAlert('${s.id}')">✅ పూర్తి అయింది</button>` : ''}
+             <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('spot_alerts','${s.id}')">డిలీట్</button>
+           </div>
+         </div>
+       `;
+     }).join('');
+     return;
+   }
+
+// APPROVE WALLET REQUEST 
   async function approveWalletReq(reqId) {
     const db = getDB();
     if (!db) return;
@@ -829,6 +876,7 @@ window.AdminHub = (function() {
     }
   }
 
+// REJECT WALLET REQUEST 
   async function rejectWalletReq(reqId) {
     const db = getDB();
     if (!db) return;
