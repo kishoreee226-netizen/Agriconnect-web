@@ -383,25 +383,32 @@ window.AdminHub = (function() {
         return;
       }
 
-      box.innerHTML = filtered.map(u => {
+            box.innerHTML = filtered.map(u => {
         const roleClass = tab === 'LABOUR' ? 'labour' : (tab === 'PROVIDER' ? 'provider' : 'farmer');
         const subCat = tab === 'PROVIDER' && u.providerType ? ` (${u.providerType})` : '';
         const onlineNow = isUserOnlineRecently(u);
         const expiryInfo = (u.isPro && u.proExpiryDate) ? ` | ⏳ గడువు: <b>${formatShortDate(u.proExpiryDate)}</b>` : '';
         const waUrl = buildWhatsAppLink(u.phone, `నమస్తే ${u.name || ''} గారు, AgriConnect అడ్మిన్ బృందం నుండి సంప్రదిస్తున్నాము.`);
+        const userPhoto = u.photo || u.photoUrl || '';
+        const avatarHtml = userPhoto
+          ? `<img src="${userPhoto}" alt="${u.name || 'User'}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #16a34a;flex-shrink:0;">`
+          : `<div style="width:44px;height:44px;border-radius:50%;background:#dcfce7;color:#166534;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;border:2px solid #bbf7d0;flex-shrink:0;">👤</div>`;
 
         return `
           <div class="data-card ${u.isBlocked ? 'blocked-user' : ''}">
-            <div>
-              <strong>${u.name || 'పేరు లేదు'}</strong> (${u.phone})
-              <span class="badge ${roleClass}">${tab}${subCat}</span>
-              ${onlineNow ? '<span class="badge online">🟢 ONLINE</span>' : ''}
-              ${u.isVerified ? '<span class="badge verified">☑️ VERIFIED</span>' : ''}
-              ${u.isPro ? '<span class="badge pro">👑 PRO</span>' : ''}
-              ${u.isBlocked ? '<span class="badge blocked">⛔ BLOCKED</span>' : ''}
-              <div class="card-meta">
-                📍 ${u.village || '-'} &nbsp;|&nbsp; 🔑 PIN: <b>${u.pin || '----'}</b>${expiryInfo}
-                <br>🕒 చివరిసారి: ${onlineNow ? 'ఇప్పుడే యాక్టివ్' : formatLastSeen(u.lastSeen)}
+            <div style="display:flex;align-items:center;gap:12px;">
+              ${avatarHtml}
+              <div>
+                <strong>${u.name || 'పేరు లేదు'}</strong> (${u.phone})
+                <span class="badge ${roleClass}">${tab}${subCat}</span>
+                ${onlineNow ? '<span class="badge online">🟢 ONLINE</span>' : ''}
+                ${u.isVerified ? '<span class="badge verified">☑️ VERIFIED</span>' : ''}
+                ${u.isPro ? '<span class="badge pro">👑 PRO</span>' : ''}
+                ${u.isBlocked ? '<span class="badge blocked">⛔ BLOCKED</span>' : ''}
+                <div class="card-meta">
+                  📍 ${u.village || '-'} &nbsp;|&nbsp; 🔑 PIN: <b>${u.pin || '----'}</b>${expiryInfo}
+                  <br>🕒 చివరిసారి: ${onlineNow ? 'ఇప్పుడే యాక్టివ్' : formatLastSeen(u.lastSeen)}
+                </div>
               </div>
             </div>
             <div class="action-btns">
@@ -423,6 +430,7 @@ window.AdminHub = (function() {
           </div>
         `;
       }).join('');
+
     }
     else if (tab === 'TICKETS') {
       const roleFilter = document.getElementById('ticketRoleFilter')?.value || 'ALL';
