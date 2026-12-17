@@ -1069,10 +1069,12 @@ window.AdminHub = (function() {
   }
 
   // Feature #4: Admin Reply Note to Ticket
-  async function replyTicket(ticketId, existingReply) {
+    async function replyTicket(ticketId, existingReply) {
     const db = getDB();
     if (!db) return;
-    const replyText = prompt("రైతు/యూజర్‌కు పంపవలసిన సమాధానం (Admin Reply) రాయండి:", existingReply || "");
+    let replyText = typeof window.showAgriPrompt === "function"
+      ? await window.showAgriPrompt("రైతు/యూజర్‌కు పంపవలసిన సమాధానం (Admin Reply) రాయండి:", existingReply || "")
+      : prompt("రైతు/యూజర్‌కు పంపవలసిన సమాధానం (Admin Reply) రాయండి:", existingReply || "");
     if (replyText === null) return;
     try {
       await db.collection('support_tickets').doc(ticketId).update({
