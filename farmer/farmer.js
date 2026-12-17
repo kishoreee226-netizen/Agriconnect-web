@@ -588,16 +588,6 @@ window.lockBookingEscrow = async function(bookingId, amount, itemName) {
 };
 
 // 9. ⚡ స్పాట్ బుకింగ్ ఫంక్షన్స్
-window.openSpotModal = function() {
-  const modal = document.getElementById("spot-booking-modal");
-  if (modal) modal.style.display = "flex";
-};
-
-window.closeSpotModal = function() {
-  const modal = document.getElementById("spot-booking-modal");
-  if (modal) modal.style.display = "none";
-};
-
 window.submitSpotAlert = function() {
   const typeSelect = document.getElementById("spot-service-type");
   const qtyInput = document.getElementById("spot-quantity");
@@ -613,22 +603,34 @@ window.submitSpotAlert = function() {
   }
 
   const farmerName = window.AppState?.userProfile?.name || "రైతు";
+  const farmerPhone = window.AppState?.userProfile?.phone || window.AppState?.userProfile?.mobile || "";
   const farmerVillage = window.AppState?.userProfile?.village || "స్థానిక ప్రాంతం";
 
   const spotAlertData = {
     id: "SPOT-" + Date.now(),
     roleTarget: selectedType,
     farmerName: farmerName,
+    farmerPhone: farmerPhone,
     location: farmerVillage,
     quantity: qty,
     wage: Number(wage),
     status: "URGENT_BROADCAST",
-    createdAt: new Date().toLocaleTimeString('te-IN')
+    createdAtText: new Date().toLocaleTimeString('te-IN')
   };
 
+  // 1. Local Storage లో సేవ్
   let alerts = JSON.parse(localStorage.getItem("agri_spot_alerts") || "[]");
   alerts.unshift(spotAlertData);
   localStorage.setItem("agri_spot_alerts", JSON.stringify(alerts));
+
+  // 2. Firebase Firestore ('spot_alerts') లో రియల్-టైమ్ సేవ్ (Admin Hub కోసం)
+  const fsDb = window.db || (typeof db !== 'undefined' ? db : null);
+  if (fsDb) {
+    fsDb.collection("spot_alerts").doc(spotAlertData.id).set({
+      ...spotAlertData,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    }).catch(err => console.warn("Spot alert cloud sync error:", err));
+  }
 
   window.closeSpotModal();
   if (qtyInput) qtyInput.value = "";
