@@ -103,16 +103,15 @@
         </div>
       </div>
 
-<div class="control-card">
-  <select id="excelExportSelect" onchange="if(this.value){ AdminHub.exportCSV(this.value); this.value=''; }" style="width:100%;background:#f59e0b;color:#fff;font-weight:700;border:none;border-radius:8px;padding:10px 12px;font-size:13.5px;cursor:pointer;">
-    <option value="">📥 Excel ఎక్స్‌పోర్ట్</option>
-    <option value="USERS">👥 యూజర్లు (Users)</option>
-    <option value="POSTS">🌾 పనులు & కూలీలు (Posts)</option>
-    <option value="BOOKINGS">🚜 బుకింగ్స్ (Bookings)</option>
-    <option value="WALLET">💰 వాలెట్ లావాదేవీలు (Wallet)</option>
-    <option value="SPOTS">🚨 స్పాట్ అలర్ట్‌లు (Spot Alerts)</option>
-  </select>
-</div>
+<select id="excelExportSelect" onchange="if(this.value){ AdminHub.exportCSV(this.value); this.value=''; }" style="background:#f59e0b;color:#fff;font-weight:700;border:none;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;">
+  <option value="">📥 Excel ఎక్స్‌పోర్ట్</option>
+  <option value="USERS">👥 యూజర్లు (Users)</option>
+  <option value="POSTS">🌾 పనులు & కూలీలు (Posts)</option>
+  <option value="BOOKINGS">🚜 బుకింగ్స్ (Bookings)</option>
+  <option value="WALLET">💰 వాలెట్ లావాదేవీలు (Wallet)</option>
+  <option value="SPOTS">🚨 స్పాట్ అలర్ట్‌లు (Spot Alerts)</option>
+</select>
+
 
       <!-- Separate Pill Tabs -->
       <div class="tabs">
