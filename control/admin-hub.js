@@ -242,13 +242,19 @@ window.AdminHub = (function() {
       syncAllUI();
     }, (err) => console.error("Farmer posts sync error:", err));
 
-    // 7. Farmer Bookings & Provider Accepts రియల్-టైమ్ లిజనర్
+        // 7. Farmer Bookings & Provider Accepts రియల్-టైమ్ లిజనర్
     const unsubBookings = db.collection('farmer_bookings').onSnapshot((bSnap) => {
       state.bookings = bSnap.docs.map(d => ({ id: d.id, ...d.data() }));
       syncAllUI();
     }, (err) => console.error("Bookings sync error:", err));
 
-    unsubscribers.push(unsubUsers, unsubTickets, unsubFeedbacks, unsubItems, unsubWallet, unsubPosts, unsubBookings);
+    // 8. Spot Alerts రియల్-టైమ్ లిజనర్
+    const unsubSpots = db.collection('spot_alerts').orderBy('createdAt', 'desc').onSnapshot((snap) => {
+      state.spotAlerts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      syncAllUI();
+    }, (err) => console.warn("Spot alerts listener:", err));
+
+    unsubscribers.push(unsubUsers, unsubTickets, unsubFeedbacks, unsubItems, unsubWallet, unsubPosts, unsubBookings, unsubSpots);
   }
 
   function updateKPIs() {
@@ -292,6 +298,11 @@ window.AdminHub = (function() {
       cntB.innerText = state.bookings.length;
     }
 
+    const cntS = document.getElementById('cnt-SPOTS');
+    if (cntS) {
+      cntS.innerText = (state.spotAlerts || []).length;
+    }
+
     // వాలెట్ & Pro సబ్‌స్క్రిప్షన్ ఆర్థిక గణాంకాలు (3x3 KPI గ్రిడ్ కోసం)
     const approvedDeposits = state.walletReqs
       .filter(w => w.type === 'DEPOSIT' && w.status === 'APPROVED')
@@ -321,7 +332,6 @@ window.AdminHub = (function() {
 
     const subEl = document.getElementById('statSubRevenue');
     if (subEl) subEl.innerText = `₹${subRevenue.toLocaleString('en-IN')}`;
-
   }
 
   // గ్రామం వారీగా టాప్ 5 గణాంకాలు
@@ -798,52 +808,52 @@ window.AdminHub = (function() {
         `;
       }).join('');
     }
-  }
 
-// 8. SPOT BOOKINGS FROM FARMERS TAB
-   if (state.currentTab === 'SPOTS') {
-     let list = state.spotAlerts;
-     if (q) {
-       list = list.filter(s =>
-         (s.farmerName || '').toLowerCase().includes(q) ||
-         (s.farmerPhone || '').includes(q) ||
-         (s.location || '').toLowerCase().includes(q) ||
-         (s.roleTarget || '').toLowerCase().includes(q)
-       );
-     }
-     if (!list.length) {
-       container.innerHTML = `<div class="empty-msg">🚨 ప్రస్తుతం అత్యవసర స్పాట్ అలర్ట్‌లు లేవు.</div>`;
-       return;
-     }
-     container.innerHTML = list.map(s => {
-       const info = getUserAvatarAndName(s.farmerPhone, s.farmerName);
-       const isResolved = s.status === 'RESOLVED';
-       const typeLabel = s.roleTarget === 'LABOUR' ? 'కూలీలు' : (s.roleTarget === 'TRACTOR' ? 'ట్రాక్టర్' : 'రవాణా');
-       return `
-         <div class="user-card" style="border-left: 4px solid ${isResolved ? '#16a34a' : '#dc2626'};">
-           <div class="card-top">
-             ${info.avatarHtml}
-             <div class="card-info">
-               <div class="card-title">
-                 🚨 ${typeLabel} (${escapeHtml(String(s.quantity || ''))}) — ₹${escapeHtml(String(s.wage || 0))}
-                 <span class="badge" style="background:${isResolved ? '#dcfce7' : '#fee2e2'};color:${isResolved ? '#166534' : '#b91c1c'};">
-                   ${isResolved ? '✅ RESOLVED' : '⚡ URGENT'}
-                 </span>
-               </div>
-               <div class="card-sub">👨‍🌾 రైతు: <b>${escapeHtml(info.name)}</b> ${s.farmerPhone ? `(${escapeHtml(s.farmerPhone)})` : ''} | 📍 ${escapeHtml(s.location || 'N/A')}</div>
-               ${s.createdAtText ? `<div class="card-sub">🕒 సమయం: ${escapeHtml(s.createdAtText)}</div>` : ''}
-             </div>
-           </div>
-           <div class="card-actions">
-             ${s.farmerPhone ? `<a href="https://wa.me/91${s.farmerPhone.replace(/\D/g,'').slice(-10)}" target="_blank" class="btn-sm btn-wa">💬 రైతు WA</a>` : ''}
-             ${!isResolved ? `<button type="button" class="btn-sm" style="background:#16a34a;color:#fff;" onclick="AdminHub.resolveSpotAlert('${s.id}')">✅ పూర్తి అయింది</button>` : ''}
-             <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('spot_alerts','${s.id}')">డిలీట్</button>
-           </div>
-         </div>
-       `;
-     }).join('');
-     return;
-   }
+   // 8. SPOT BOOKINGS / ALERTS TAB
+    else if (tab === 'SPOTS') {
+      const filtered = (state.spotAlerts || []).filter(s => {
+        const { displayName } = getUserAvatarAndName(s.farmerPhone, s.farmerName);
+        return displayName.toLowerCase().includes(query) ||
+               (s.farmerName || "").toLowerCase().includes(query) ||
+               (s.farmerPhone || "").includes(query) ||
+               (s.location || "").toLowerCase().includes(query) ||
+               (s.roleTarget || "").toLowerCase().includes(query);
+      });
+
+      if (!filtered.length) {
+        box.innerHTML = `<p class="empty-msg">🚨 ప్రస్తుతం అత్యవసర స్పాట్ అలర్ట్‌లు లేవు.</p>`;
+        return;
+      }
+
+      box.innerHTML = filtered.map(s => {
+        const { displayName, avatarHtml } = getUserAvatarAndName(s.farmerPhone, s.farmerName);
+        const isResolved = s.status === 'RESOLVED';
+        const typeLabel = s.roleTarget === 'LABOUR' ? 'కూలీలు' : (s.roleTarget === 'TRACTOR' ? 'ట్రాక్టర్' : 'రవాణా');
+        const waUrl = buildWhatsAppLink(s.farmerPhone, `నమస్తే ${displayName} గారు, మీరు AgriConnect లో పంపిన అత్యవసర "${typeLabel}" స్పాట్ అలర్ట్ గురించి సంప్రదిస్తున్నాము.`);
+
+        return `
+          <div class="data-card ${isResolved ? 'ticket-solved' : 'ticket-pending'}">
+            <div style="display:flex;align-items:flex-start;gap:12px;flex:1;min-width:230px;">
+              ${avatarHtml}
+              <div>
+                <strong>🚨 ${typeLabel} (${s.quantity || '-'})</strong> — <span class="item-rate">₹${s.wage || 0}</span>
+                <span class="badge ${isResolved ? 'solved' : 'pending'}">${isResolved ? '✅ RESOLVED' : '⚡ URGENT'}</span>
+                <div class="card-meta">
+                  👨‍🌾 రైతు: <b>${displayName}</b> (${s.farmerPhone || '-'}) &nbsp;|&nbsp; 📍 ${s.location || '-'}
+                  ${s.createdAtText ? `<br>🕒 సమయం: <b>${s.createdAtText}</b>` : ''}
+                </div>
+              </div>
+            </div>
+            <div class="action-btns">
+              ${s.farmerPhone ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 రైతు WA</a>` : ''}
+              ${!isResolved ? `<button type="button" class="btn-sm btn-solve" onclick="AdminHub.resolveSpotAlert('${s.id}')">✅ పూర్తి అయింది</button>` : ''}
+              <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('spot_alerts', '${s.id}')">డిలీట్</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
 
 // APPROVE WALLET REQUEST 
   async function approveWalletReq(reqId) {
