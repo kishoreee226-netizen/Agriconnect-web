@@ -183,7 +183,16 @@
       </div>
     </a>
 
-    <!-- === 5. LOGOUT ACTION (Visible when logged in) === -->
+      <!-- === 5. ACCOUNT SETTINGS & LOGOUT (Visible when logged in) === -->
+    <div id="drawerSettingsNavItem" class="drawer-nav-item hidden" onclick="window.AgriSettings && window.AgriSettings.open()">
+      <span class="nav-icon-text">⚙️</span>
+      <div class="nav-text-col">
+        <span class="nav-label">Settings (సెట్టింగ్స్)</span>
+        <span class="nav-sub">ప్రొఫైల్ ఫోటో, పేరు & 4-డిజిట్ PIN మార్పు</span>
+      </div>
+    </div>
+
+    <!-- LOGOUT ACTION (Visible when logged in) -->
     <div id="drawerLogoutNavItem" class="drawer-nav-item drawer-logout-item" onclick="window.handleDrawerLogout()">
       <span class="nav-icon-text">🚪</span>
       <div class="nav-text-col">
