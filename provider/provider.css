@@ -126,6 +126,7 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 8px;
 }
 
 .provider-spot-title {
@@ -157,16 +158,19 @@
 }
 
 .provider-spot-actions {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
   margin-top: 10px;
 }
 
 .btn-spot-accept-provider {
-  width: 100%;
+  flex: 2 1 0;
   background: #dc2626;
   color: #ffffff;
   border: none;
-  padding: 9px;
-  border-radius: 6px;
+  padding: 9px 10px;
+  border-radius: 8px;
   font-weight: bold;
   font-size: 13px;
   cursor: pointer;
@@ -175,6 +179,24 @@
 
 .btn-spot-accept-provider:hover {
   background: #b91c1c;
+}
+
+.btn-spot-reject-provider {
+  flex: 1 1 0;
+  background: #ffffff;
+  color: #b91c1c;
+  border: 1.5px solid #fca5a5;
+  padding: 9px 10px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 12.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s;
+}
+
+.btn-spot-reject-provider:hover {
+  background: #fee2e2;
 }
 
 /* 4. Items List ("మీరు జోడించినవి" - Soft Sky Blue Header) */
@@ -385,6 +407,7 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 8px;
 }
 
 .market-item-name {
@@ -393,7 +416,8 @@
   color: #1e293b;
 }
 
-.market-item-owner, .market-item-meta {
+.market-item-owner,
+.market-item-meta {
   font-size: 12px;
   color: #64748b;
   margin-bottom: 2px;
@@ -457,7 +481,8 @@
 }
 
 /* 7. Modals */
-.provider-modal-overlay, .pitem-modal-overlay {
+.provider-modal-overlay,
+.pitem-modal-overlay {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.55);
@@ -468,7 +493,8 @@
   padding: 16px;
 }
 
-.provider-modal-card, .pitem-modal-card {
+.provider-modal-card,
+.pitem-modal-card {
   background: #ffffff;
   border-radius: 14px;
   padding: 18px;
@@ -539,7 +565,8 @@
   box-sizing: border-box;
 }
 
-.provider-submit-btn, .pitem-submit-btn {
+.provider-submit-btn,
+.pitem-submit-btn {
   width: 100%;
   padding: 11px;
   color: #ffffff;
