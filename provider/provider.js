@@ -533,7 +533,7 @@ window.deleteProviderItem = async function(id, type, itemName) {
   window.renderProviderItemsList(type);
 };
 
-// 7. Incoming Orders Inbox
+// 7. Incoming Orders Inbox (farmer_bookings + Accepted Spot Alerts)
 window.renderIncomingBookingsForProvider = function(containerId) {
   const box = document.getElementById(containerId);
   const boxTpl = document.getElementById('provider-orders-box-template');
@@ -542,8 +542,45 @@ window.renderIncomingBookingsForProvider = function(containerId) {
 
   const currentPhone = String(window.AppState?.userProfile?.phone || "").trim();
 
+  function getAcceptedSpotOrders() {
+    if (!currentPhone) return [];
+    const spotSource = (typeof providerLiveSpotAlerts !== "undefined" && Array.isArray(providerLiveSpotAlerts) && providerLiveSpotAlerts.length > 0)
+      ? providerLiveSpotAlerts
+      : safeStorageGet("agri_spot_alerts", []);
+
+    return (Array.isArray(spotSource) ? spotSource : [])
+      .filter(s =>
+        s &&
+        s.status === "ACCEPTED" &&
+        String(s.acceptedByPhone || "").trim() === currentPhone
+      )
+      .map(s => ({
+        id: s.docId || s.id,
+        type: "SPOT",
+        itemName: `⚡ స్పాట్ అవసరం (${s.quantity || "అత్యవసరం"})`,
+        vehicleType: `⚡ స్పాట్ అవసరం (${s.quantity || "అత్యవసరం"})`,
+        workSize: s.quantity || "",
+        schedule: s.createdAtText || s.createdAt || "ఈ రోజు",
+        farmerName: s.farmerName || "రైతు",
+        farmerPhone: s.farmerPhone || "",
+        providerPhone: currentPhone,
+        village: s.village || s.location || "స్థానిక ప్రాంతం",
+        status: "ACCEPTED",
+        createdAt: s.createdAtText || s.createdAt || ""
+      }));
+  }
+
+  function mergeBookingsWithSpots(raw) {
+    const base = Array.isArray(raw) ? raw : [];
+    const spotOrders = getAcceptedSpotOrders();
+    const seenIds = new Set(base.map(b => String(b.id || "")));
+    return [...spotOrders.filter(so => !seenIds.has(String(so.id || ""))), ...base];
+  }
+
   function renderUI(raw) {
-    const bookings = (raw || []).filter(b => {
+    const combined = mergeBookingsWithSpots(raw);
+    const bookings = combined.filter(b => {
+      if (b.type === "SPOT") return true;
       const bPhone = String(b.providerPhone || b.targetPhone || b.phone || "").trim();
       return currentPhone && bPhone === currentPhone;
     });
@@ -562,14 +599,15 @@ window.renderIncomingBookingsForProvider = function(containerId) {
 
     bookings.forEach(b => {
       const card = cardTpl.content.cloneNode(true);
-      const isAccepted = b.status === 'ACCEPTED' || (b.status && b.status.includes("Escrow"));
-      const isRejected = b.status === 'REJECTED';
+      const isSpot = b.type === 'SPOT';
+      const isAccepted = isSpot || b.status === 'ACCEPTED' || (b.status && b.status.includes("Escrow"));
+      const isRejected = !isSpot && b.status === 'REJECTED';
       const rootCard = card.querySelector(".porders-card");
       if (isAccepted) rootCard.classList.add("accepted");
 
       const typeTag = card.querySelector(".porders-type-tag");
-      typeTag.textContent = b.type === 'SPOT' ? '⚡ SPOT (వెంటనే)' : '📅 ADVANCE బుకింగ్';
-      typeTag.classList.add(b.type === 'SPOT' ? 'spot' : 'advance');
+      typeTag.textContent = isSpot ? '⚡ SPOT (వెంటనే)' : '📅 ADVANCE బుకింగ్';
+      typeTag.classList.add(isSpot ? 'spot' : 'advance');
 
       card.querySelector(".porders-time-text").textContent = b.createdAt || '';
       card.querySelector(".porders-veh-name").textContent = b.vehicleType || b.itemName || '';
@@ -589,7 +627,7 @@ window.renderIncomingBookingsForProvider = function(containerId) {
       if (isAccepted) {
         if (acceptBtn) acceptBtn.remove();
         if (acceptedBadge) {
-          acceptedBadge.textContent = "✅ ఆమోదించబడింది";
+          acceptedBadge.textContent = isSpot ? "⚡ స్పాట్ కన్ఫర్మ్ అయింది" : "✅ ఆమోదించబడింది";
           acceptedBadge.classList.remove("is-hidden");
         }
       } else if (isRejected) {
