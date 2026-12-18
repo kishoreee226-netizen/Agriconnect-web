@@ -1,4 +1,4 @@
-// labour/labour.js - Complete Pure Logic Controller (Hyperlocal Radius + Work/Wage/Search Filters + Firestore Sync)
+// labour/labour.js - Complete Pure Logic Controller (Hyperlocal Radius + Alias Work/Wage/Search Filters + Firestore Sync)
 
 window.AgriGeo = window.AgriGeo || {
   DEFAULT_RADIUS_KM: 5,
@@ -21,7 +21,7 @@ window.AgriGeo = window.AgriGeo || {
     }
     const itemV = String(item?.village || item?.location || item?.loc || "").trim().toLowerCase();
     const userV = String(userLoc?.village || "").trim().toLowerCase();
-    if (!itemV || !userV || itemV === "స్థానిక పరిధి" || itemV === "స్థానిక ప్రాంతం" || userV === "స్థానిక పరిధి") {
+    if (!itemV || !userV || itemV === "స్థానిక పరిధి" || itemV === "స్థానిక ప్రాంతం") {
       return { matched: true, distanceKm: null };
     }
     const isSameVillage = itemV.includes(userV) || userV.includes(itemV);
@@ -51,6 +51,51 @@ function setBoldLabel(el, prefix, boldValue, suffix = "") {
   b.textContent = String(boldValue ?? "");
   el.appendChild(b);
   if (suffix) el.appendChild(document.createTextNode(suffix));
+}
+
+const LABOUR_WORK_ALIASES = {
+  "పత్తి": ["పత్తి", "పతి", "pathi", "patti", "ఏరడం", "ఎరడం", "eradam", "cotton"],
+  "నాట్లు": ["నాట్లు", "నాటు", "natu", "natlu", "వరి", "vari", "paddy"],
+  "కలుపు": ["కలుపు", "kalupu", "weeding"],
+  "కోత": ["కోత", "kotha", "kota", "harvest"],
+  "స్ప్రే": ["స్ప్రే", "spray", "మందు"]
+};
+
+function normalizeAgriText(text) {
+  let s = String(text || "").toLowerCase().trim();
+  s = s.replace(/[-_]+/g, " ").replace(/\s+/g, " ");
+  Object.entries(LABOUR_WORK_ALIASES).forEach(([canon, variants]) => {
+    if (variants.some(v => s.includes(v))) {
+      s += ` ${canon} ${variants.join(" ")}`;
+    }
+  });
+  return s;
+}
+
+function matchesLabourFilterText(job, filterState) {
+  const hay = normalizeAgriText(
+    `${job.farmerName || ""} ${job.village || ""} ${job.crop || ""} ${job.workType || ""}`
+  );
+
+  if (filterState.workType && filterState.workType !== "ALL") {
+    const workKey = String(filterState.workType).toLowerCase().trim();
+    const workNorm = normalizeAgriText(workKey);
+    const tokens = workNorm.split(" ").filter(Boolean);
+    const hasWorkMatch = hay.includes(workKey) || tokens.some(t => t.length > 2 && hay.includes(t));
+    if (!hasWorkMatch) return false;
+  }
+
+  if (filterState.query) {
+    const qNorm = normalizeAgriText(filterState.query);
+    const qTokens = String(filterState.query).toLowerCase().trim().split(/\s+/).filter(Boolean);
+    const allTokensMatch = qTokens.every(tok => {
+      const tokAliases = LABOUR_WORK_ALIASES[tok] || [tok];
+      return hay.includes(tok) || qNorm.includes(tok) || tokAliases.some(a => hay.includes(a));
+    });
+    if (!allTokensMatch) return false;
+  }
+
+  return true;
 }
 
 let postedFarmerJobs = safeStorageGet("agri_farmer_posted_jobs", []);
@@ -91,11 +136,23 @@ function syncLabourRadiusBar(myProf) {
   });
 }
 
-// Work / Wage / Search Filters
+// Work / Wage / Radius Dropdown / Search Filters
 window.setLabourJobFilters = function() {
   const workEl = document.getElementById("labour-work-filter");
   const wageEl = document.getElementById("labour-min-wage-filter");
+  const radiusEl = document.getElementById("labour-radius-filter");
   const searchEl = document.getElementById("labour-job-search");
+
+  if (radiusEl) {
+    const prof = window.getLabourProfile();
+    if (radiusEl.value === "ALL") {
+      labourShowAllJobs = true;
+    } else {
+      labourShowAllJobs = false;
+      prof.radiusKm = Number(radiusEl.value) || 5;
+      safeStorageSet("agri_labour_current_profile", prof);
+    }
+  }
 
   labourJobFilters = {
     workType: workEl ? workEl.value : "ALL",
@@ -114,17 +171,21 @@ window.resetLabourJobFilters = function() {
   labourJobFilters = { workType: "ALL", minWage: 0, query: "" };
   const workEl = document.getElementById("labour-work-filter");
   const wageEl = document.getElementById("labour-min-wage-filter");
+  const radiusEl = document.getElementById("labour-radius-filter");
   const searchEl = document.getElementById("labour-job-search");
   if (workEl) workEl.value = "ALL";
   if (wageEl) wageEl.value = "";
+  if (radiusEl) radiusEl.value = "5";
   if (searchEl) searchEl.value = "";
 
   window.renderLabourWidget();
 };
 
 function syncLabourJobFiltersUI() {
+  const prof = window.getLabourProfile();
   const workEl = document.getElementById("labour-work-filter");
   const wageEl = document.getElementById("labour-min-wage-filter");
+  const radiusEl = document.getElementById("labour-radius-filter");
   const searchEl = document.getElementById("labour-job-search");
 
   if (workEl && workEl.value !== labourJobFilters.workType) {
@@ -133,9 +194,21 @@ function syncLabourJobFiltersUI() {
   if (wageEl && document.activeElement !== wageEl) {
     wageEl.value = labourJobFilters.minWage > 0 ? String(labourJobFilters.minWage) : "";
   }
+  if (radiusEl) {
+    const expected = labourShowAllJobs ? "ALL" : String(Number(prof.radiusKm || 5));
+    if (radiusEl.value !== expected) radiusEl.value = expected;
+  }
   if (searchEl && document.activeElement !== searchEl) {
     searchEl.value = labourJobFilters.query;
   }
+}
+
+function dedupeLabourFilterBars(container) {
+  if (!container) return;
+  const bars = container.querySelectorAll("#labour-job-filters-bar, .labour-job-filters-bar");
+  bars.forEach((bar, idx) => {
+    if (idx > 0) bar.remove();
+  });
 }
 
 // 1. Landing Card Render (Guest View)
@@ -301,6 +374,8 @@ window.renderLabourWidget = function() {
     container.replaceChildren(tpl.content.cloneNode(true));
   }
 
+  dedupeLabourFilterBars(container);
+
   const myProf = window.getLabourProfile();
 
   const dutyBtn = document.getElementById("btn-duty-toggle");
@@ -335,7 +410,7 @@ window.renderLabourWidget = function() {
   // ⚡ A. స్పాట్ అలర్ట్స్ రెండరింగ్ (Hyperlocal Radius + ALL toggle)
   renderLabourSpotAlerts(spotWrapper, myProf, activeRadius);
 
-  // B. సాధారణ ఓపెన్ పనులు (Hyperlocal Radius + Work/Wage/Search Filters)
+  // B. సాధారణ ఓపెన్ పనులు (Hyperlocal Radius + Alias Work/Wage/Search Filters)
   const openJobs = postedFarmerJobs
     .map(j => {
       const geo = window.AgriGeo.matchesHyperlocal(j, myProf, activeRadius);
@@ -346,21 +421,11 @@ window.renderLabourWidget = function() {
       const radiusOk = labourShowAllJobs ? true : j._matched;
       if (!(j.status === "Open" && !rejectedJobIds.includes(jobKey) && radiusOk)) return false;
 
-      if (labourJobFilters.workType && labourJobFilters.workType !== "ALL") {
-        const workHay = `${j.workType || ""} ${j.crop || ""}`.toLowerCase();
-        if (!workHay.includes(labourJobFilters.workType.toLowerCase())) return false;
-      }
-
       if (labourJobFilters.minWage > 0 && Number(j.wage || 0) < labourJobFilters.minWage) {
         return false;
       }
 
-      if (labourJobFilters.query) {
-        const textHay = `${j.farmerName || ""} ${j.village || ""} ${j.crop || ""} ${j.workType || ""}`.toLowerCase();
-        if (!textHay.includes(labourJobFilters.query)) return false;
-      }
-
-      return true;
+      return matchesLabourFilterText(j, labourJobFilters);
     })
     .sort((a, b) => (a._distanceKm ?? 999) - (b._distanceKm ?? 999));
 
@@ -464,9 +529,10 @@ function renderLabourSpotAlerts(wrapper, myProf, activeRadius = 5) {
   labourSpots.forEach(spot => {
     const card = spotTpl.content.cloneNode(true);
     const distTxt = spot._distanceKm !== null ? ` • ${spot._distanceKm} km` : "";
+    const timeTxt = spot.createdAt || spot.createdAtText || "ఇప్పుడే";
     card.querySelector(".labour-spot-title").textContent = `⚡ అత్యవసర కూలీల అవసరం (${spot.quantity})`;
     card.querySelector(".labour-spot-farmer-info").textContent =
-      `రైతు: ${spot.farmerName} (${spot.location}${distTxt}) | సమయం: ${spot.createdAt}`;
+      `రైతు: ${spot.farmerName} (${spot.location}${distTxt}) | సమయం: ${timeTxt}`;
     card.querySelector(".labour-spot-desc").textContent = "📢 తక్షణమే పొలానికి చేరుకోవాలి!";
     card.querySelector(".labour-spot-wage").textContent = `₹${spot.wage}`;
 
