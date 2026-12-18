@@ -1,4 +1,51 @@
-// provider/provider.js - 100% Pure Architecture & Real-Time Sync Controller
+// provider/provider.js - 100% Pure Architecture & Real-Time Sync Controller (With Hyperlocal 5km Geo Filter)
+
+window.AgriGeo = window.AgriGeo || {
+  DEFAULT_RADIUS_KM: 5,
+  getDistanceKm(lat1, lng1, lat2, lng2) {
+    const a1 = Number(lat1), o1 = Number(lng1), a2 = Number(lat2), o2 = Number(lng2);
+    if (![a1, o1, a2, o2].every(Number.isFinite)) return null;
+    const R = 6371;
+    const dLat = (a2 - a1) * Math.PI / 180;
+    const dLng = (o2 - o1) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+              Math.cos(a1 * Math.PI / 180) * Math.cos(a2 * Math.PI / 180) *
+              Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+  },
+  captureCoords(callback) {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        if (window.AppState?.userProfile) {
+          window.AppState.userProfile.lat = coords.lat;
+          window.AppState.userProfile.lng = coords.lng;
+          try {
+            localStorage.setItem("agri_user_profile", JSON.stringify(window.AppState.userProfile));
+          } catch (e) {}
+        }
+        if (typeof callback === "function") callback(coords);
+      },
+      () => {},
+      { enableHighAccuracy: true, timeout: 7000, maximumAge: 300000 }
+    );
+  },
+  matchesHyperlocal(item, userLoc, maxKm = 5) {
+    const limitKm = Number(item?.radiusKm || maxKm || 5);
+    const dist = this.getDistanceKm(item?.lat, item?.lng, userLoc?.lat, userLoc?.lng);
+    if (dist !== null) {
+      return { matched: dist <= limitKm, distanceKm: Number(dist.toFixed(1)) };
+    }
+    const itemV = String(item?.village || item?.location || item?.loc || "").trim().toLowerCase();
+    const userV = String(userLoc?.village || "").trim().toLowerCase();
+    if (!itemV || !userV || itemV === "స్థానిక పరిధి" || itemV === "స్థానిక ప్రాంతం" || userV === "స్థానిక పరిధి") {
+      return { matched: true, distanceKm: null };
+    }
+    const isSameVillage = itemV.includes(userV) || userV.includes(itemV);
+    return { matched: isSameVillage, distanceKm: null };
+  }
+};
 
 let selectedProviderType = 'equipment';
 
@@ -42,14 +89,15 @@ window.renderProviderDashboardView = function(container, type) {
   if (tEl) tEl.textContent = conf.name;
   if (dEl) dEl.textContent = conf.desc;
 
-  // ⚡ అత్యవసర స్పాట్ అలర్ట్స్ రెండర్
-  renderProviderSpotAlerts(pType);
+  window.AgriGeo.captureCoords(() => {
+    renderProviderSpotAlerts(pType);
+  });
 
+  renderProviderSpotAlerts(pType);
   window.renderProviderItemsList(pType);
   window.renderIncomingBookingsForProvider('provider-incoming-requests');
 };
 
-// డ్యాష్‌బోర్డ్ లోపల కేటగిరీ మార్చుకునే హెల్పర్ (Equipment / Transport / Seeds)
 window.switchProviderCategory = function(type) {
   selectedProviderType = type || 'equipment';
   if (!window.AppState) window.AppState = {};
@@ -65,7 +113,7 @@ window.switchProviderCategory = function(type) {
   window.renderProviderDashboardView(null, selectedProviderType);
 };
 
-// ⚡ రైతు పంపిన అత్యవసర స్పాట్ బుకింగ్‌లు
+// ⚡ రైతు పంపిన అత్యవసర స్పాట్ బుకింగ్‌లు (5km Hyperlocal Filter)
 function renderProviderSpotAlerts(currentPType) {
   const wrapper = document.getElementById("provider-spot-alerts-container");
   const spotTpl = document.getElementById("provider-spot-card-template");
@@ -76,8 +124,15 @@ function renderProviderSpotAlerts(currentPType) {
     allSpotAlerts = JSON.parse(localStorage.getItem("agri_spot_alerts") || "[]");
   } catch (e) { allSpotAlerts = []; }
 
+  const myLoc = window.AppState?.userProfile || {};
   const targetRole = currentPType === 'transport' ? 'TRANSPORT' : 'TRACTOR';
-  const matchingSpots = allSpotAlerts.filter(a => a.roleTarget === targetRole && a.status === "URGENT_BROADCAST");
+
+  const matchingSpots = allSpotAlerts
+    .map(a => {
+      const geo = window.AgriGeo.matchesHyperlocal(a, myLoc, 5);
+      return { ...a, _distanceKm: geo.distanceKm, _matched: geo.matched };
+    })
+    .filter(a => a.roleTarget === targetRole && a.status === "URGENT_BROADCAST" && a._matched);
 
   if (matchingSpots.length === 0) {
     wrapper.classList.add("is-hidden");
@@ -90,12 +145,14 @@ function renderProviderSpotAlerts(currentPType) {
 
   matchingSpots.forEach(spot => {
     const card = spotTpl.content.cloneNode(true);
+    const distTxt = spot._distanceKm !== null ? ` • ${spot._distanceKm} km` : "";
     card.querySelector(".provider-spot-title").textContent = `⚡ అత్యవసర అవసరం: ${spot.quantity}`;
-    card.querySelector(".provider-spot-farmer").textContent = `రైతు: ${spot.farmerName} (${spot.location}) | సమయం: ${spot.createdAt}`;
+    card.querySelector(".provider-spot-farmer").textContent = `రైతు: ${spot.farmerName} (${spot.location}${distTxt}) | సమయం: ${spot.createdAt}`;
     card.querySelector(".provider-spot-wage").textContent = `₹${spot.wage}`;
 
     card.querySelector(".btn-spot-accept-provider").onclick = function() {
-      spot.status = "ACCEPTED";
+      const target = allSpotAlerts.find(x => x.id === spot.id);
+      if (target) target.status = "ACCEPTED";
       localStorage.setItem("agri_spot_alerts", JSON.stringify(allSpotAlerts));
       alert(`🎉 మీరు రైతు ${spot.farmerName} అత్యవసర ఆర్డర్‌ను స్వీకరించారు!`);
       window.renderProviderDashboardView(null, currentPType);
@@ -147,7 +204,7 @@ window.handleProviderLogin = function(e) {
   window.openProviderModal(selectedProviderType);
 };
 
-// 4. Add Service Item Modal (Pure Template Cloning)
+// 4. Add Service Item Modal
 window.openAddServiceModal = function() {
   const type = selectedProviderType || 'equipment';
   let modal = document.getElementById('provider-item-modal');
@@ -158,6 +215,8 @@ window.openAddServiceModal = function() {
       modal = document.getElementById('provider-item-modal');
     }
   }
+
+  window.AgriGeo.captureCoords();
 
   const titles = {
     equipment: '🚜 పరికరం వివరాలు జోడించండి',
@@ -215,6 +274,9 @@ window.handleSaveProviderItem = async function(e) {
     phone: ownerPhone,
     village: profile.village || 'స్థానిక పరిధి',
     loc: profile.village || 'స్థానిక పరిధి',
+    lat: profile.lat ?? null,
+    lng: profile.lng ?? null,
+    radiusKm: 5,
     createdAt: new Date().toISOString()
   };
 
@@ -222,7 +284,6 @@ window.handleSaveProviderItem = async function(e) {
     window.db.collection("provider_items").doc(autoId).set(newItem).catch(err => console.warn("Firebase save error:", err));
   }
 
-  // గ్లోబల్ లిస్ట్ మరియు పర్సనల్ లిస్ట్ రెండింటిలోనూ జోడించడం
   let allItems = JSON.parse(localStorage.getItem('agri_provider_items') || '[]');
   allItems.unshift(newItem);
   localStorage.setItem('agri_provider_items', JSON.stringify(allItems));
@@ -241,7 +302,7 @@ window.handleSaveProviderItem = async function(e) {
   alert("🎉 విజయవంతంగా చేర్చబడింది!");
 };
 
-// 5. Render Provider Saved Items (Isolated Storage - Does Not Overwrite Global List)
+// 5. Render Provider Saved Items
 window.renderProviderItemsList = async function(type) {
   const container = document.getElementById('provider-items-list');
   const boxTpl = document.getElementById('provider-items-box-template');
@@ -265,7 +326,6 @@ window.renderProviderItemsList = async function(type) {
           const d = doc.data();
           rawItems.push({ ...d, id: d.id || doc.id });
         });
-        // గ్లోబల్ 'agri_provider_items' ను చెడగొట్టకుండా ప్రత్యేక కీ లో సేవ్ చేస్తున్నాము
         localStorage.setItem('agri_my_provider_items', JSON.stringify(rawItems));
       }
     } catch (e) {
@@ -340,7 +400,7 @@ window.deleteProviderItem = async function(id, type, itemName) {
   window.renderProviderItemsList(type);
 };
 
-// 7. Incoming Orders Inbox (Accept & Reject for Provider Only)
+// 7. Incoming Orders Inbox
 window.renderIncomingBookingsForProvider = function(containerId) {
   const box = document.getElementById(containerId);
   const boxTpl = document.getElementById('provider-orders-box-template');
@@ -478,7 +538,7 @@ window.updateBookingStatusByProvider = async function(bookingId, newStatus) {
 
 window.acceptBookingOrder = (id) => window.updateBookingStatusByProvider(id, 'ACCEPTED');
 
-// 8. 🚜 🌱 🚚 రైతు ట్యాబ్‌లలో ప్రొవైడర్ ఐటమ్స్ రెండరింగ్ (Instant Preload + Live Count Header)
+// 8. 🚜 🌱 🚚 రైతు ట్యాబ్‌లలో ప్రొవైడర్ ఐటమ్స్ రెండరింగ్ (5km Hyperlocal Filter + Distance Sort)
 window.__cachedProviderItems = JSON.parse(localStorage.getItem('agri_provider_items') || '[]');
 window.__providerItemsListenerStarted = false;
 
@@ -486,7 +546,6 @@ function initGlobalProviderItemsSync() {
   if (window.__providerItemsListenerStarted || !window.db) return;
   window.__providerItemsListenerStarted = true;
 
-  // యాప్ ఓపెన్ అయిన వెంటనే బ్యాక్‌గ్రౌండ్‌లో లైవ్ డేటా తెచ్చుకుంటుంది
   window.db.collection("provider_items").onSnapshot(snap => {
     let cloudItems = [];
     snap.forEach(doc => {
@@ -496,7 +555,6 @@ function initGlobalProviderItemsSync() {
     window.__cachedProviderItems = cloudItems;
     localStorage.setItem('agri_provider_items', JSON.stringify(cloudItems));
 
-    // ఏదైనా ట్యాబ్ ప్రస్తుతం ఓపెన్ అయి ఉంటే వెంటనే అప్‌డేట్ చేస్తుంది
     const activeTabs = [
       { id: 'farmer-pane-equipment', cat: 'equipment' },
       { id: 'farmer-pane-seeds', cat: 'seeds' },
@@ -511,7 +569,6 @@ function initGlobalProviderItemsSync() {
   }, err => console.warn("Provider live sync error:", err));
 }
 
-// పేజీ లోడ్ అవ్వగానే బ్యాక్‌గ్రౌండ్ సింక్ మొదలుపెట్టండి
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initGlobalProviderItemsSync);
 } else {
@@ -526,20 +583,25 @@ function renderFarmerCategoryWidget(containerId, categoryType) {
   if (!mount || !itemTpl) return;
 
   const titles = {
-    equipment: '🚜 అందుబాటులో ఉన్న పరికరాల లిస్ట్',
-    seeds: '🌱 అందుబాటులో ఉన్న విత్తనాల లిస్ట్',
-    transport: '🚛 అందుబాటులో ఉన్న రవాణా వాహనాల లిస్ట్'
+    equipment: '🚜 సమీపంలోని పరికరాల లిస్ట్ (5 km)',
+    seeds: '🌱 సమీపంలోని విత్తనాల లిస్ట్ (5 km)',
+    transport: '🚛 సమీపంలోని రవాణా వాహనాలు (5 km)'
   };
 
+  const farmerLoc = window.AppState?.userProfile || {};
   const itemsList = window.__cachedProviderItems.length > 0
     ? window.__cachedProviderItems
     : JSON.parse(localStorage.getItem('agri_provider_items') || '[]');
 
-  const filtered = itemsList.filter(it =>
-    String(it.type || it.category || 'equipment').toLowerCase() === categoryType
-  );
+  const filtered = itemsList
+    .filter(it => String(it.type || it.category || 'equipment').toLowerCase() === categoryType)
+    .map(it => {
+      const geo = window.AgriGeo.matchesHyperlocal(it, farmerLoc, 5);
+      return { ...it, _distanceKm: geo.distanceKm, _matched: geo.matched };
+    })
+    .filter(it => it._matched)
+    .sort((a, b) => (a._distanceKm ?? 999) - (b._distanceKm ?? 999));
 
-  // హెడ్డింగ్ + కౌంట్ + స్క్రోల్ బాక్స్ నిర్మాణం
   const box = document.createElement('div');
   box.className = 'farmer-items-box';
 
@@ -556,13 +618,14 @@ function renderFarmerCategoryWidget(containerId, categoryType) {
   if (filtered.length === 0) {
     const emptyMsg = document.createElement('div');
     emptyMsg.className = 'empty-state-text';
-    emptyMsg.textContent = 'ప్రస్తుతం అందుబాటులో వివరాలు లేవు.';
+    emptyMsg.textContent = 'మీ 5 km పరిధిలో ప్రస్తుతం అందుబాటులో వివరాలు లేవు.';
     scrollArea.appendChild(emptyMsg);
   } else {
     filtered.forEach(item => {
       const card = itemTpl.content.cloneNode(true);
+      const distTxt = item._distanceKm !== null ? ` • ${item._distanceKm} km` : "";
       card.querySelector(".market-item-name").textContent = item.name;
-      card.querySelector(".market-item-owner").textContent = `👤 యజమాని: ${item.owner} (${item.village || 'సమీప ప్రాంతం'})`;
+      card.querySelector(".market-item-owner").textContent = `👤 యజమాని: ${item.owner} (${item.village || 'సమీప ప్రాంతం'}${distTxt})`;
       card.querySelector(".market-item-meta").textContent = `లభ్యత: ${item.status || 'అందుబాటులో ఉంది'}`;
       card.querySelector(".market-item-rate").textContent = item.rate;
 
