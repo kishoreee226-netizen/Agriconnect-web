@@ -16,6 +16,13 @@ function agriFarmerAlert(message, title = "AgriConnect", variant = null) {
   }
 }
 
+async function agriFarmerConfirm(message, variant = "warning") {
+  if (typeof window.showAgriConfirm === "function") {
+    return await window.showAgriConfirm(message, variant);
+  }
+  return confirm(message);
+}
+
 window.AgriGeo = window.AgriGeo || {
   DEFAULT_RADIUS_KM: 5,
   getDistanceKm(lat1, lng1, lat2, lng2) {
@@ -596,7 +603,9 @@ function renderFarmerSpotConfirmations() {
       agriFarmerAlert("క్లియర్ చేయడానికి స్పాట్ బుకింగ్ రికార్డులు లేవు.", "AgriConnect", "info");
       return;
     }
-    if (!confirm("ఖరారైన స్పాట్ బుకింగ్ రికార్డులను క్లియర్ చేయాలా?")) return;
+
+    const confirmed = await agriFarmerConfirm("ఖరారైన స్పాట్ బుకింగ్ రికార్డులను క్లియర్ చేయాలా?", "warning");
+    if (!confirmed) return;
 
     const toClearIds = acceptedSpots.map(s => String(s.docId || s.id || "")).filter(Boolean);
     addClearedSpotIds(toClearIds);
@@ -1087,7 +1096,14 @@ window.renderBookingRecords = function() {
   const clearBtn = container.querySelector("#btn-clear-bookings");
 
   if (countEl) countEl.textContent = bookings.length;
-  if (clearBtn && bookings.length === 0) clearBtn.classList.add("is-hidden");
+  if (clearBtn) {
+    clearBtn.removeAttribute("onclick");
+    clearBtn.onclick = function(e) {
+      e.preventDefault();
+      window.clearFarmerBookings();
+    };
+    if (bookings.length === 0) clearBtn.classList.add("is-hidden");
+  }
 
   if (bookings.length === 0) {
     const emptyEl = document.createElement("div");
@@ -1147,17 +1163,19 @@ window.renderBookingRecords = function() {
   });
 };
 
-window.clearFarmerBookings = function() {
+window.clearFarmerBookings = async function() {
   const existing = JSON.parse(localStorage.getItem("agri_active_bookings") || "[]");
   if (!Array.isArray(existing) || existing.length === 0) {
     agriFarmerAlert("తొలగించడానికి బుకింగ్ రికార్డులు లేవు.", "AgriConnect", "info");
     return;
   }
-  if (confirm("బుకింగ్ రికార్డులన్నింటినీ తీసివేయాలా?")) {
-    localStorage.removeItem("agri_active_bookings");
-    window.renderBookingRecords();
-    agriFarmerToast("🗑️ బుకింగ్ రికార్డులు తొలగించబడ్డాయి.", "info");
-  }
+
+  const confirmed = await agriFarmerConfirm("బుకింగ్ రికార్డులన్నింటినీ తీసివేయాలా?", "warning");
+  if (!confirmed) return;
+
+  localStorage.removeItem("agri_active_bookings");
+  window.renderBookingRecords();
+  agriFarmerToast("🗑️ బుకింగ్ రికార్డులు తొలగించబడ్డాయి.", "info");
 };
 
 window.lockBookingEscrow = async function(bookingId, amount, itemName) {
