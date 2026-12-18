@@ -1,5 +1,11 @@
 // farmer/farmer.js - Pure Logic & Template Orchestration (With Hyperlocal 5km Geo + Tab-Specific Filters + Separate Confirmed/Slot Cards + Spot Confirmations)
 
+function agriFarmerToast(message, type = "info") {
+  if (typeof window.showAgriToast === "function") {
+    window.showAgriToast(message, type);
+  }
+}
+
 window.AgriGeo = window.AgriGeo || {
   DEFAULT_RADIUS_KM: 5,
   getDistanceKm(lat1, lng1, lat2, lng2) {
@@ -216,6 +222,7 @@ window.mountFarmerTabFilterBar = function(tabKey, targetContainerId, onChangeCal
       priceInp.value = "";
       searchInp.value = "";
       if (typeof onChangeCallback === "function") onChangeCallback();
+      agriFarmerToast("🔄 ఫిల్టర్లు Reset అయ్యాయి", "info");
     });
 
     radiusSel.addEventListener("change", applyChange);
@@ -596,6 +603,7 @@ function renderFarmerSpotConfirmations() {
     }
 
     renderFarmerSpotConfirmations();
+    agriFarmerToast("🗑️ స్పాట్ బుకింగ్ రికార్డులు క్లియర్ అయ్యాయి.", "info");
   };
 
   headerRow.appendChild(title);
@@ -672,10 +680,8 @@ function renderFarmerAcceptedList() {
   const slotTpl = document.getElementById("farmer-accepted-template");
   if (!slotWrap || !slotTpl) return;
 
-  // 1. Live Slot Tracking (Dashboard కింద 2వ కార్డ్)
   slotWrap.replaceChildren(slotTpl.content.cloneNode(true));
 
-  // 2. Confirm అయిన కూలీలు (Dashboard కింద 1వ కార్డ్)
   const confTpl = document.getElementById("farmer-confirmed-template");
   let confHost = slotWrap;
   if (confWrap) {
@@ -811,8 +817,12 @@ function bindFarmerFormEvents() {
             window.AppState.userProfile.lng = farmCoords.lng;
           }
           if (s) s.textContent = "✅ GPS set అయింది (5 km పరిధి)";
+          agriFarmerToast("✅ పొలం GPS లొకేషన్ సెట్ అయింది!", "success");
         },
-        () => { if (s) s.textContent = "స్థానిక గ్రామం వర్తిస్తుంది."; },
+        () => {
+          if (s) s.textContent = "స్థానిక గ్రామం వర్తిస్తుంది.";
+          agriFarmerToast("⚠️ GPS రాలేదు. స్థానిక గ్రామం వర్తిస్తుంది.", "warning");
+        },
         { enableHighAccuracy: true, timeout: 8000 }
       );
     }
@@ -865,9 +875,8 @@ function bindFarmerFormEvents() {
 
     if (typeof speakTeluguText === "function") {
       speakTeluguText(`పని వివరాలు ${radiusKm} కిలోమీటర్ల పరిధిలోని కూలీలకు పోస్ట్ చేయబడ్డాయి.`);
-    } else {
-      alert(`📢 పని ${radiusKm} km పరిధిలోని కూలీల Dashboard లో live గా post చేయబడింది!`);
     }
+    agriFarmerToast(`📢 పని ${radiusKm} km పరిధిలోని కూలీలకు పోస్ట్ అయింది!`, "success");
   });
 }
 
@@ -959,7 +968,7 @@ window.handleFarmerJobSubmit = function(e) {
   if (typeof window.renderFarmerWidget === "function") window.renderFarmerWidget();
   if (typeof window.renderLabourWidget === "function") window.renderLabourWidget();
 
-  alert("🎉 పని 5 km పరిధిలోని కూలీలకు పోస్ట్ చేయబడింది!");
+  agriFarmerToast("🎉 పని 5 km పరిధిలోని కూలీలకు పోస్ట్ చేయబడింది!", "success");
 };
 
 // 7. Booking Modal & Escrow Logic (Synced with Provider Inbox)
@@ -1021,7 +1030,7 @@ window.openBookingModal = function(itemName, ownerName, rate, providerPhone) {
     }
 
     window.closeBookingModal();
-    alert(`✅ ${itemName} బుకింగ్ అభ్యర్థన యజమాని (${ownerName}) కి పంపబడింది!`);
+    agriFarmerToast(`✅ ${itemName} బుకింగ్ అభ్యర్థన ${ownerName} కి పంపబడింది!`, "success");
     window.renderBookingRecords();
   };
 
@@ -1116,6 +1125,7 @@ window.clearFarmerBookings = function() {
   if (confirm("బుకింగ్ రికార్డులన్నింటినీ తీసివేయాలా?")) {
     localStorage.removeItem("agri_active_bookings");
     window.renderBookingRecords();
+    agriFarmerToast("🗑️ బుకింగ్ రికార్డులు తొలగించబడ్డాయి.", "info");
   }
 };
 
@@ -1140,7 +1150,7 @@ window.lockBookingEscrow = async function(bookingId, amount, itemName) {
 
     window.renderBookingRecords();
     if (window.renderWalletWidget) window.renderWalletWidget();
-    alert(`🔒 ₹${amount} ఎస్క్రో లాక్ చేయబడింది (${itemName})!`);
+    agriFarmerToast(`🔒 ₹${amount} ఎస్క్రో లాక్ అయింది (${itemName})!`, "success");
   }
 };
 
@@ -1159,7 +1169,7 @@ window.openSpotModal = function() {
     modal.classList.remove("is-hidden");
     modal.style.display = "flex";
   } else {
-    alert("Error: spot-booking-modal HTML లో కనుగొనబడలేదు!");
+    agriFarmerToast("Error: spot-booking-modal HTML లో కనుగొనబడలేదు!", "error");
   }
 };
 
@@ -1181,7 +1191,7 @@ window.submitSpotAlert = function() {
   const wage = wageInput ? wageInput.value.trim() : "";
 
   if (!qty || !wage) {
-    alert("దయచేసి అవసరమైన పరిమాణం మరియు వేతనం వివరాలను నమోదు చేయండి!");
+    agriFarmerToast("⚠️ దయచేసి పరిమాణం మరియు వేతనం నమోదు చేయండి!", "warning");
     return;
   }
 
@@ -1227,7 +1237,7 @@ window.submitSpotAlert = function() {
   if (wageInput) wageInput.value = "";
 
   const categoryName = selectedType === "LABOUR" ? "కూలీలకు" : (selectedType === "TRACTOR" ? "ట్రాక్టర్ యజమానులకు" : "రవాణా డ్రైవర్లకు");
-  alert(`🚨 మీ అత్యవసర స్పాట్ అభ్యర్థన 5 km పరిధిలోని ${categoryName} మాత్రమే తక్షణ అలర్ట్‌గా పంపబడింది!`);
+  agriFarmerToast(`🚨 స్పాట్ అభ్యర్థన 5 km పరిధిలోని ${categoryName} పంపబడింది!`, "success");
 };
 
 // 10. మాడ్యూల్ ఎక్స్‌పోర్ట్
