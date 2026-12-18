@@ -1,4 +1,4 @@
-// labour/labour.js - Complete Pure Logic Controller (Hyperlocal Radius + Alias Work/Wage/Search Filters + Firestore Sync)
+// labour/labour.js - Complete Pure Logic Controller (Hyperlocal Radius + Alias Work/Wage/Search Filters + Firestore Sync + Spot Transactions)
 
 window.AgriGeo = window.AgriGeo || {
   DEFAULT_RADIUS_KM: 5,
@@ -101,8 +101,17 @@ function matchesLabourFilterText(job, filterState) {
 let postedFarmerJobs = safeStorageGet("agri_farmer_posted_jobs", []);
 if (!Array.isArray(postedFarmerJobs)) postedFarmerJobs = [];
 let isJobsListenerActive = false;
+
+let liveSpotAlerts = safeStorageGet("agri_spot_alerts", []);
+if (!Array.isArray(liveSpotAlerts)) liveSpotAlerts = [];
+let isSpotListenerActive = false;
+
 let rejectedJobIds = safeStorageGet("agri_labour_rejected_jobs", []);
 if (!Array.isArray(rejectedJobIds)) rejectedJobIds = [];
+
+let rejectedSpotIds = safeStorageGet("agri_labour_rejected_spots", []);
+if (!Array.isArray(rejectedSpotIds)) rejectedSpotIds = [];
+
 let labourCoordsAttempted = false;
 let labourShowAllJobs = false;
 
@@ -327,7 +336,7 @@ window.toggleLabourDutyStatus = function() {
   }
 };
 
-// 4. Cloud Listener
+// 4. Cloud Listeners (Jobs + Spot Alerts)
 function initJobsListener() {
   if (isJobsListenerActive) return;
 
@@ -358,13 +367,30 @@ function initJobsListener() {
   }
 }
 
+function initSpotAlertsListener() {
+  if (isSpotListenerActive || !window.db) return;
+  isSpotListenerActive = true;
+
+  window.db.collection("spot_alerts").onSnapshot(snapshot => {
+    const list = [];
+    snapshot.forEach(doc => {
+      const d = doc.data() || {};
+      list.push({ ...d, id: d.id || doc.id, docId: doc.id });
+    });
+    liveSpotAlerts = list;
+    safeStorageSet("agri_spot_alerts", list);
+    window.renderLabourWidget();
+  }, err => console.warn("Spot alerts sync notice:", err));
+}
+
 // 5. Main Dashboard Renderer
 window.renderLabourWidget = function() {
   const container = document.getElementById("labour-jobs-container");
   if (!container) return;
 
-  if (!isJobsListenerActive && window.db) {
-    initJobsListener();
+  if (window.db) {
+    if (!isJobsListenerActive) initJobsListener();
+    if (!isSpotListenerActive) initSpotAlertsListener();
   }
 
   const dashboard = container.querySelector(".labour-card");
@@ -407,7 +433,7 @@ window.renderLabourWidget = function() {
   syncLabourRadiusBar(myProf);
   syncLabourJobFiltersUI();
 
-  // ⚡ A. స్పాట్ అలర్ట్స్ రెండరింగ్ (Hyperlocal Radius + ALL toggle)
+  // ⚡ A. స్పాట్ అలర్ట్స్ రెండరింగ్ (Hyperlocal Radius + ALL toggle + Auto-hide Accepted/Rejected)
   renderLabourSpotAlerts(spotWrapper, myProf, activeRadius);
 
   // B. సాధారణ ఓపెన్ పనులు (Hyperlocal Radius + Alias Work/Wage/Search Filters)
@@ -497,24 +523,104 @@ window.renderLabourWidget = function() {
   renderLabourConfirmedList(myProf);
 };
 
-// ⚡ స్పాట్ అలర్ట్స్ లాజిక్ (Hyperlocal Radius + ALL toggle)
+// ⚡ స్పాట్ అలర్ట్స్ లాజిక్ (Transaction Accept + Individual Reject + Auto-hide)
+function isSpotHiddenForLabour(spot, myPhone) {
+  if (!spot || spot.status !== "URGENT_BROADCAST") return true;
+  const key = spot.docId || spot.id;
+  if (rejectedSpotIds.includes(key) || rejectedSpotIds.includes(spot.id)) return true;
+  if (myPhone && Array.isArray(spot.rejectedBy) && spot.rejectedBy.includes(String(myPhone))) {
+    return true;
+  }
+  return false;
+}
+
+window.rejectSpotAlert = async function(spotId) {
+  if (!spotId) return;
+  if (!rejectedSpotIds.includes(spotId)) {
+    rejectedSpotIds.push(spotId);
+    safeStorageSet("agri_labour_rejected_spots", rejectedSpotIds);
+  }
+
+  const myProf = window.getLabourProfile();
+  const phone = String(myProf.phone || "").trim();
+  if (window.db && phone && window.firebase?.firestore?.FieldValue) {
+    try {
+      await window.db.collection("spot_alerts").doc(String(spotId)).update({
+        rejectedBy: window.firebase.firestore.FieldValue.arrayUnion(phone)
+      });
+    } catch (err) {
+      console.warn("Spot reject cloud sync notice:", err);
+    }
+  }
+
+  window.renderLabourWidget();
+};
+
+window.acceptSpotAlert = async function(spot) {
+  if (!spot) return;
+  const spotId = spot.docId || spot.id;
+  const myProf = window.getLabourProfile();
+  const phone = String(myProf.phone || "").trim();
+
+  if (window.db && spotId) {
+    const ref = window.db.collection("spot_alerts").doc(String(spotId));
+    try {
+      const outcome = await window.db.runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        if (!snap.exists) return "NOT_FOUND";
+        const data = snap.data() || {};
+        if (data.status !== "URGENT_BROADCAST") return "ALREADY_BOOKED";
+
+        tx.update(ref, {
+          status: "ACCEPTED",
+          acceptedBy: myProf.name || "కూలీ",
+          acceptedByPhone: phone || "LABOUR_USER",
+          acceptedAt: Date.now()
+        });
+        return "OK";
+      });
+
+      if (outcome === "ALREADY_BOOKED") {
+        alert("⚠️ ఈ అత్యవసర పనిని ఇప్పటికే వేరే కూలీ స్వీకరించారు!");
+        liveSpotAlerts = liveSpotAlerts.map(x => (x.docId || x.id) === spotId ? { ...x, status: "ACCEPTED" } : x);
+        safeStorageSet("agri_spot_alerts", liveSpotAlerts);
+        window.renderLabourWidget();
+        return;
+      }
+    } catch (err) {
+      console.warn("Spot transaction error:", err);
+    }
+  }
+
+  liveSpotAlerts = liveSpotAlerts.map(x =>
+    (x.docId || x.id) === spotId ? { ...x, status: "ACCEPTED", acceptedByPhone: phone } : x
+  );
+  safeStorageSet("agri_spot_alerts", liveSpotAlerts);
+  alert(`🎉 మీరు రైతు ${spot.farmerName} అత్యవసర స్పాట్ బుకింగ్‌ను స్వీకరించారు!`);
+  window.renderLabourWidget();
+};
+
 function renderLabourSpotAlerts(wrapper, myProf, activeRadius = 5) {
   if (!wrapper) return;
   const spotTpl = document.getElementById("labour-spot-card-template");
   if (!spotTpl) return;
 
-  const allSpotAlerts = safeStorageGet("agri_spot_alerts", []);
+  const sourceAlerts = (Array.isArray(liveSpotAlerts) && liveSpotAlerts.length > 0)
+    ? liveSpotAlerts
+    : safeStorageGet("agri_spot_alerts", []);
   const prof = myProf || window.getLabourProfile();
+  const myPhone = String(prof.phone || "").trim();
   const radiusKm = Number(activeRadius || prof.radiusKm || 5);
 
-  const labourSpots = (Array.isArray(allSpotAlerts) ? allSpotAlerts : [])
+  const labourSpots = (Array.isArray(sourceAlerts) ? sourceAlerts : [])
     .map(a => {
       const geo = window.AgriGeo.matchesHyperlocal(a, prof, radiusKm);
       return { ...a, _distanceKm: geo.distanceKm, _matched: geo.matched };
     })
     .filter(a => {
-      const radiusOk = labourShowAllJobs ? true : a._matched;
-      return a.roleTarget === "LABOUR" && a.status === "URGENT_BROADCAST" && radiusOk;
+      if (a.roleTarget !== "LABOUR") return false;
+      if (isSpotHiddenForLabour(a, myPhone)) return false;
+      return labourShowAllJobs ? true : a._matched;
     });
 
   if (labourSpots.length === 0) {
@@ -528,21 +634,29 @@ function renderLabourSpotAlerts(wrapper, myProf, activeRadius = 5) {
 
   labourSpots.forEach(spot => {
     const card = spotTpl.content.cloneNode(true);
+    const spotKey = spot.docId || spot.id;
     const distTxt = spot._distanceKm !== null ? ` • ${spot._distanceKm} km` : "";
     const timeTxt = spot.createdAt || spot.createdAtText || "ఇప్పుడే";
+
     card.querySelector(".labour-spot-title").textContent = `⚡ అత్యవసర కూలీల అవసరం (${spot.quantity})`;
     card.querySelector(".labour-spot-farmer-info").textContent =
       `రైతు: ${spot.farmerName} (${spot.location}${distTxt}) | సమయం: ${timeTxt}`;
     card.querySelector(".labour-spot-desc").textContent = "📢 తక్షణమే పొలానికి చేరుకోవాలి!";
     card.querySelector(".labour-spot-wage").textContent = `₹${spot.wage}`;
 
-    card.querySelector(".btn-spot-accept").onclick = function() {
-      const target = allSpotAlerts.find(x => x.id === spot.id);
-      if (target) target.status = "ACCEPTED";
-      safeStorageSet("agri_spot_alerts", allSpotAlerts);
-      alert(`🎉 మీరు రైతు ${spot.farmerName} అత్యవసర స్పాట్ బుకింగ్‌ను స్వీకరించారు!`);
-      window.renderLabourWidget();
-    };
+    const acceptBtn = card.querySelector(".btn-spot-accept");
+    if (acceptBtn) acceptBtn.onclick = () => window.acceptSpotAlert(spot);
+
+    const actionsEl = card.querySelector(".labour-spot-actions");
+    let rejectBtn = card.querySelector(".btn-spot-reject");
+    if (!rejectBtn && actionsEl) {
+      rejectBtn = document.createElement("button");
+      rejectBtn.type = "button";
+      rejectBtn.className = "btn-spot-reject";
+      rejectBtn.textContent = "❌ తిరస్కరించు";
+      actionsEl.appendChild(rejectBtn);
+    }
+    if (rejectBtn) rejectBtn.onclick = () => window.rejectSpotAlert(spotKey);
 
     wrapper.appendChild(card);
   });
