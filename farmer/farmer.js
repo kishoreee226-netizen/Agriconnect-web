@@ -89,6 +89,11 @@ window.mountFarmerTabFilterBar = function(tabKey, targetContainerId, onChangeCal
       : "పేరు / గ్రామం / రకం వెతకండి...";
     searchInp.value = state.query || "";
 
+    const resetBtn = document.createElement("button");
+    resetBtn.type = "button";
+    resetBtn.className = "ftf-reset-btn";
+    resetBtn.textContent = "🔄 Reset";
+
     const applyChange = () => {
       window.__farmerTabFilters[tabKey] = {
         ...window.__farmerTabFilters[tabKey],
@@ -98,11 +103,24 @@ window.mountFarmerTabFilterBar = function(tabKey, targetContainerId, onChangeCal
       if (typeof onChangeCallback === "function") onChangeCallback();
     };
 
+    resetBtn.addEventListener("click", () => {
+      window.__farmerTabFilters[tabKey] = {
+        ...window.__farmerTabFilters[tabKey],
+        maxKm: 5,
+        workType: "ALL",
+        query: ""
+      };
+      radiusSel.value = "5";
+      searchInp.value = "";
+      if (typeof onChangeCallback === "function") onChangeCallback();
+    });
+
     radiusSel.addEventListener("change", applyChange);
     searchInp.addEventListener("input", applyChange);
 
     bar.appendChild(radiusSel);
     bar.appendChild(searchInp);
+    bar.appendChild(resetBtn);
     host.prepend(bar);
   }
 };
