@@ -1,4 +1,4 @@
-/* farmer/farmer.css - Synced with farmer.js (3 Top + 2 Bottom Boxless Filter Bar + Scroll Chaining Fix) */
+/* farmer/farmer.css - Synced with farmer.js (3 Top + 2 Bottom Boxless Filter Bar + Mobile Page Scroll Fix) */
 
 /* 1. Landing Card */
 .agri-landing-card.farmer-border {
@@ -77,7 +77,7 @@
   flex-wrap: nowrap;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
-  overscroll-behavior-x: contain;
+  overscroll-behavior-x: auto;
 }
 
 .eq-tabs-bar::-webkit-scrollbar {
@@ -262,7 +262,9 @@
 .slot-tracker-scroll {
   max-height: 220px;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: auto;
+  overscroll-behavior-y: auto;
+  touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -427,7 +429,9 @@
 .booking-records-scroll {
   max-height: 250px;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: auto;
+  overscroll-behavior-y: auto;
+  touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -743,7 +747,9 @@
 .farmer-items-scroll {
   max-height: 460px;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: auto;
+  overscroll-behavior-y: auto;
+  touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
@@ -810,7 +816,9 @@
   margin-bottom: 12px;
   max-height: 280px;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: auto;
+  overscroll-behavior-y: auto;
+  touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -866,7 +874,9 @@
   border: 1px solid #bbf7d0;
   max-height: 360px;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: auto;
+  overscroll-behavior-y: auto;
+  touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
 }
 
