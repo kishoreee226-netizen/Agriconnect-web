@@ -1,4 +1,4 @@
-// labour/labour.js - Complete Pure Logic Controller (With Hyperlocal 5km Radius Filter & Firestore Sync)
+// labour/labour.js - Complete Pure Logic Controller (With Hyperlocal Radius Filter, Radius Bar & Firestore Sync)
 
 window.AgriGeo = window.AgriGeo || {
   DEFAULT_RADIUS_KM: 5,
@@ -33,12 +33,37 @@ let postedFarmerJobs = [];
 let isJobsListenerActive = false;
 let rejectedJobIds = [];
 let labourCoordsAttempted = false;
+let labourShowAllJobs = false;
 
 try {
   const rej = localStorage.getItem("agri_labour_rejected_jobs");
   rejectedJobIds = rej ? JSON.parse(rej) : [];
 } catch (e) {
   rejectedJobIds = [];
+}
+
+// Radius Scope Toggle (2 km / 5 km / 10 km / అన్నీ)
+window.toggleLabourRadiusScope = function(radiusKm) {
+  const prof = window.getLabourProfile();
+  if (radiusKm === "ALL") {
+    labourShowAllJobs = true;
+  } else {
+    labourShowAllJobs = false;
+    prof.radiusKm = Number(radiusKm) || 5;
+    localStorage.setItem("agri_labour_current_profile", JSON.stringify(prof));
+  }
+  window.renderLabourWidget();
+};
+
+function syncLabourRadiusBar(myProf) {
+  const bar = document.getElementById("labour-radius-bar");
+  if (!bar) return;
+  const activeKm = Number(myProf.radiusKm || 5);
+  bar.querySelectorAll(".labour-radius-btn").forEach(btn => {
+    const val = btn.getAttribute("data-radius");
+    const isActive = labourShowAllJobs ? val === "ALL" : Number(val) === activeKm;
+    btn.classList.toggle("active", isActive);
+  });
 }
 
 // 1. Landing Card Render (Guest View)
@@ -149,8 +174,8 @@ window.toggleLabourDutyStatus = function() {
   prof.isDutyOn = !prof.isDutyOn;
   window.saveLabourProfile(prof);
 
-  const msg = prof.isDutyOn 
-    ? "మీరు ఇప్పుడు లైవ్ డ్యూటీలో ఉన్నారు. 5 కిలోమీటర్ల పరిధిలోని పనుల అలర్ట్స్ లైవ్‌లో ఉన్నాయి." 
+  const msg = prof.isDutyOn
+    ? "మీరు ఇప్పుడు లైవ్ డ్యూటీలో ఉన్నారు. 5 కిలోమీటర్ల పరిధిలోని పనుల అలర్ట్స్ లైవ్‌లో ఉన్నాయి."
     : "డ్యూటీ ఆఫ్ చేయబడింది. పనుల అలర్ట్స్ నిలిపివేయబడ్డాయి.";
 
   if (typeof speakTeluguText === "function") {
@@ -235,22 +260,30 @@ window.renderLabourWidget = function() {
   ensureLabourLocation();
   if (dutyOffBox) dutyOffBox.classList.add("is-hidden");
 
-  // ⚡ A. స్పాట్ అలర్ట్స్ రెండరింగ్ (Hyperlocal 5km)
-  renderLabourSpotAlerts(spotWrapper, myProf);
+  const activeRadius = Number(myProf.radiusKm || 5);
+  syncLabourRadiusBar(myProf);
 
-  // B. సాధారణ ఓపెన్ పనులు (Hyperlocal 5km + Village Fallback)
+  // ⚡ A. స్పాట్ అలర్ట్స్ రెండరింగ్ (Hyperlocal Radius + ALL toggle)
+  renderLabourSpotAlerts(spotWrapper, myProf, activeRadius);
+
+  // B. సాధారణ ఓపెన్ పనులు (Hyperlocal Radius + Village Fallback)
   const openJobs = postedFarmerJobs
     .map(j => {
-      const geo = window.AgriGeo.matchesHyperlocal(j, myProf, myProf.radiusKm || 5);
+      const geo = window.AgriGeo.matchesHyperlocal(j, myProf, activeRadius);
       return { ...j, _distanceKm: geo.distanceKm, _matched: geo.matched };
     })
     .filter(j => {
       const jobKey = j.docId || j.id;
-      return j.status === "Open" && !rejectedJobIds.includes(jobKey) && j._matched;
+      const radiusOk = labourShowAllJobs ? true : j._matched;
+      return j.status === "Open" && !rejectedJobIds.includes(jobKey) && radiusOk;
     })
     .sort((a, b) => (a._distanceKm ?? 999) - (b._distanceKm ?? 999));
 
-  if (alertsBadge) alertsBadge.textContent = `${openJobs.length} సమీప పనులు`;
+  if (alertsBadge) {
+    alertsBadge.textContent = labourShowAllJobs
+      ? `${openJobs.length} అన్ని పనులు`
+      : `${openJobs.length} సమీప పనులు (${activeRadius} km)`;
+  }
 
   const jobCardTpl = document.getElementById("labour-job-card-template");
   if (openJobsList && jobCardTpl) {
@@ -300,8 +333,8 @@ window.renderLabourWidget = function() {
   renderLabourConfirmedList(myProf);
 };
 
-// ⚡ స్పాట్ అలర్ట్స్ లాజిక్ (5km Hyperlocal)
-function renderLabourSpotAlerts(wrapper, myProf) {
+// ⚡ స్పాట్ అలర్ట్స్ లాజిక్ (Hyperlocal Radius + ALL toggle)
+function renderLabourSpotAlerts(wrapper, myProf, activeRadius = 5) {
   if (!wrapper) return;
   const spotTpl = document.getElementById("labour-spot-card-template");
   if (!spotTpl) return;
@@ -312,12 +345,17 @@ function renderLabourSpotAlerts(wrapper, myProf) {
   } catch (e) { allSpotAlerts = []; }
 
   const prof = myProf || window.getLabourProfile();
+  const radiusKm = Number(activeRadius || prof.radiusKm || 5);
+
   const labourSpots = allSpotAlerts
     .map(a => {
-      const geo = window.AgriGeo.matchesHyperlocal(a, prof, prof.radiusKm || 5);
+      const geo = window.AgriGeo.matchesHyperlocal(a, prof, radiusKm);
       return { ...a, _distanceKm: geo.distanceKm, _matched: geo.matched };
     })
-    .filter(a => a.roleTarget === "LABOUR" && a.status === "URGENT_BROADCAST" && a._matched);
+    .filter(a => {
+      const radiusOk = labourShowAllJobs ? true : a._matched;
+      return a.roleTarget === "LABOUR" && a.status === "URGENT_BROADCAST" && radiusOk;
+    });
 
   if (labourSpots.length === 0) {
     wrapper.classList.add("is-hidden");
@@ -355,7 +393,7 @@ function renderLabourConfirmedList(myProf) {
   const confCardTpl = document.getElementById("labour-confirmed-card-template");
   if (!confSec || !confList || !confCardTpl) return;
 
-  const myConfirmedJobs = postedFarmerJobs.filter(j => 
+  const myConfirmedJobs = postedFarmerJobs.filter(j =>
     myProf.phone && j.confirmedLabours && j.confirmedLabours.some(l => l.phone === myProf.phone)
   );
 
