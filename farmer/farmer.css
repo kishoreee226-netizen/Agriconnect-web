@@ -246,8 +246,8 @@
 }
 
 .slot-tracker-box {
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
   border-radius: 10px;
   padding: 12px;
   margin-bottom: 12px;
@@ -256,7 +256,7 @@
 .slot-tracker-title {
   margin: 0 0 8px;
   font-size: 13px;
-  color: #166534;
+  color: #1e293b;
 }
 
 .slot-tracker-scroll {
@@ -864,14 +864,14 @@
   }
 }
 
-/* 10. Spot Confirmations Box + Clear Button */
+/* 10. Spot Confirmations Box + Clear Button (Matches Confirm కూలీలు & Booking Records) */
 #farmer-spot-confirmations-box.farmer-spot-confirm-box {
-  margin-top: 16px;
-  margin-bottom: 16px;
-  padding: 14px;
-  border-radius: 12px;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
+  margin-top: 12px;
+  margin-bottom: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
   max-height: 360px;
   overflow-y: auto;
   overscroll-behavior: auto;
@@ -900,6 +900,15 @@
   white-space: nowrap;
 }
 
-#farmer-spot-confirmations-box .confirmed-labour-card + .confirmed-labour-card {
-  margin-top: 10px;
+#farmer-spot-confirmations-box .confirmed-labour-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 8px;
 }
+
+#farmer-spot-confirmations-box .confirmed-labour-card:last-child {
+  margin-bottom: 0;
+}
+
