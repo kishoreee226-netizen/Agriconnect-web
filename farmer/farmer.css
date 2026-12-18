@@ -773,3 +773,108 @@
   background: #e2e8f0;
 }
 
+/* Farmer Pill Tab Hyperlocal Filter Bars */
+.farmer-tab-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 10px;
+  margin-bottom: 12px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+}
+
+.farmer-tab-filter-bar .ftf-radius,
+.farmer-tab-filter-bar .ftf-work-type,
+.farmer-tab-filter-bar .ftf-wage,
+.farmer-tab-filter-bar .ftf-search {
+  padding: 7px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 12.5px;
+  min-height: 36px;
+}
+
+.farmer-tab-filter-bar .ftf-wage {
+  width: 92px;
+}
+
+.farmer-tab-filter-bar .ftf-search {
+  flex: 1 1 160px;
+  min-width: 140px;
+}
+
+.farmer-tab-filter-bar .ftf-reset-btn {
+  padding: 7px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #e2e8f0;
+  color: #1e293b;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.farmer-tab-filter-bar .ftf-reset-btn:hover {
+  background: #cbd5e1;
+}
+
+/* Farmer Labour Filtered Cards */
+.farmer-labour-filter-results {
+  margin-bottom: 14px;
+}
+
+.flf-summary {
+  font-size: 13px;
+  font-weight: 700;
+  color: #14532d;
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  padding: 8px 12px;
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+
+.flf-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #16a34a;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.flf-card a {
+  color: #15803d;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (max-width: 480px) {
+  .farmer-tab-filter-bar {
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .farmer-tab-filter-bar .ftf-wage {
+    width: calc(50% - 4px);
+  }
+
+  .farmer-tab-filter-bar .ftf-radius,
+  .farmer-tab-filter-bar .ftf-work-type {
+    flex: 1 1 calc(50% - 4px);
+  }
+
+  .farmer-tab-filter-bar .ftf-search,
+  .farmer-tab-filter-bar .ftf-reset-btn {
+    flex: 1 1 100%;
+  }
+}
+
