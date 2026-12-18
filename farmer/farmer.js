@@ -497,6 +497,24 @@ function initFarmerSpotAlertsLiveSync() {
   }, err => console.warn("Farmer spot alerts live sync error:", err));
 }
 
+const CLEARED_SPOT_IDS_KEY = "agri_farmer_cleared_spots";
+
+function getClearedSpotIds() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CLEARED_SPOT_IDS_KEY) || "[]");
+    return Array.isArray(raw) ? raw.map(String) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function addClearedSpotIds(ids) {
+  const merged = Array.from(new Set([...getClearedSpotIds(), ...(ids || []).map(String).filter(Boolean)]));
+  try {
+    localStorage.setItem(CLEARED_SPOT_IDS_KEY, JSON.stringify(merged));
+  } catch (e) {}
+}
+
 function renderFarmerSpotConfirmations() {
   initFarmerSpotAlertsLiveSync();
 
@@ -526,9 +544,12 @@ function renderFarmerSpotConfirmations() {
     allSpots = [];
   }
 
+  const clearedIds = new Set(getClearedSpotIds());
   const myPhone = String(window.AppState?.userProfile?.phone || "").trim();
   const acceptedSpots = (Array.isArray(allSpots) ? allSpots : []).filter(s => {
     if (s.status !== "ACCEPTED") return false;
+    const spotKey = String(s.docId || s.id || "");
+    if (spotKey && clearedIds.has(spotKey)) return false;
     return !myPhone || !s.farmerPhone || String(s.farmerPhone).trim() === myPhone;
   });
 
@@ -541,10 +562,45 @@ function renderFarmerSpotConfirmations() {
   box.classList.remove("is-hidden");
   box.replaceChildren();
 
+  const headerRow = document.createElement("div");
+  headerRow.className = "farmer-spot-confirm-header";
+
   const title = document.createElement("h4");
   title.className = "confirmed-title";
+  title.style.margin = "0";
   title.textContent = `⚡ స్పాట్ బుకింగ్ ఖరారైనవి (${acceptedSpots.length})`;
-  box.appendChild(title);
+
+  const clearBtn = document.createElement("button");
+  clearBtn.type = "button";
+  clearBtn.className = "farmer-spot-clear-btn";
+  clearBtn.textContent = "🗑️ Clear";
+  clearBtn.onclick = async function() {
+    if (!confirm("ఖరారైన స్పాట్ బుకింగ్ రికార్డులను క్లియర్ చేయాలా?")) return;
+
+    const toClearIds = acceptedSpots.map(s => String(s.docId || s.id || "")).filter(Boolean);
+    addClearedSpotIds(toClearIds);
+
+    const clearedSet = new Set(getClearedSpotIds());
+    const remaining = (Array.isArray(allSpots) ? allSpots : []).filter(s => {
+      const key = String(s.docId || s.id || "");
+      return !clearedSet.has(key);
+    });
+    localStorage.setItem("agri_spot_alerts", JSON.stringify(remaining));
+
+    if (window.db && toClearIds.length > 0) {
+      await Promise.all(toClearIds.map(docId =>
+        window.db.collection("spot_alerts").doc(docId)
+          .update({ status: "RESOLVED", resolvedAt: Date.now() })
+          .catch(() => {})
+      ));
+    }
+
+    renderFarmerSpotConfirmations();
+  };
+
+  headerRow.appendChild(title);
+  headerRow.appendChild(clearBtn);
+  box.appendChild(headerRow);
 
   acceptedSpots.forEach(s => {
     const card = document.createElement("div");
