@@ -1,4 +1,4 @@
-/* farmer/farmer.css - Synced with farmer.js (3 Top + 2 Bottom Boxless Filter Bar) */
+/* farmer/farmer.css - Synced with farmer.js (3 Top + 2 Bottom Boxless Filter Bar + Scroll Chaining Fix) */
 
 /* 1. Landing Card */
 .agri-landing-card.farmer-border {
@@ -77,6 +77,7 @@
   flex-wrap: nowrap;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
 }
 
 .eq-tabs-bar::-webkit-scrollbar {
@@ -154,6 +155,7 @@
 /* 4. Post Job Card & Form Styles */
 .farmer-post-card {
   margin-top: 10px;
+  margin-bottom: 14px;
   padding-top: 12px;
   border-top: 1px solid #e2e8f0;
 }
@@ -260,6 +262,8 @@
 .slot-tracker-scroll {
   max-height: 220px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .slot-job-card {
@@ -423,6 +427,8 @@
 .booking-records-scroll {
   max-height: 250px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .booking-record-card {
@@ -737,6 +743,8 @@
 .farmer-items-scroll {
   max-height: 460px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -802,6 +810,8 @@
   margin-bottom: 12px;
   max-height: 280px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .flf-summary {
@@ -846,6 +856,7 @@
   }
 }
 
+/* 10. Spot Confirmations Box + Clear Button */
 #farmer-spot-confirmations-box.farmer-spot-confirm-box {
   margin-top: 16px;
   margin-bottom: 16px;
@@ -855,6 +866,28 @@
   border: 1px solid #bbf7d0;
   max-height: 360px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+#farmer-spot-confirmations-box .farmer-spot-confirm-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+#farmer-spot-confirmations-box .farmer-spot-clear-btn {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
 }
 
 #farmer-spot-confirmations-box .confirmed-labour-card + .confirmed-labour-card {
