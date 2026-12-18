@@ -1,4 +1,4 @@
-// provider/provider.js - 100% Pure Architecture & Real-Time Sync Controller (With Hyperlocal 5km Geo Filter)
+// provider/provider.js - 100% Pure Architecture & Real-Time Sync Controller (With Hyperlocal 5km Geo Filter + Farmer Pill Tab Filters)
 
 window.AgriGeo = window.AgriGeo || {
   DEFAULT_RADIUS_KM: 5,
@@ -538,7 +538,7 @@ window.updateBookingStatusByProvider = async function(bookingId, newStatus) {
 
 window.acceptBookingOrder = (id) => window.updateBookingStatusByProvider(id, 'ACCEPTED');
 
-// 8. 🚜 🌱 🚚 రైతు ట్యాబ్‌లలో ప్రొవైడర్ ఐటమ్స్ రెండరింగ్ (5km Hyperlocal Filter + Distance Sort)
+// 8. 🚜 🌱 🚚 రైతు ట్యాబ్‌లలో ప్రొవైడర్ ఐటమ్స్ రెండరింగ్ (5km Hyperlocal Filter + Pill Tab Filters + Distance Sort)
 window.__cachedProviderItems = JSON.parse(localStorage.getItem('agri_provider_items') || '[]');
 window.__providerItemsListenerStarted = false;
 
@@ -582,9 +582,8 @@ function renderFarmerCategoryWidget(containerId, categoryType) {
   const itemTpl = document.getElementById("farmer-category-item-template");
   if (!mount || !itemTpl) return;
 
-  const tabFilter = window.__farmerTabFilters?.[categoryType] || { maxKm: 5, query: "" };
+  const tabFilter = window.__farmerTabFilters?.[categoryType] || { maxKm: 5, subType: "ALL", maxPrice: 0, query: "" };
   const maxKm = Number(tabFilter.maxKm) || 5;
-  const searchQuery = String(tabFilter.query || "").trim().toLowerCase();
   const radiusLabel = maxKm >= 999 ? "అన్నీ" : `${maxKm} km`;
 
   const titles = {
@@ -606,6 +605,10 @@ function renderFarmerCategoryWidget(containerId, categoryType) {
     })
     .filter(it => {
       if (!it._matched) return false;
+      if (typeof window.matchesFarmerTabFilters === "function") {
+        return window.matchesFarmerTabFilters(categoryType, it);
+      }
+      const searchQuery = String(tabFilter.query || "").trim().toLowerCase();
       if (!searchQuery) return true;
       const hay = `${it.name || ''} ${it.owner || ''} ${it.village || ''} ${it.status || ''}`.toLowerCase();
       return hay.includes(searchQuery);
