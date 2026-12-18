@@ -586,7 +586,7 @@ window.WalletModule = {
     }
   },
 
-    // UPI విత్‌డ్రాయల్ రిక్వెస్ట్ (AgriConnect 3-Colour Branded Prompt & Confirm తో)
+      // UPI విత్‌డ్రాయల్ రిక్వెస్ట్ (AgriConnect 3-Colour Branded Prompt & Confirm తో)
   handleWithdrawUPI: async function(roleType = 'labour') {
     const storageKey = this.getWalletStorageKey();
     if (!storageKey) {
@@ -616,11 +616,21 @@ window.WalletModule = {
     }
 
     const currentBalance = Number(wallet[balanceKey] || 0);
+    const minWalletReserve = Number(window.AppConfig?.minWalletBalance ?? this.MIN_WALLET_RESERVE ?? 500);
 
     if (currentBalance <= 0) {
       alert(`మీ ${roleLabel} ఖాతాలో విత్‌డ్రా చేయడానికి తగిన బ్యాలెన్స్ లేదు!`);
       return;
     }
+
+    if (currentBalance <= minWalletReserve) {
+      alert(
+        `⚠️ సబ్‌స్క్రిప్షన్ కోసం మీ ${roleLabel} వాలెట్‌లో కనీసం ₹${minWalletReserve} బ్యాలెన్స్ తప్పనిసరిగా ఉండాలి!\n\nప్రస్తుత నిల్వ: ₹${currentBalance}`
+      );
+      return;
+    }
+
+    const maxWithdrawable = Math.max(0, currentBalance - minWalletReserve);
 
     const promptFn = typeof window.showAgriPrompt === "function"
       ? window.showAgriPrompt
@@ -631,16 +641,18 @@ window.WalletModule = {
       : (msg) => Promise.resolve(window.confirm(msg));
 
     const amountStr = await promptFn(
-      `మీ ${roleLabel} ఖాతాలో ₹${currentBalance} ఉంది.\nఎంత మొత్తం విత్‌డ్రా చేయాలనుకుంటున్నారు?`,
-      currentBalance,
+      `మీ ${roleLabel} ఖాతాలో ₹${currentBalance} ఉంది.\n(సబ్‌స్క్రిప్షన్ రిజర్వ్ ₹${minWalletReserve} పోగా గరిష్టంగా ₹${maxWithdrawable} విత్‌డ్రా చేయవచ్చు)`,
+      maxWithdrawable,
       "number",
       "విత్‌డ్రా మొత్తం (₹)"
     );
     if (!amountStr) return;
 
     const withdrawAmount = Number(amountStr);
-    if (isNaN(withdrawAmount) || withdrawAmount <= 0 || withdrawAmount > currentBalance) {
-      alert("దయచేసి సరైన మొత్తం నమోదు చేయండి!");
+    if (isNaN(withdrawAmount) || withdrawAmount <= 0 || withdrawAmount > maxWithdrawable) {
+      alert(
+        `⚠️ విత్‌డ్రా తర్వాత వాలెట్‌లో కనీసం ₹${minWalletReserve} మిగలాలి.\nమీరు గరిష్టంగా ₹${maxWithdrawable} మాత్రమే విత్‌డ్రా చేయగలరు!`
+      );
       return;
     }
 
@@ -657,7 +669,7 @@ window.WalletModule = {
     }
 
     const isConfirmed = await confirmFn(
-      `💸 ₹${withdrawAmount} మొత్తాన్ని మీ UPI ID (${upiId.trim()}) కు విత్‌డ్రా చేయమంటారా?`
+      `💸 ₹${withdrawAmount} మొత్తాన్ని మీ UPI ID (${upiId.trim()}) కు విత్‌డ్రా చేయమంటారా?\n(విత్‌డ్రా తర్వాత మిగిలే బ్యాలెన్స్: ₹${currentBalance - withdrawAmount})`
     );
     if (!isConfirmed) return;
 
