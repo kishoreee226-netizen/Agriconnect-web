@@ -1,4 +1,4 @@
-/* farmer/farmer.css - 100% External Stylesheet */
+/* farmer/farmer.css - 100% External Stylesheet (Duplicates Removed) */
 
 /* 1. Landing Card */
 .agri-landing-card.farmer-border {
@@ -118,10 +118,7 @@
   display: block;
 }
 
-.farmer-pane.is-hidden {
-  display: none !important;
-}
-
+.farmer-pane.is-hidden,
 .is-hidden {
   display: none !important;
 }
@@ -157,14 +154,16 @@
   box-sizing: border-box;
 }
 
-.form-row, .form-row-spaced {
+.form-row,
+.form-row-spaced {
   display: flex;
   gap: 8px;
   width: 100%;
   box-sizing: border-box;
 }
 
-.farmer-input, .input-date-fixed {
+.farmer-input,
+.input-date-fixed {
   flex: 1 1 0%;
   min-width: 0;
   width: 100%;
@@ -189,7 +188,8 @@
   min-width: 0;
 }
 
-.btn-gps, .btn-village {
+.btn-gps,
+.btn-village {
   padding: 8px 10px;
   border-radius: 8px;
   border: 1px solid #cbd5e1;
@@ -482,7 +482,8 @@
 }
 
 /* 7. Modals */
-.fjm-modal-overlay, .booking-modal-overlay {
+.fjm-modal-overlay,
+.booking-modal-overlay {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.6);
@@ -493,7 +494,8 @@
   padding: 16px;
 }
 
-.fjm-modal-card, .booking-modal-box {
+.fjm-modal-card,
+.booking-modal-box {
   background: #ffffff;
   border-radius: 14px;
   padding: 18px;
@@ -503,14 +505,16 @@
   overflow-y: auto;
 }
 
-.fjm-modal-header, .booking-modal-header {
+.fjm-modal-header,
+.booking-modal-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 14px;
 }
 
-.fjm-close-btn, .btn-modal-close {
+.fjm-close-btn,
+.btn-modal-close {
   background: none;
   border: none;
   font-size: 20px;
@@ -523,7 +527,9 @@
   margin-bottom: 8px;
 }
 
-.fjm-input, .fjm-select, .modal-input {
+.fjm-input,
+.fjm-select,
+.modal-input {
   width: 100%;
   padding: 8px;
   border: 1px solid #cbd5e1;
@@ -547,7 +553,8 @@
   cursor: pointer;
 }
 
-.fjm-btn-submit, .btn-confirm-booking {
+.fjm-btn-submit,
+.btn-confirm-booking {
   flex: 2;
   padding: 10px;
   background: #16a34a;
@@ -613,7 +620,8 @@
   margin-bottom: -4px;
 }
 
-.spot-select, .spot-input {
+.spot-select,
+.spot-input {
   width: 100%;
   padding: 9px 12px;
   border: 1px solid #cbd5e1;
@@ -634,7 +642,8 @@
   cursor: pointer;
   margin-top: 6px;
 }
-/* farmer/farmer.css - Role Switch Bar */
+
+/* Role Switch Bar */
 .farmer-role-switch-bar {
   display: flex;
   gap: 8px;
@@ -661,21 +670,20 @@
 .farmer-switch-btn:hover {
   background: #e2e8f0;
 }
-/* 🌾 రైతు మోడ్ యాక్టివ్ కలర్ (పచ్చ రంగు) */
+
+/* రైతు / కూలీ / యజమాని యాక్టివ్ కలర్స్ */
 .farmer-switch-btn.active.active-farmer {
   background: #16a34a !important;
   color: #ffffff !important;
   box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
 }
 
-/* 👷 కూలీ మోడ్ యాక్టివ్ కలర్ (ఆరెంజ్ రంగు) */
 .farmer-switch-btn.active.active-labour {
   background: #ea580c !important;
   color: #ffffff !important;
   box-shadow: 0 2px 6px rgba(234, 88, 12, 0.25);
 }
 
-/* 🤝 యజమాని మోడ్ యాక్టివ్ కలర్ (బ్లూ రంగు) */
 .farmer-switch-btn.active.active-provider {
   background: #0284c7 !important;
   color: #ffffff !important;
@@ -728,7 +736,7 @@
   border-radius: 6px;
 }
 
-/* Tab Filter Bars (Single Canonical Definition) */
+/* 9. Tab Filter Bars (Single Canonical Definition) */
 .farmer-tab-filter-bar {
   display: flex;
   flex-wrap: wrap;
