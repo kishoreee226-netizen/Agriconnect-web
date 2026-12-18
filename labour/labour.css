@@ -507,3 +507,31 @@
   color: #ffffff;
   border-color: #ea580c;
 }
+
+.labour-job-filters-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.labour-filter-select,
+.labour-filter-wage,
+.labour-filter-search {
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid #fed7aa;
+  background: #ffffff;
+  font-size: 12px;
+  color: #1e293b;
+  box-sizing: border-box;
+}
+
+.labour-filter-wage {
+  width: 86px;
+}
+
+.labour-filter-search {
+  flex: 1;
+  min-width: 120px;
+}
