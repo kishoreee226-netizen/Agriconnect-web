@@ -202,15 +202,34 @@
 .form-action-row {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-wrap: nowrap;
+  gap: 8px;
   width: 100%;
   box-sizing: border-box;
 }
 
 .form-action-row .input-date-fixed {
-  flex: 1 1 120px;
+  flex: 1 1 0%;
   min-width: 0;
+  width: auto;
+}
+
+.form-action-row .btn-village {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 8px 12px;
+  background: #ffffff;
+  color: #1e293b;
+  font-weight: 600;
+}
+
+.gps-wrapper {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .btn-gps,
@@ -225,24 +244,37 @@
   flex-shrink: 0;
 }
 
+.gps-wrapper .btn-gps {
+  background: #ffffff;
+  color: #1e293b;
+  font-weight: 600;
+}
+
 .gps-status-text {
   font-size: 11px;
   color: #166534;
   font-weight: bold;
+  width: auto;
+  flex: 1 1 150px;
+}
+
+.farmer-submit-row {
+  display: flex;
+  justify-content: center;
   width: 100%;
 }
 
 .btn-farmer-post {
-  width: 100%;
-  padding: 11px;
+  width: auto;
+  padding: 8px 14px;
   background: #2e7d32;
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  box-sizing: border-box;
+  white-space: nowrap;
 }
 
 /* 5. Slot Tracking & Lists */
