@@ -6,6 +6,16 @@ function agriFarmerToast(message, type = "info") {
   }
 }
 
+function agriFarmerAlert(message, title = "AgriConnect", variant = null) {
+  if (typeof window.showAgriAlert === "function") {
+    window.showAgriAlert(message, title, variant);
+    return;
+  }
+  if (typeof window.showAgriToast === "function") {
+    window.showAgriToast(message, variant === "error" ? "error" : "info");
+  }
+}
+
 window.AgriGeo = window.AgriGeo || {
   DEFAULT_RADIUS_KM: 5,
   getDistanceKm(lat1, lng1, lat2, lng2) {
@@ -582,6 +592,10 @@ function renderFarmerSpotConfirmations() {
   clearBtn.className = "farmer-spot-clear-btn";
   clearBtn.textContent = "🗑️ Clear";
   clearBtn.onclick = async function() {
+    if (acceptedSpots.length === 0) {
+      agriFarmerAlert("క్లియర్ చేయడానికి స్పాట్ బుకింగ్ రికార్డులు లేవు.", "AgriConnect", "info");
+      return;
+    }
     if (!confirm("ఖరారైన స్పాట్ బుకింగ్ రికార్డులను క్లియర్ చేయాలా?")) return;
 
     const toClearIds = acceptedSpots.map(s => String(s.docId || s.id || "")).filter(Boolean);
@@ -863,7 +877,10 @@ function bindFarmerFormEvents() {
     };
 
     if (window.db) {
-      window.db.collection("farmer_posted_jobs").add(newJob).catch(err => console.warn("Cloud save error:", err));
+      window.db.collection("farmer_posted_jobs").add(newJob).catch(err => {
+        console.warn("Cloud save error:", err);
+        agriFarmerAlert("⚠️ క్లౌడ్‌లో సేవ్ అవ్వడంలో సమస్య వచ్చింది. లోకల్‌గా సేవ్ అయింది.", "AgriConnect", "warning");
+      });
     }
 
     const farmerPostedList = JSON.parse(localStorage.getItem("agri_farmer_posted_jobs") || "[]");
@@ -920,7 +937,11 @@ window.openFarmerJobModal = function() {
   const dateInp = document.getElementById("fjm_date");
   if (dateInp && !dateInp.value) dateInp.value = today;
 
-  if (modal) modal.classList.remove("is-hidden");
+  if (modal) {
+    modal.classList.remove("is-hidden");
+  } else {
+    agriFarmerAlert("Job modal HTML లో కనుగొనబడలేదు.", "AgriConnect", "error");
+  }
 };
 
 window.closeFarmerJobModal = function() {
@@ -980,6 +1001,11 @@ window.openBookingModal = function(itemName, ownerName, rate, providerPhone) {
       document.body.appendChild(tpl.content.cloneNode(true));
       modal = document.getElementById("booking-modal");
     }
+  }
+
+  if (!modal) {
+    agriFarmerAlert("బుకింగ్ మోడల్ అందుబాటులో లేదు.", "AgriConnect", "error");
+    return;
   }
 
   document.getElementById("b-item-name").textContent = itemName;
@@ -1122,6 +1148,11 @@ window.renderBookingRecords = function() {
 };
 
 window.clearFarmerBookings = function() {
+  const existing = JSON.parse(localStorage.getItem("agri_active_bookings") || "[]");
+  if (!Array.isArray(existing) || existing.length === 0) {
+    agriFarmerAlert("తొలగించడానికి బుకింగ్ రికార్డులు లేవు.", "AgriConnect", "info");
+    return;
+  }
   if (confirm("బుకింగ్ రికార్డులన్నింటినీ తీసివేయాలా?")) {
     localStorage.removeItem("agri_active_bookings");
     window.renderBookingRecords();
@@ -1132,26 +1163,29 @@ window.clearFarmerBookings = function() {
 window.lockBookingEscrow = async function(bookingId, amount, itemName) {
   const bookings = JSON.parse(localStorage.getItem("agri_active_bookings") || "[]");
   const b = bookings.find(x => x.id === bookingId);
-  if (b) {
-    b.escrowLocked = true;
-    b.status = `₹${amount} Escrow Lock Aindi (Secure)`;
-    b.statusText = b.status;
-    localStorage.setItem("agri_active_bookings", JSON.stringify(bookings));
-
-    if (window.db && bookingId) {
-      try {
-        await window.db.collection("farmer_bookings").doc(bookingId).update({
-          escrowLocked: true,
-          status: b.status,
-          statusText: b.status
-        });
-      } catch (e) {}
-    }
-
-    window.renderBookingRecords();
-    if (window.renderWalletWidget) window.renderWalletWidget();
-    agriFarmerToast(`🔒 ₹${amount} ఎస్క్రో లాక్ అయింది (${itemName})!`, "success");
+  if (!b) {
+    agriFarmerAlert("బుకింగ్ రికార్డు కనుగొనబడలేదు.", "AgriConnect", "error");
+    return;
   }
+
+  b.escrowLocked = true;
+  b.status = `₹${amount} Escrow Lock Aindi (Secure)`;
+  b.statusText = b.status;
+  localStorage.setItem("agri_active_bookings", JSON.stringify(bookings));
+
+  if (window.db && bookingId) {
+    try {
+      await window.db.collection("farmer_bookings").doc(bookingId).update({
+        escrowLocked: true,
+        status: b.status,
+        statusText: b.status
+      });
+    } catch (e) {}
+  }
+
+  window.renderBookingRecords();
+  if (window.renderWalletWidget) window.renderWalletWidget();
+  agriFarmerToast(`🔒 ₹${amount} ఎస్క్రో లాక్ అయింది (${itemName})!`, "success");
 };
 
 // 9. ⚡ స్పాట్ బుకింగ్ ఫంక్షన్స్ (5km Hyperlocal Geo Tagged)
@@ -1169,7 +1203,7 @@ window.openSpotModal = function() {
     modal.classList.remove("is-hidden");
     modal.style.display = "flex";
   } else {
-    agriFarmerToast("Error: spot-booking-modal HTML లో కనుగొనబడలేదు!", "error");
+    agriFarmerAlert("spot-booking-modal HTML లో కనుగొనబడలేదు!", "AgriConnect", "error");
   }
 };
 
@@ -1191,7 +1225,7 @@ window.submitSpotAlert = function() {
   const wage = wageInput ? wageInput.value.trim() : "";
 
   if (!qty || !wage) {
-    agriFarmerToast("⚠️ దయచేసి పరిమాణం మరియు వేతనం నమోదు చేయండి!", "warning");
+    agriFarmerAlert("దయచేసి అవసరమైన పరిమాణం మరియు వేతనం వివరాలను నమోదు చేయండి!", "AgriConnect", "warning");
     return;
   }
 
