@@ -1024,6 +1024,10 @@ window.submitSpotAlert = function() {
     quantity: qty,
     wage: Number(wage),
     status: "URGENT_BROADCAST",
+    acceptedBy: null,
+    acceptedByPhone: "",
+    acceptedAt: null,
+    rejectedBy: [],
     createdAt: nowTime,
     createdAtText: nowTime
   };
