@@ -1,4 +1,4 @@
-// farmer/farmer.js - Pure Logic & Template Orchestration (With Hyperlocal 5km Geo + Tab Filter Bars)
+// farmer/farmer.js - Pure Logic & Template Orchestration (With Hyperlocal 5km Geo + Tab-Specific Filters for All 4 Pill Tabs)
 
 window.AgriGeo = window.AgriGeo || {
   DEFAULT_RADIUS_KM: 5,
@@ -48,10 +48,84 @@ window.AgriGeo = window.AgriGeo || {
 };
 
 window.__farmerTabFilters = window.__farmerTabFilters || {
-  labour: { maxKm: 5, workType: "ALL", query: "" },
-  equipment: { maxKm: 5, query: "" },
-  seeds: { maxKm: 5, query: "" },
-  transport: { maxKm: 5, query: "" }
+  labour: { maxKm: 5, subType: "ALL", workType: "ALL", minWage: 0, maxPrice: 0, query: "" },
+  equipment: { maxKm: 5, subType: "ALL", maxPrice: 0, query: "" },
+  seeds: { maxKm: 5, subType: "ALL", maxPrice: 0, query: "" },
+  transport: { maxKm: 5, subType: "ALL", maxPrice: 0, query: "" }
+};
+
+const FARMER_TAB_FILTER_CONFIG = {
+  labour: {
+    placeholder: "పని / కూలీ పేరు / గ్రామం...",
+    pricePlaceholder: "కనీస ₹",
+    priceMode: "min",
+    options: [
+      { v: "ALL", t: "🌾 అన్ని పనులు" },
+      { v: "నాట్లు", t: "వరి నాట్లు" },
+      { v: "కలుపు", t: "కలుపు తీత" },
+      { v: "కోత", t: "పంట కోత" },
+      { v: "స్ప్రే", t: "మందు స్ప్రేయింగ్" },
+      { v: "పత్తి", t: "పత్తి ఏరడం" }
+    ]
+  },
+  equipment: {
+    placeholder: "యంత్రం / యజమాని / గ్రామం...",
+    pricePlaceholder: "గరిష్ట ₹",
+    priceMode: "max",
+    options: [
+      { v: "ALL", t: "🚜 అన్ని పరికరాలు" },
+      { v: "ట్రాక్టర్", t: "ట్రాక్టర్" },
+      { v: "హార్వెస్టర్", t: "హార్వెస్టర్" },
+      { v: "రోటవేటర్", t: "రోటవేటర్" },
+      { v: "స్ప్రేయర్", t: "స్ప్రేయర్" },
+      { v: "విత్తన", t: "విత్తన యంత్రం" }
+    ]
+  },
+  seeds: {
+    placeholder: "విత్తనం / రకం / షాప్ / గ్రామం...",
+    pricePlaceholder: "గరిష్ట ₹",
+    priceMode: "max",
+    options: [
+      { v: "ALL", t: "🌱 అన్ని విత్తనాలు" },
+      { v: "వరి", t: "వరి విత్తనాలు" },
+      { v: "పత్తి", t: "పత్తి విత్తనాలు" },
+      { v: "మొక్కజొన్న", t: "మొక్కజొన్న" },
+      { v: "మిర్చి", t: "మిర్చి" },
+      { v: "పప్పు", t: "పప్పుధాన్యాలు / కూరగాయలు" }
+    ]
+  },
+  transport: {
+    placeholder: "వాహనం / డ్రైవర్ / గ్రామం...",
+    pricePlaceholder: "గరిష్ట ₹",
+    priceMode: "max",
+    options: [
+      { v: "ALL", t: "🚛 అన్ని వాహనాలు" },
+      { v: "ట్రాలీ", t: "ట్రాలీ ట్రాక్టర్" },
+      { v: "ఆటో", t: "ఆటో / టాటా ఏస్" },
+      { v: "డీసీఎం", t: "డీసీఎం / లారీ" },
+      { v: "పికప్", t: "పికప్ వ్యాన్" }
+    ]
+  }
+};
+
+// Shared helper for equipment / seeds / transport filtering
+window.matchesFarmerTabFilters = function(tabKey, item) {
+  const st = window.__farmerTabFilters[tabKey] || { maxKm: 5, subType: "ALL", maxPrice: 0, query: "" };
+  const hay = `${item?.name || ""} ${item?.itemName || ""} ${item?.title || ""} ${item?.category || ""} ${item?.type || ""} ${item?.crop || ""} ${item?.ownerName || ""} ${item?.village || ""} ${item?.location || ""}`.toLowerCase();
+
+  if (st.subType && st.subType !== "ALL" && !hay.includes(String(st.subType).toLowerCase())) {
+    return false;
+  }
+
+  const numericRate = Number(String(item?.rate ?? item?.price ?? item?.wage ?? "").replace(/[^\d.]/g, "")) || 0;
+  if (Number(st.maxPrice || 0) > 0 && numericRate > 0 && numericRate > Number(st.maxPrice)) {
+    return false;
+  }
+
+  if (st.query && !hay.includes(String(st.query).toLowerCase())) {
+    return false;
+  }
+  return true;
 };
 
 window.mountFarmerTabFilterBar = function(tabKey, targetContainerId, onChangeCallback) {
@@ -59,7 +133,8 @@ window.mountFarmerTabFilterBar = function(tabKey, targetContainerId, onChangeCal
   if (!host) return;
 
   let bar = host.querySelector(`.farmer-tab-filter-bar[data-tab="${tabKey}"]`);
-  const state = window.__farmerTabFilters[tabKey] || { maxKm: 5, workType: "ALL", query: "" };
+  const cfg = FARMER_TAB_FILTER_CONFIG[tabKey] || FARMER_TAB_FILTER_CONFIG.equipment;
+  const state = window.__farmerTabFilters[tabKey] || { maxKm: 5, subType: "ALL", workType: "ALL", minWage: 0, maxPrice: 0, query: "" };
 
   if (!bar) {
     bar = document.createElement("div");
@@ -81,12 +156,30 @@ window.mountFarmerTabFilterBar = function(tabKey, targetContainerId, onChangeCal
       radiusSel.appendChild(opt);
     });
 
+    const typeSel = document.createElement("select");
+    typeSel.className = "ftf-work-type";
+    const activeSubType = state.subType || state.workType || "ALL";
+    cfg.options.forEach(o => {
+      const opt = document.createElement("option");
+      opt.value = o.v;
+      opt.textContent = o.t;
+      if (activeSubType === o.v) opt.selected = true;
+      typeSel.appendChild(opt);
+    });
+
+    const priceInp = document.createElement("input");
+    priceInp.type = "number";
+    priceInp.min = "0";
+    priceInp.step = "50";
+    priceInp.className = "ftf-wage";
+    priceInp.placeholder = cfg.pricePlaceholder;
+    const savedPrice = cfg.priceMode === "min" ? state.minWage : state.maxPrice;
+    priceInp.value = Number(savedPrice || 0) > 0 ? String(savedPrice) : "";
+
     const searchInp = document.createElement("input");
     searchInp.type = "search";
     searchInp.className = "ftf-search";
-    searchInp.placeholder = tabKey === "labour"
-      ? "పని / కూలీ పేరు / గ్రామం..."
-      : "పేరు / గ్రామం / రకం వెతకండి...";
+    searchInp.placeholder = cfg.placeholder;
     searchInp.value = state.query || "";
 
     const resetBtn = document.createElement("button");
@@ -95,9 +188,14 @@ window.mountFarmerTabFilterBar = function(tabKey, targetContainerId, onChangeCal
     resetBtn.textContent = "🔄 Reset";
 
     const applyChange = () => {
+      const priceVal = priceInp.value ? Number(priceInp.value) : 0;
       window.__farmerTabFilters[tabKey] = {
         ...window.__farmerTabFilters[tabKey],
         maxKm: Number(radiusSel.value) || 5,
+        subType: typeSel.value,
+        workType: typeSel.value,
+        minWage: cfg.priceMode === "min" ? priceVal : 0,
+        maxPrice: cfg.priceMode === "max" ? priceVal : 0,
         query: searchInp.value.trim().toLowerCase()
       };
       if (typeof onChangeCallback === "function") onChangeCallback();
@@ -107,23 +205,126 @@ window.mountFarmerTabFilterBar = function(tabKey, targetContainerId, onChangeCal
       window.__farmerTabFilters[tabKey] = {
         ...window.__farmerTabFilters[tabKey],
         maxKm: 5,
+        subType: "ALL",
         workType: "ALL",
+        minWage: 0,
+        maxPrice: 0,
         query: ""
       };
       radiusSel.value = "5";
+      typeSel.value = "ALL";
+      priceInp.value = "";
       searchInp.value = "";
       if (typeof onChangeCallback === "function") onChangeCallback();
     });
 
     radiusSel.addEventListener("change", applyChange);
+    typeSel.addEventListener("change", applyChange);
+    priceInp.addEventListener("input", applyChange);
     searchInp.addEventListener("input", applyChange);
 
     bar.appendChild(radiusSel);
+    bar.appendChild(typeSel);
+    bar.appendChild(priceInp);
     bar.appendChild(searchInp);
     bar.appendChild(resetBtn);
     host.prepend(bar);
   }
 };
+
+function renderFarmerLabourFilterList() {
+  const pane = document.getElementById("farmer-pane-labour");
+  if (!pane) return;
+
+  let listBox = document.getElementById("farmer-labour-filter-results");
+  if (!listBox) {
+    listBox = document.createElement("div");
+    listBox.id = "farmer-labour-filter-results";
+    listBox.className = "farmer-labour-filter-results";
+    const bar = pane.querySelector('.farmer-tab-filter-bar[data-tab="labour"]');
+    if (bar && bar.nextSibling) {
+      pane.insertBefore(listBox, bar.nextSibling);
+    } else {
+      pane.prepend(listBox);
+    }
+  }
+
+  const filterState = window.__farmerTabFilters.labour || { maxKm: 5, subType: "ALL", workType: "ALL", minWage: 0, query: "" };
+  const activeWork = filterState.subType || filterState.workType || "ALL";
+  const userLoc = window.AppState?.userProfile || {};
+
+  let labourPool = [];
+  try {
+    const prof = JSON.parse(localStorage.getItem("agri_labour_current_profile") || "null");
+    if (prof && prof.isDutyOn !== false) labourPool.push(prof);
+  } catch (e) {}
+
+  try {
+    const jobs = JSON.parse(localStorage.getItem("agri_farmer_posted_jobs") || "[]");
+    jobs.forEach(j => {
+      (j.confirmedLabours || []).forEach(c => {
+        labourPool.push({
+          name: c.name || "కూలీ",
+          phone: c.phone || "",
+          village: j.village || "స్థానిక పరిధి",
+          lat: j.lat,
+          lng: j.lng,
+          wage: j.wage || 450,
+          skills: [j.workType || j.crop || "వ్యవసాయ పనులు"]
+        });
+      });
+    });
+  } catch (e) {}
+
+  const filtered = labourPool
+    .map(item => {
+      const geo = window.AgriGeo.matchesHyperlocal(item, userLoc, filterState.maxKm);
+      return { ...item, _distanceKm: geo.distanceKm, _matched: geo.matched };
+    })
+    .filter(item => {
+      if (Number(filterState.maxKm) < 999 && !item._matched) return false;
+      if (activeWork && activeWork !== "ALL") {
+        const skillsText = Array.isArray(item.skills) ? item.skills.join(" ") : String(item.skills || "");
+        if (!skillsText.toLowerCase().includes(String(activeWork).toLowerCase())) return false;
+      }
+      if (Number(filterState.minWage || 0) > 0 && Number(item.wage || 0) < Number(filterState.minWage)) {
+        return false;
+      }
+      if (filterState.query) {
+        const hay = `${item.name || ""} ${item.village || ""} ${Array.isArray(item.skills) ? item.skills.join(" ") : ""}`.toLowerCase();
+        if (!hay.includes(filterState.query)) return false;
+      }
+      return true;
+    });
+
+  listBox.replaceChildren();
+
+  const header = document.createElement("div");
+  header.className = "flf-summary";
+  header.textContent = `👷 సరిపోయే కూలీలు: ${filtered.length} (${Number(filterState.maxKm) >= 999 ? "అన్నీ" : filterState.maxKm + " km"})`;
+  listBox.appendChild(header);
+
+  if (filtered.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "empty-state-text";
+    empty.textContent = "ఈ ఫిల్టర్లకు సరిపోయే కూలీలు ప్రస్తుతం లేరు. Reset నొక్కండి.";
+    listBox.appendChild(empty);
+    return;
+  }
+
+  filtered.forEach(item => {
+    const card = document.createElement("div");
+    card.className = "flf-card";
+    const distTxt = item._distanceKm !== null ? ` • ${item._distanceKm} km` : "";
+    const skillsTxt = Array.isArray(item.skills) ? item.skills.join(", ") : (item.skills || "వ్యవసాయ పనులు");
+    card.innerHTML = `
+      <div><b>👷 ${item.name || "కూలీ"}</b> — ₹${item.wage || 450}/రోజు</div>
+      <div>📍 ${item.village || "స్థానిక పరిధి"}${distTxt} | 🌾 ${skillsTxt}</div>
+      ${item.phone ? `<div><a href="tel:${item.phone}">📞 కాల్</a> · <a target="_blank" rel="noopener" href="https://wa.me/91${item.phone}">💬 WhatsApp</a></div>` : ""}
+    `;
+    listBox.appendChild(card);
+  });
+}
 
 window.renderFarmerLandingCard = function() {
   const mount = document.getElementById("farmer-post-container");
@@ -158,6 +359,8 @@ window.switchFarmerTab = function(tab) {
   });
 
   if (tab === 'labour') {
+    window.mountFarmerTabFilterBar('labour', 'farmer-pane-labour', renderFarmerLabourFilterList);
+    renderFarmerLabourFilterList();
     if (typeof renderFarmerAcceptedList === 'function') renderFarmerAcceptedList();
     if (typeof window.renderBookingRecords === 'function') window.renderBookingRecords();
   } else if (tab === 'equipment' && typeof window.renderEquipmentWidget === 'function') {
@@ -232,6 +435,8 @@ window.renderFarmerWidget = function() {
   }
 
   window.AgriGeo.captureCoords();
+  window.mountFarmerTabFilterBar('labour', 'farmer-pane-labour', renderFarmerLabourFilterList);
+  renderFarmerLabourFilterList();
   renderFarmerAcceptedList();
 
   if (typeof window.renderBookingRecords === 'function') {
@@ -268,6 +473,7 @@ function initFarmerPostedJobsLiveSync() {
 
         const labourPane = document.getElementById("farmer-pane-labour");
         if (labourPane && !labourPane.classList.contains("is-hidden")) {
+          renderFarmerLabourFilterList();
           renderFarmerAcceptedList();
         }
       }
