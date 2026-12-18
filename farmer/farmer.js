@@ -1,4 +1,51 @@
-// farmer/farmer.js - Pure Logic & Template Orchestration
+// farmer/farmer.js - Pure Logic & Template Orchestration (With Hyperlocal 5km Geo Support)
+
+window.AgriGeo = window.AgriGeo || {
+  DEFAULT_RADIUS_KM: 5,
+  getDistanceKm(lat1, lng1, lat2, lng2) {
+    const a1 = Number(lat1), o1 = Number(lng1), a2 = Number(lat2), o2 = Number(lng2);
+    if (![a1, o1, a2, o2].every(Number.isFinite)) return null;
+    const R = 6371;
+    const dLat = (a2 - a1) * Math.PI / 180;
+    const dLng = (o2 - o1) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+              Math.cos(a1 * Math.PI / 180) * Math.cos(a2 * Math.PI / 180) *
+              Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+  },
+  captureCoords(callback) {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        if (window.AppState?.userProfile) {
+          window.AppState.userProfile.lat = coords.lat;
+          window.AppState.userProfile.lng = coords.lng;
+          try {
+            localStorage.setItem("agri_user_profile", JSON.stringify(window.AppState.userProfile));
+          } catch (e) {}
+        }
+        if (typeof callback === "function") callback(coords);
+      },
+      () => {},
+      { enableHighAccuracy: true, timeout: 7000, maximumAge: 300000 }
+    );
+  },
+  matchesHyperlocal(item, userLoc, maxKm = 5) {
+    const limitKm = Number(item?.radiusKm || maxKm || 5);
+    const dist = this.getDistanceKm(item?.lat, item?.lng, userLoc?.lat, userLoc?.lng);
+    if (dist !== null) {
+      return { matched: dist <= limitKm, distanceKm: Number(dist.toFixed(1)) };
+    }
+    const itemV = String(item?.village || item?.location || item?.loc || "").trim().toLowerCase();
+    const userV = String(userLoc?.village || "").trim().toLowerCase();
+    if (!itemV || !userV || itemV === "స్థానిక పరిధి" || itemV === "స్థానిక ప్రాంతం" || userV === "స్థానిక పరిధి") {
+      return { matched: true, distanceKm: null };
+    }
+    const isSameVillage = itemV.includes(userV) || userV.includes(itemV);
+    return { matched: isSameVillage, distanceKm: null };
+  }
+};
 
 window.renderFarmerLandingCard = function() {
   const mount = document.getElementById("farmer-post-container");
@@ -103,6 +150,7 @@ window.renderFarmerWidget = function() {
     formWrap.replaceChildren(formTpl.content.cloneNode(true));
   }
 
+  window.AgriGeo.captureCoords();
   renderFarmerAcceptedList();
 
   if (typeof window.renderBookingRecords === 'function') {
@@ -137,7 +185,6 @@ function initFarmerPostedJobsLiveSync() {
         });
         localStorage.setItem("agri_farmer_posted_jobs", JSON.stringify(cloudJobs));
 
-        // కూలీలు ట్యాబ్ ఓపెన్ అయి ఉంటే వెంటనే స్క్రీన్‌పై అప్‌డేట్ చేస్తుంది
         const labourPane = document.getElementById("farmer-pane-labour");
         if (labourPane && !labourPane.classList.contains("is-hidden")) {
           renderFarmerAcceptedList();
@@ -146,7 +193,6 @@ function initFarmerPostedJobsLiveSync() {
     }, err => console.warn("Farmer posted jobs live sync error:", err));
 }
 
-// పేజీ లోడ్ అవ్వగానే బ్యాక్‌గ్రౌండ్‌లో లైవ్ డేటా సిద్ధం చేస్తుంది
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initFarmerPostedJobsLiveSync);
 } else {
@@ -169,7 +215,6 @@ function renderFarmerAcceptedList() {
     allPostedJobs = [];
   }
 
-  // ప్రస్తుతం లాగిన్ అయిన రైతు ఫోన్ నంబర్ ప్రకారం ఫిల్టర్
   const myPhone = String(window.AppState?.userProfile?.phone || "").trim();
   const postedJobs = allPostedJobs.filter(j => !myPhone || !j.farmerPhone || String(j.farmerPhone).trim() === myPhone);
 
@@ -259,7 +304,8 @@ function renderFarmerAcceptedList() {
 
 // 5. Form Events & Submit
 function bindFarmerFormEvents() {
-  let farmCoords = null;
+  const prof = window.AppState?.userProfile || {};
+  let farmCoords = (prof.lat && prof.lng) ? { lat: prof.lat, lng: prof.lng } : null;
 
   document.getElementById("loc-btn")?.addEventListener("click", () => {
     const s = document.getElementById("loc-status");
@@ -268,7 +314,11 @@ function bindFarmerFormEvents() {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           farmCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-          if (s) s.textContent = "✅ GPS set అయింది";
+          if (window.AppState?.userProfile) {
+            window.AppState.userProfile.lat = farmCoords.lat;
+            window.AppState.userProfile.lng = farmCoords.lng;
+          }
+          if (s) s.textContent = "✅ GPS set అయింది (5 km పరిధి)";
         },
         () => { if (s) s.textContent = "స్థానిక గ్రామం వర్తిస్తుంది."; },
         { enableHighAccuracy: true, timeout: 8000 }
@@ -279,8 +329,12 @@ function bindFarmerFormEvents() {
   document.getElementById("farmer-form")?.addEventListener("submit", (e) => {
     e.preventDefault();
 
+    const latestProf = window.AppState?.userProfile || {};
+    const activeCoords = farmCoords || ((latestProf.lat && latestProf.lng) ? { lat: latestProf.lat, lng: latestProf.lng } : null);
     const villageText = document.getElementById("f-village-btn")?.textContent?.replace(/[🏛️🏘️\s]/g, '') || 
-                        window.AppState?.userProfile?.village || "స్థానిక పరిధి";
+                        latestProf.village || "స్థానిక పరిధి";
+    const radiusInput = document.getElementById("f-radius");
+    const radiusKm = radiusInput ? (Number(radiusInput.value) || 5) : 5;
 
     const countVal = parseInt(document.getElementById("f-count").value) || 1;
     const dateVal = document.getElementById("f-date").value;
@@ -298,8 +352,9 @@ function bindFarmerFormEvents() {
       date: dateVal,
       workDate: dateVal,
       village: villageText,
-      lat: farmCoords ? farmCoords.lat : null,
-      lng: farmCoords ? farmCoords.lng : null,
+      lat: activeCoords ? activeCoords.lat : null,
+      lng: activeCoords ? activeCoords.lng : null,
+      radiusKm: radiusKm,
       status: "Open",
       transportNote: "రైతు రవాణా ఏర్పాటు చేస్తారు",
       createdAt: Date.now()
@@ -317,9 +372,9 @@ function bindFarmerFormEvents() {
     if (typeof window.renderLabourWidget === "function") window.renderLabourWidget();
 
     if (typeof speakTeluguText === "function") {
-      speakTeluguText("పని వివరాలు విజయవంతంగా పోస్ట్ చేయబడ్డాయి.");
+      speakTeluguText(`పని వివరాలు ${radiusKm} కిలోమీటర్ల పరిధిలోని కూలీలకు పోస్ట్ చేయబడ్డాయి.`);
     } else {
-      alert("📢 పని కూలీల Dashboard లో live గా post చేయబడింది!");
+      alert(`📢 పని ${radiusKm} km పరిధిలోని కూలీల Dashboard లో live గా post చేయబడింది!`);
     }
   });
 }
@@ -348,6 +403,8 @@ window.openFarmerJobModal = function() {
     }
   }
 
+  window.AgriGeo.captureCoords();
+
   const prof = window.AppState?.userProfile;
   if (prof) {
     const n = document.getElementById("fjm_name");
@@ -373,6 +430,7 @@ window.closeFarmerJobModal = function() {
 window.handleFarmerJobSubmit = function(e) {
   e.preventDefault();
 
+  const prof = window.AppState?.userProfile || {};
   const countVal = parseInt(document.getElementById("fjm_required").value) || 1;
   const dateVal = document.getElementById("fjm_date").value;
 
@@ -389,6 +447,9 @@ window.handleFarmerJobSubmit = function(e) {
     workDate: dateVal,
     date: dateVal,
     village: document.getElementById("fjm_village").value.trim(),
+    lat: prof.lat ?? null,
+    lng: prof.lng ?? null,
+    radiusKm: 5,
     transportNote: document.getElementById("fjm_trans").value === "own" ? "కూలీల సొంత బండి ఉండాలి" : "రైతు రవాణా ఏర్పాటు చేస్తారు",
     status: "Open",
     createdAt: Date.now()
@@ -406,7 +467,7 @@ window.handleFarmerJobSubmit = function(e) {
   if (typeof window.renderFarmerWidget === "function") window.renderFarmerWidget();
   if (typeof window.renderLabourWidget === "function") window.renderLabourWidget();
 
-  alert("🎉 పని పోస్ట్ చేయబడింది!");
+  alert("🎉 పని 5 km పరిధిలోని కూలీలకు పోస్ట్ చేయబడింది!");
 };
 
 // 7. Booking Modal & Escrow Logic (Synced with Provider Inbox)
@@ -442,6 +503,8 @@ window.openBookingModal = function(itemName, ownerName, rate, providerPhone) {
       farmerName: prof.name || "రైతు",
       farmerPhone: String(prof.phone || "").trim(),
       village: prof.village || "స్థానిక ప్రాంతం",
+      lat: prof.lat ?? null,
+      lng: prof.lng ?? null,
       rate: rate,
       date: dateVal,
       schedule: dateVal,
@@ -478,7 +541,7 @@ window.closeBookingModal = function() {
   if (modal) modal.classList.add("is-hidden");
 };
 
-// 8. పరికరాల బుకింగ్ రికార్డులు (Farmer View - Shows Provider Response)
+// 8. పరికరాల బుకింగ్ రికార్డులు
 window.renderBookingRecords = function() {
   const container = document.getElementById("farmer-booking-records");
   const shellTpl = document.getElementById("farmer-booking-records-template");
@@ -587,7 +650,7 @@ window.lockBookingEscrow = async function(bookingId, amount, itemName) {
   }
 };
 
-// 9. ⚡ స్పాట్ బుకింగ్ ఫంక్షన్స్
+// 9. ⚡ స్పాట్ బుకింగ్ ఫంక్షన్స్ (5km Hyperlocal Geo Tagged)
 window.openSpotModal = function() {
   let modal = document.getElementById("spot-booking-modal");
   if (!modal) {
@@ -597,6 +660,7 @@ window.openSpotModal = function() {
       modal = document.getElementById("spot-booking-modal");
     }
   }
+  window.AgriGeo.captureCoords();
   if (modal) {
     modal.classList.remove("is-hidden");
     modal.style.display = "flex";
@@ -627,9 +691,10 @@ window.submitSpotAlert = function() {
     return;
   }
 
-  const farmerName = window.AppState?.userProfile?.name || "రైతు";
-  const farmerPhone = window.AppState?.userProfile?.phone || window.AppState?.userProfile?.mobile || "";
-  const farmerVillage = window.AppState?.userProfile?.village || "స్థానిక ప్రాంతం";
+  const prof = window.AppState?.userProfile || {};
+  const farmerName = prof.name || "రైతు";
+  const farmerPhone = prof.phone || prof.mobile || "";
+  const farmerVillage = prof.village || "స్థానిక ప్రాంతం";
   const nowTime = new Date().toLocaleTimeString('te-IN');
 
   const spotAlertData = {
@@ -637,7 +702,11 @@ window.submitSpotAlert = function() {
     roleTarget: selectedType,
     farmerName: farmerName,
     farmerPhone: farmerPhone,
+    village: farmerVillage,
     location: farmerVillage,
+    lat: prof.lat ?? null,
+    lng: prof.lng ?? null,
+    radiusKm: 5,
     quantity: qty,
     wage: Number(wage),
     status: "URGENT_BROADCAST",
@@ -645,12 +714,10 @@ window.submitSpotAlert = function() {
     createdAtText: nowTime
   };
 
-  // 1. Local Storage లో సేవ్
   let alerts = JSON.parse(localStorage.getItem("agri_spot_alerts") || "[]");
   alerts.unshift(spotAlertData);
   localStorage.setItem("agri_spot_alerts", JSON.stringify(alerts));
 
-  // 2. Firebase Firestore ('spot_alerts') లో రియల్-టైమ్ సేవ్ (Labour, Provider & Admin Hub కోసం)
   const fsDb = window.db || (typeof db !== 'undefined' ? db : null);
   if (fsDb) {
     fsDb.collection("spot_alerts").doc(spotAlertData.id).set(spotAlertData)
@@ -662,7 +729,7 @@ window.submitSpotAlert = function() {
   if (wageInput) wageInput.value = "";
 
   let categoryName = selectedType === "LABOUR" ? "కూలీలకు" : (selectedType === "TRACTOR" ? "ట్రాక్టర్ యజమానులకు" : "రవాణా డ్రైవర్లకు");
-  alert(`🚨 మీ అత్యవసర స్పాట్ అభ్యర్థన సమీపంలోని ${categoryName} మాత్రమే తక్షణ అలర్ట్‌గా పంపబడింది!`);
+  alert(`🚨 మీ అత్యవసర స్పాట్ అభ్యర్థన 5 km పరిధిలోని ${categoryName} మాత్రమే తక్షణ అలర్ట్‌గా పంపబడింది!`);
 };
 
 // 10. మాడ్యూల్ ఎక్స్‌పోర్ట్
