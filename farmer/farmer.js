@@ -1,4 +1,4 @@
-// farmer/farmer.js - Pure Logic & Template Orchestration (With Hyperlocal 5km Geo + Tab-Specific Filters for All 4 Pill Tabs)
+// farmer/farmer.js - Pure Logic & Template Orchestration (With Hyperlocal 5km Geo + Tab-Specific Filters + Separate Confirmed/Slot Cards)
 
 window.AgriGeo = window.AgriGeo || {
   DEFAULT_RADIUS_KM: 5,
@@ -320,7 +320,7 @@ function renderFarmerLabourFilterList() {
     card.innerHTML = `
       <div><b>👷 ${item.name || "కూలీ"}</b> — ₹${item.wage || 450}/రోజు</div>
       <div>📍 ${item.village || "స్థానిక పరిధి"}${distTxt} | 🌾 ${skillsTxt}</div>
-      ${item.phone ? `<div><a href="tel:${item.phone}">📞 కాల్</a> · <a target="_blank" rel="noopener" href="https://wa.me/91${item.phone}">💬 WhatsApp</a></div>` : ""}
+      ${item.phone ? `<div><a href="tel:${item.phone}">📞 కాల్</a> · <a target="_blank" rel="noopener noreferrer" href="https://wa.me/91${item.phone}">💬 WhatsApp</a></div>` : ""}
     `;
     listBox.appendChild(card);
   });
@@ -464,7 +464,7 @@ function initFarmerPostedJobsLiveSync() {
     .orderBy("createdAt", "desc")
     .onSnapshot(snap => {
       if (!snap.empty) {
-        let cloudJobs = [];
+        const cloudJobs = [];
         snap.forEach(doc => {
           const d = doc.data();
           cloudJobs.push({ ...d, docId: doc.id });
@@ -489,11 +489,26 @@ if (document.readyState === 'loading') {
 function renderFarmerAcceptedList() {
   initFarmerPostedJobsLiveSync();
 
-  const wrap = document.getElementById("farmer-accepted-section-wrapper");
-  const shellTpl = document.getElementById("farmer-accepted-template");
-  if (!wrap || !shellTpl) return;
+  const confWrap = document.getElementById("farmer-confirmed-section-wrapper");
+  const slotWrap = document.getElementById("farmer-accepted-section-wrapper");
+  const slotTpl = document.getElementById("farmer-accepted-template");
+  if (!slotWrap || !slotTpl) return;
 
-  wrap.replaceChildren(shellTpl.content.cloneNode(true));
+  // 1. Live Slot Tracking (Dashboard కింద 2వ కార్డ్)
+  slotWrap.replaceChildren(slotTpl.content.cloneNode(true));
+
+  // 2. Confirm అయిన కూలీలు (Dashboard కింద 1వ కార్డ్)
+  const confTpl = document.getElementById("farmer-confirmed-template");
+  let confHost = slotWrap;
+  if (confWrap) {
+    if (confTpl) {
+      confWrap.replaceChildren(confTpl.content.cloneNode(true));
+    } else {
+      const existingBox = slotWrap.querySelector(".confirmed-labours-box");
+      if (existingBox) confWrap.replaceChildren(existingBox);
+    }
+    confHost = confWrap;
+  }
 
   let allPostedJobs = [];
   try {
@@ -505,56 +520,61 @@ function renderFarmerAcceptedList() {
   const myPhone = String(window.AppState?.userProfile?.phone || "").trim();
   const postedJobs = allPostedJobs.filter(j => !myPhone || !j.farmerPhone || String(j.farmerPhone).trim() === myPhone);
 
-  const trackerBox = wrap.querySelector("#slot-tracker-container");
-  const acceptedList = wrap.querySelector("#accepted-list");
-  const countEl = wrap.querySelector("#confirmed-count");
+  const trackerBox = slotWrap.querySelector("#slot-tracker-container");
+  const acceptedList = confHost.querySelector("#accepted-list") || slotWrap.querySelector("#accepted-list");
+  const countEl = confHost.querySelector("#confirmed-count") || slotWrap.querySelector("#confirmed-count");
 
   const jobCardTpl = document.getElementById("slot-job-card-template");
   const labourRowTpl = document.getElementById("slot-labour-row-template");
 
-  if (postedJobs.length === 0) {
-    const emptyEl = document.createElement("div");
-    emptyEl.className = "empty-state-text";
-    emptyEl.textContent = "మీరు ఇంకా ఎలాంటి పనులు పోస్ట్ చేయలేదు.";
-    trackerBox.appendChild(emptyEl);
-  } else {
-    postedJobs.forEach(j => {
-      if (!jobCardTpl) return;
-      const card = jobCardTpl.content.cloneNode(true);
-      const confirmed = j.confirmedLabours || [];
-      const reqCount = parseInt(j.totalRequired || j.count || 1);
-      const isFull = confirmed.length >= reqCount;
+  if (trackerBox) {
+    trackerBox.replaceChildren();
+    if (postedJobs.length === 0) {
+      const emptyEl = document.createElement("div");
+      emptyEl.className = "empty-state-text";
+      emptyEl.textContent = "మీరు ఇంకా ఎలాంటి పనులు పోస్ట్ చేయలేదు.";
+      trackerBox.appendChild(emptyEl);
+    } else {
+      postedJobs.forEach(j => {
+        if (!jobCardTpl) return;
+        const card = jobCardTpl.content.cloneNode(true);
+        const confirmed = j.confirmedLabours || [];
+        const reqCount = parseInt(j.totalRequired || j.count || 1, 10) || 1;
+        const isFull = confirmed.length >= reqCount;
 
-      const cardRoot = card.querySelector(".slot-job-card");
-      if (isFull) cardRoot.classList.add("is-full");
+        const cardRoot = card.querySelector(".slot-job-card");
+        if (isFull && cardRoot) cardRoot.classList.add("is-full");
 
-      card.querySelector(".slot-job-title").textContent = `🌾 ${j.crop} - ${j.workType}`;
+        card.querySelector(".slot-job-title").textContent = `🌾 ${j.crop} - ${j.workType}`;
 
-      const badge = card.querySelector(".slot-status-badge");
-      badge.textContent = isFull ? "✅ కోటా పూర్తయింది" : "⏳ కూలీల కోసం చూస్తున్నారు";
-      if (isFull) badge.classList.add("is-full");
+        const badge = card.querySelector(".slot-status-badge");
+        badge.textContent = isFull ? "✅ కోటా పూర్తయింది" : "⏳ కూలీల కోసం చూస్తున్నారు";
+        if (isFull) badge.classList.add("is-full");
 
-      card.querySelector(".slot-job-details").textContent =
-        `📅 తేదీ: ${j.workDate || j.date || 'ఈ రోజు'} | కోటా: ${confirmed.length} / ${reqCount} మంది | రేటు: ₹${j.wage}`;
+        card.querySelector(".slot-job-details").textContent =
+          `📅 తేదీ: ${j.workDate || j.date || 'ఈ రోజు'} | కోటా: ${confirmed.length} / ${reqCount} మంది | రేటు: ₹${j.wage}`;
 
-      const laboursWrap = card.querySelector(".slot-labours-wrapper");
-      if (confirmed.length > 0 && labourRowTpl) {
-        confirmed.forEach(c => {
-          const row = labourRowTpl.content.cloneNode(true);
-          row.querySelector(".slot-labour-info").textContent = `👷 ${c.name} (${c.phone})`;
-          row.querySelector(".slot-btn-call").href = `tel:${c.phone}`;
-          row.querySelector(".slot-btn-whatsapp").href = `https://wa.me/91${c.phone}`;
-          laboursWrap.appendChild(row);
-        });
-      } else {
-        laboursWrap.remove();
-      }
+        const laboursWrap = card.querySelector(".slot-labours-wrapper");
+        if (confirmed.length > 0 && labourRowTpl) {
+          confirmed.forEach(c => {
+            const row = labourRowTpl.content.cloneNode(true);
+            row.querySelector(".slot-labour-info").textContent = `👷 ${c.name} (${c.phone})`;
+            row.querySelector(".slot-btn-call").href = `tel:${c.phone}`;
+            const wa = row.querySelector(".slot-btn-whatsapp");
+            wa.href = `https://wa.me/91${c.phone}`;
+            wa.rel = "noopener noreferrer";
+            laboursWrap.appendChild(row);
+          });
+        } else if (laboursWrap) {
+          laboursWrap.remove();
+        }
 
-      trackerBox.appendChild(card);
-    });
+        trackerBox.appendChild(card);
+      });
+    }
   }
 
-  let allConfirmed = [];
+  const allConfirmed = [];
   postedJobs.forEach(pj => {
     (pj.confirmedLabours || []).forEach(c => {
       allConfirmed.push({
@@ -570,22 +590,27 @@ function renderFarmerAcceptedList() {
   if (countEl) countEl.textContent = allConfirmed.length;
 
   const confCardTpl = document.getElementById("confirmed-labour-card-template");
-  if (allConfirmed.length === 0) {
-    const emptyEl = document.createElement("div");
-    emptyEl.className = "empty-state-text";
-    emptyEl.textContent = "కూలీలు పనిని accept చేయగానే వారి వివరాలు ఇక్కడ కనిపిస్తాయి.";
-    acceptedList.appendChild(emptyEl);
-  } else {
-    allConfirmed.forEach(j => {
-      if (!confCardTpl) return;
-      const cCard = confCardTpl.content.cloneNode(true);
-      cCard.querySelector(".labour-name-text").textContent = `👷 ${j.labourName}`;
-      cCard.querySelector(".badge-wage").textContent = `₹${j.wage}`;
-      cCard.querySelector(".labour-work-info").textContent = `పని: ${j.crop} (${j.workType})`;
-      cCard.querySelector(".slot-btn-call").href = `tel:${j.labourPhone}`;
-      cCard.querySelector(".slot-btn-whatsapp").href = `https://wa.me/91${j.labourPhone}`;
-      acceptedList.appendChild(cCard);
-    });
+  if (acceptedList) {
+    acceptedList.replaceChildren();
+    if (allConfirmed.length === 0) {
+      const emptyEl = document.createElement("div");
+      emptyEl.className = "empty-state-text";
+      emptyEl.textContent = "కూలీలు పనిని accept చేయగానే వారి వివరాలు ఇక్కడ కనిపిస్తాయి.";
+      acceptedList.appendChild(emptyEl);
+    } else {
+      allConfirmed.forEach(j => {
+        if (!confCardTpl) return;
+        const cCard = confCardTpl.content.cloneNode(true);
+        cCard.querySelector(".labour-name-text").textContent = `👷 ${j.labourName}`;
+        cCard.querySelector(".badge-wage").textContent = `₹${j.wage}`;
+        cCard.querySelector(".labour-work-info").textContent = `పని: ${j.crop} (${j.workType})`;
+        cCard.querySelector(".slot-btn-call").href = `tel:${j.labourPhone}`;
+        const wa = cCard.querySelector(".slot-btn-whatsapp");
+        wa.href = `https://wa.me/91${j.labourPhone}`;
+        wa.rel = "noopener noreferrer";
+        acceptedList.appendChild(cCard);
+      });
+    }
   }
 }
 
@@ -623,7 +648,7 @@ function bindFarmerFormEvents() {
     const radiusInput = document.getElementById("f-radius");
     const radiusKm = radiusInput ? (Number(radiusInput.value) || 5) : 5;
 
-    const countVal = parseInt(document.getElementById("f-count").value) || 1;
+    const countVal = parseInt(document.getElementById("f-count").value, 10) || 1;
     const dateVal = document.getElementById("f-date").value;
 
     const newJob = {
@@ -651,7 +676,7 @@ function bindFarmerFormEvents() {
       window.db.collection("farmer_posted_jobs").add(newJob).catch(err => console.warn("Cloud save error:", err));
     }
 
-    let farmerPostedList = JSON.parse(localStorage.getItem("agri_farmer_posted_jobs") || "[]");
+    const farmerPostedList = JSON.parse(localStorage.getItem("agri_farmer_posted_jobs") || "[]");
     farmerPostedList.unshift(newJob);
     localStorage.setItem("agri_farmer_posted_jobs", JSON.stringify(farmerPostedList));
 
@@ -718,7 +743,7 @@ window.handleFarmerJobSubmit = function(e) {
   e.preventDefault();
 
   const prof = window.AppState?.userProfile || {};
-  const countVal = parseInt(document.getElementById("fjm_required").value) || 1;
+  const countVal = parseInt(document.getElementById("fjm_required").value, 10) || 1;
   const dateVal = document.getElementById("fjm_date").value;
 
   const newJob = {
@@ -746,7 +771,7 @@ window.handleFarmerJobSubmit = function(e) {
     window.db.collection("farmer_posted_jobs").add(newJob).catch(err => console.warn(err));
   }
 
-  let list = JSON.parse(localStorage.getItem("agri_farmer_posted_jobs") || "[]");
+  const list = JSON.parse(localStorage.getItem("agri_farmer_posted_jobs") || "[]");
   list.unshift(newJob);
   localStorage.setItem("agri_farmer_posted_jobs", JSON.stringify(list));
 
@@ -803,7 +828,7 @@ window.openBookingModal = function(itemName, ownerName, rate, providerPhone) {
       createdAt: new Date().toLocaleTimeString('te-IN', { hour: '2-digit', minute: '2-digit' })
     };
 
-    let saved = JSON.parse(localStorage.getItem("agri_active_bookings") || "[]");
+    const saved = JSON.parse(localStorage.getItem("agri_active_bookings") || "[]");
     saved.unshift(newBooking);
     localStorage.setItem("agri_active_bookings", JSON.stringify(saved));
 
@@ -838,9 +863,9 @@ window.renderBookingRecords = function() {
   container.replaceChildren(shellTpl.content.cloneNode(true));
 
   const myPhone = String(window.AppState?.userProfile?.phone || "").trim();
-  let allBookings = JSON.parse(localStorage.getItem("agri_active_bookings") || "[]");
+  const allBookings = JSON.parse(localStorage.getItem("agri_active_bookings") || "[]");
 
-  let bookings = allBookings.filter(b => !myPhone || !b.farmerPhone || b.farmerPhone === myPhone);
+  const bookings = allBookings.filter(b => !myPhone || !b.farmerPhone || b.farmerPhone === myPhone);
 
   const countEl = container.querySelector("#booking-count");
   const listEl = container.querySelector("#booking-records-list");
@@ -885,7 +910,9 @@ window.renderBookingRecords = function() {
       `👤 యజమాని: ${b.ownerName} (${pPhone}) | 📅 తేదీ: ${b.date} | ⏱️ పరిమాణం: ${b.duration} | 💰 ధర: ${b.rate}`;
 
     card.querySelector(".slot-btn-call").href = `tel:${pPhone}`;
-    card.querySelector(".slot-btn-whatsapp").href = `https://wa.me/91${pPhone}`;
+    const wa = card.querySelector(".slot-btn-whatsapp");
+    wa.href = `https://wa.me/91${pPhone}`;
+    wa.rel = "noopener noreferrer";
 
     const lockBtn = card.querySelector(".btn-escrow");
     const lockTxt = card.querySelector(".txt-escrow-locked");
@@ -913,7 +940,7 @@ window.clearFarmerBookings = function() {
 };
 
 window.lockBookingEscrow = async function(bookingId, amount, itemName) {
-  let bookings = JSON.parse(localStorage.getItem("agri_active_bookings") || "[]");
+  const bookings = JSON.parse(localStorage.getItem("agri_active_bookings") || "[]");
   const b = bookings.find(x => x.id === bookingId);
   if (b) {
     b.escrowLocked = true;
@@ -1001,7 +1028,7 @@ window.submitSpotAlert = function() {
     createdAtText: nowTime
   };
 
-  let alerts = JSON.parse(localStorage.getItem("agri_spot_alerts") || "[]");
+  const alerts = JSON.parse(localStorage.getItem("agri_spot_alerts") || "[]");
   alerts.unshift(spotAlertData);
   localStorage.setItem("agri_spot_alerts", JSON.stringify(alerts));
 
@@ -1015,7 +1042,7 @@ window.submitSpotAlert = function() {
   if (qtyInput) qtyInput.value = "";
   if (wageInput) wageInput.value = "";
 
-  let categoryName = selectedType === "LABOUR" ? "కూలీలకు" : (selectedType === "TRACTOR" ? "ట్రాక్టర్ యజమానులకు" : "రవాణా డ్రైవర్లకు");
+  const categoryName = selectedType === "LABOUR" ? "కూలీలకు" : (selectedType === "TRACTOR" ? "ట్రాక్టర్ యజమానులకు" : "రవాణా డ్రైవర్లకు");
   alert(`🚨 మీ అత్యవసర స్పాట్ అభ్యర్థన 5 km పరిధిలోని ${categoryName} మాత్రమే తక్షణ అలర్ట్‌గా పంపబడింది!`);
 };
 
