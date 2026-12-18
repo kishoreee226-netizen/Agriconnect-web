@@ -1,4 +1,4 @@
-/* farmer/farmer.css - 100% External Stylesheet (Duplicates Removed) */
+/* farmer/farmer.css - Synced with farmer.js (3 Top + 2 Bottom Boxless Filter Bar) */
 
 /* 1. Landing Card */
 .agri-landing-card.farmer-border {
@@ -27,7 +27,13 @@
   cursor: pointer;
 }
 
-/* 2. Dashboard Card */
+/* 2. Dashboard Stack & Card */
+.farmer-root-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .farmer-card {
   background: #ffffff;
   border-radius: 14px;
@@ -145,7 +151,19 @@
   color: #64748b;
 }
 
-/* 4. Form Styles (Mobile Responsive & Right-Cut Fixed) */
+/* 4. Post Job Card & Form Styles */
+.farmer-post-card {
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.farmer-post-card-header h4 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: #166534;
+}
+
 .farmer-form {
   display: flex;
   flex-direction: column;
@@ -222,7 +240,7 @@
 
 /* 5. Slot Tracking & Lists */
 .accepted-section {
-  margin-top: 14px;
+  margin-top: 4px;
 }
 
 .slot-tracker-box {
@@ -374,7 +392,6 @@
 
 /* 6. Booking Records */
 .booking-records-section {
-  margin-top: 14px;
   background: #ffffff;
   border: 1px solid #cbd5e1;
   border-radius: 10px;
@@ -671,7 +688,6 @@
   background: #e2e8f0;
 }
 
-/* రైతు / కూలీ / యజమాని యాక్టివ్ కలర్స్ */
 .farmer-switch-btn.active.active-farmer {
   background: #16a34a !important;
   color: #ffffff !important;
@@ -690,7 +706,7 @@
   box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25);
 }
 
-/* 8. Available Items Box & 4-Card Scroll Container */
+/* 8. Available Items Box & Scroll Container */
 .farmer-items-box {
   background: #f8fafc;
   border: 1.5px solid #cbd5e1;
@@ -727,58 +743,46 @@
   padding-right: 4px;
 }
 
-.farmer-items-scroll::-webkit-scrollbar {
-  width: 5px;
-}
-
-.farmer-items-scroll::-webkit-scrollbar-thumb {
-  background: #86efac;
-  border-radius: 6px;
-}
-
-/* 9. Tab Filter Bars (Single Canonical Definition) */
+/* 9. Tab Filter Bars (Boxless 3 Top + 2 Bottom Grid) */
 .farmer-tab-filter-bar {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   align-items: center;
-  padding: 10px;
+  padding: 0 0 10px 0;
   margin-bottom: 12px;
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
-  border-radius: 12px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid #e2e8f0;
+  border-radius: 0;
+  box-sizing: border-box;
 }
 
 .farmer-tab-filter-bar .ftf-radius,
 .farmer-tab-filter-bar .ftf-work-type,
 .farmer-tab-filter-bar .ftf-wage,
 .farmer-tab-filter-bar .ftf-search {
-  padding: 7px 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 8px;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   background: #ffffff;
   color: #0f172a;
   font-size: 12.5px;
-  min-height: 36px;
   box-sizing: border-box;
 }
 
-.farmer-tab-filter-bar .ftf-radius {
-  font-weight: 600;
-  color: #1e293b;
-}
-
-.farmer-tab-filter-bar .ftf-wage {
-  width: 92px;
-}
-
 .farmer-tab-filter-bar .ftf-search {
-  flex: 1 1 160px;
-  min-width: 140px;
+  grid-column: 1 / span 2;
 }
 
 .farmer-tab-filter-bar .ftf-reset-btn {
-  padding: 7px 12px;
+  grid-column: 3 / span 1;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   background: #e2e8f0;
@@ -795,7 +799,9 @@
 
 /* Farmer Labour Filtered Cards */
 .farmer-labour-filter-results {
-  margin-bottom: 14px;
+  margin-bottom: 12px;
+  max-height: 280px;
+  overflow-y: auto;
 }
 
 .flf-summary {
@@ -829,20 +835,13 @@
 @media (max-width: 480px) {
   .farmer-tab-filter-bar {
     gap: 6px;
-    padding: 8px;
-  }
-
-  .farmer-tab-filter-bar .ftf-wage {
-    width: calc(50% - 4px);
+    padding: 0 0 8px 0;
   }
 
   .farmer-tab-filter-bar .ftf-radius,
-  .farmer-tab-filter-bar .ftf-work-type {
-    flex: 1 1 calc(50% - 4px);
-  }
-
-  .farmer-tab-filter-bar .ftf-search,
-  .farmer-tab-filter-bar .ftf-reset-btn {
-    flex: 1 1 100%;
+  .farmer-tab-filter-bar .ftf-work-type,
+  .farmer-tab-filter-bar .ftf-wage {
+    font-size: 12px;
+    padding: 6px;
   }
 }
