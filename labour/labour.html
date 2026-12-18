@@ -44,39 +44,26 @@
         <span id="labour-alerts-badge" class="labour-alerts-badge">0 పనులు</span>
       </div>
 
-<div id="labour-radius-bar" class="labour-radius-bar">
-  <button type="button" class="labour-radius-btn" data-radius="2" onclick="window.toggleLabourRadiusScope(2)">2 km</button>
-  <button type="button" class="labour-radius-btn" data-radius="5" onclick="window.toggleLabourRadiusScope(5)">5 km</button>
-  <button type="button" class="labour-radius-btn" data-radius="10" onclick="window.toggleLabourRadiusScope(10)">10 km</button>
-  <button type="button" class="labour-radius-btn" data-radius="ALL" onclick="window.toggleLabourRadiusScope('ALL')">అన్నీ</button>
-</div>
+      <div id="labour-radius-bar" class="labour-radius-bar">
+        <button type="button" class="labour-radius-btn" data-radius="2" onclick="window.toggleLabourRadiusScope(2)">2 km</button>
+        <button type="button" class="labour-radius-btn" data-radius="5" onclick="window.toggleLabourRadiusScope(5)">5 km</button>
+        <button type="button" class="labour-radius-btn" data-radius="10" onclick="window.toggleLabourRadiusScope(10)">10 km</button>
+        <button type="button" class="labour-radius-btn" data-radius="ALL" onclick="window.toggleLabourRadiusScope('ALL')">అన్నీ</button>
+      </div>
 
-<div id="labour-job-filters-bar" class="labour-job-filters-bar">
-  <select id="labour-work-filter" class="labour-filter-select" onchange="window.setLabourJobFilters()">
-    <option value="ALL">🌾 అన్ని పనులు</option>
-    <option value="నాట్లు">వరి నాట్లు</option>
-    <option value="కలుపు">కలుపు తీత</option>
-    <option value="కోత">పంట కోత</option>
-    <option value="స్ప్రే">మందు స్ప్రేయింగ్</option>
-    <option value="పత్తి">పత్తి ఏరడం</option>
-  </select>
-  <input id="labour-min-wage-filter" type="number" min="0" step="50" placeholder="కనీస ₹" class="labour-filter-wage" oninput="window.setLabourJobFilters()" />
-  <input id="labour-job-search" type="search" placeholder="గ్రామం / రైతు..." class="labour-filter-search" oninput="window.setLabourJobFilters()" />
-</div>
-
-<div id="labour-job-filters-bar" class="labour-job-filters-bar">
-  <select id="labour-work-filter" class="labour-filter-select" onchange="window.setLabourJobFilters()">
-    <option value="ALL">🌾 అన్ని పనులు</option>
-    <option value="నాట్లు">వరి నాట్లు</option>
-    <option value="కలుపు">కలుపు తీత</option>
-    <option value="కోత">పంట కోత</option>
-    <option value="స్ప్రే">మందు స్ప్రేయింగ్</option>
-    <option value="పత్తి">పత్తి ఏరడం</option>
-  </select>
-  <input id="labour-min-wage-filter" type="number" min="0" step="50" placeholder="కనీస ₹" class="labour-filter-wage" oninput="window.setLabourJobFilters()" />
-  <input id="labour-job-search" type="search" placeholder="గ్రామం / రైతు..." class="labour-filter-search" oninput="window.setLabourJobFilters()" />
-  <button type="button" class="labour-filter-reset-btn" onclick="window.resetLabourJobFilters()">🔄 Reset</button>
-</div>
+      <div id="labour-job-filters-bar" class="labour-job-filters-bar">
+        <select id="labour-work-filter" class="labour-filter-select" onchange="window.setLabourJobFilters()">
+          <option value="ALL">🌾 అన్ని పనులు</option>
+          <option value="నాట్లు">వరి నాట్లు</option>
+          <option value="కలుపు">కలుపు తీత</option>
+          <option value="కోత">పంట కోత</option>
+          <option value="స్ప్రే">మందు స్ప్రేయింగ్</option>
+          <option value="పత్తి">పత్తి ఏరడం</option>
+        </select>
+        <input id="labour-min-wage-filter" type="number" min="0" step="50" placeholder="కనీస ₹" class="labour-filter-wage" oninput="window.setLabourJobFilters()" />
+        <input id="labour-job-search" type="search" placeholder="గ్రామం / రైతు..." class="labour-filter-search" oninput="window.setLabourJobFilters()" />
+        <button type="button" class="labour-filter-reset-btn" onclick="window.resetLabourJobFilters()">🔄 Reset</button>
+      </div>
 
       <!-- Duty OFF Notice Box -->
       <div id="labour-duty-off-box" class="labour-duty-off-card is-hidden">
@@ -148,8 +135,8 @@
     <div class="labour-confirmed-sub"></div>
     <div class="labour-confirmed-btn-row">
       <a class="labour-cbtn labour-cbtn-call">📞 రైతుకు కాల్</a>
-      <a target="_blank" class="labour-cbtn labour-cbtn-wa">💬 వాట్సాప్</a>
-      <a target="_blank" class="labour-cbtn labour-cbtn-map">🗺️ రూట్ Map</a>
+      <a target="_blank" rel="noopener noreferrer" class="labour-cbtn labour-cbtn-wa">💬 వాట్సాప్</a>
+      <a target="_blank" rel="noopener noreferrer" class="labour-cbtn labour-cbtn-map">🗺️ రూట్ Map</a>
     </div>
   </div>
 </template>
