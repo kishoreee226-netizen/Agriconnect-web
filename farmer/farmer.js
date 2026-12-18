@@ -1,4 +1,4 @@
-// farmer/farmer.js - Pure Logic & Template Orchestration (With Hyperlocal 5km Geo + Tab-Specific Filters + Separate Confirmed/Slot Cards)
+// farmer/farmer.js - Pure Logic & Template Orchestration (With Hyperlocal 5km Geo + Tab-Specific Filters + Separate Confirmed/Slot Cards + Spot Confirmations)
 
 window.AgriGeo = window.AgriGeo || {
   DEFAULT_RADIUS_KM: 5,
@@ -39,7 +39,7 @@ window.AgriGeo = window.AgriGeo || {
     }
     const itemV = String(item?.village || item?.location || item?.loc || "").trim().toLowerCase();
     const userV = String(userLoc?.village || "").trim().toLowerCase();
-    if (!itemV || !userV || itemV === "స్థానిక పరిధి" || itemV === "స్థానిక ప్రాంతం" || userV === "స్థానిక పరిధి") {
+    if (!itemV || !userV || itemV === "స్థానిక పరిధి" || itemV === "స్థానిక ప్రాంతం") {
       return { matched: true, distanceKm: null };
     }
     const isSameVillage = itemV.includes(userV) || userV.includes(itemV);
@@ -438,6 +438,7 @@ window.renderFarmerWidget = function() {
   window.mountFarmerTabFilterBar('labour', 'farmer-pane-labour', renderFarmerLabourFilterList);
   renderFarmerLabourFilterList();
   renderFarmerAcceptedList();
+  renderFarmerSpotConfirmations();
 
   if (typeof window.renderBookingRecords === 'function') {
     window.renderBookingRecords();
@@ -453,8 +454,9 @@ window.renderFarmerWidget = function() {
 
 window.renderFarmerLabourPane = window.renderFarmerWidget;
 
-// 4. Accepted List & Slot Tracking (Instant Preload + Live Firestore Sync)
+// 4. Accepted List, Spot Confirmations & Slot Tracking (Instant Preload + Live Firestore Sync)
 window.__farmerPostedJobsListenerStarted = false;
+window.__farmerSpotAlertsListenerStarted = false;
 
 function initFarmerPostedJobsLiveSync() {
   if (window.__farmerPostedJobsListenerStarted || !window.db) return;
@@ -480,10 +482,130 @@ function initFarmerPostedJobsLiveSync() {
     }, err => console.warn("Farmer posted jobs live sync error:", err));
 }
 
+function initFarmerSpotAlertsLiveSync() {
+  if (window.__farmerSpotAlertsListenerStarted || !window.db) return;
+  window.__farmerSpotAlertsListenerStarted = true;
+
+  window.db.collection("spot_alerts").onSnapshot(snap => {
+    const cloudSpots = [];
+    snap.forEach(doc => {
+      const d = doc.data() || {};
+      cloudSpots.push({ ...d, id: d.id || doc.id, docId: doc.id });
+    });
+    localStorage.setItem("agri_spot_alerts", JSON.stringify(cloudSpots));
+    renderFarmerSpotConfirmations();
+  }, err => console.warn("Farmer spot alerts live sync error:", err));
+}
+
+function renderFarmerSpotConfirmations() {
+  initFarmerSpotAlertsLiveSync();
+
+  const confWrap = document.getElementById("farmer-confirmed-section-wrapper");
+  const slotWrap = document.getElementById("farmer-accepted-section-wrapper");
+  const anchorParent = confWrap?.parentNode || slotWrap?.parentNode;
+  if (!anchorParent) return;
+
+  let box = document.getElementById("farmer-spot-confirmations-box");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "farmer-spot-confirmations-box";
+    box.className = "confirmed-labours-box farmer-spot-confirm-box";
+    if (confWrap && confWrap.parentNode) {
+      confWrap.parentNode.insertBefore(box, confWrap.nextSibling);
+    } else if (slotWrap && slotWrap.parentNode) {
+      slotWrap.parentNode.insertBefore(box, slotWrap);
+    } else {
+      anchorParent.appendChild(box);
+    }
+  }
+
+  let allSpots = [];
+  try {
+    allSpots = JSON.parse(localStorage.getItem("agri_spot_alerts") || "[]");
+  } catch (e) {
+    allSpots = [];
+  }
+
+  const myPhone = String(window.AppState?.userProfile?.phone || "").trim();
+  const acceptedSpots = (Array.isArray(allSpots) ? allSpots : []).filter(s => {
+    if (s.status !== "ACCEPTED") return false;
+    return !myPhone || !s.farmerPhone || String(s.farmerPhone).trim() === myPhone;
+  });
+
+  if (acceptedSpots.length === 0) {
+    box.classList.add("is-hidden");
+    box.replaceChildren();
+    return;
+  }
+
+  box.classList.remove("is-hidden");
+  box.replaceChildren();
+
+  const title = document.createElement("h4");
+  title.className = "confirmed-title";
+  title.textContent = `⚡ స్పాట్ బుకింగ్ ఖరారైనవి (${acceptedSpots.length})`;
+  box.appendChild(title);
+
+  acceptedSpots.forEach(s => {
+    const card = document.createElement("div");
+    card.className = "confirmed-labour-card";
+
+    const roleLabel = s.roleTarget === "TRANSPORT"
+      ? "🚚 రవాణా"
+      : (s.roleTarget === "TRACTOR" ? "🚜 పరికరాలు" : "👷 కూలీ");
+    const acceptorName = s.acceptedBy || "సేవకుడు";
+    const acceptorPhone = String(s.acceptedByPhone || "").trim();
+
+    const top = document.createElement("div");
+    top.className = "confirmed-header-row";
+    const nameEl = document.createElement("strong");
+    nameEl.textContent = `${roleLabel}: ${acceptorName}`;
+    const wageEl = document.createElement("span");
+    wageEl.className = "badge-wage";
+    wageEl.textContent = `₹${s.wage || 0}`;
+    top.appendChild(nameEl);
+    top.appendChild(wageEl);
+
+    const infoEl = document.createElement("div");
+    infoEl.className = "labour-work-info";
+    infoEl.textContent = `అవసరం: ${s.quantity || ""} | గ్రామం: ${s.village || s.location || "స్థానిక ప్రాంతం"}${acceptorPhone ? ` | ఫోన్: ${acceptorPhone}` : ""}`;
+
+    card.appendChild(top);
+    card.appendChild(infoEl);
+
+    if (acceptorPhone && acceptorPhone !== "LABOUR_USER" && acceptorPhone !== "PROVIDER_USER") {
+      const actions = document.createElement("div");
+      actions.className = "contact-actions slot-btn-group";
+
+      const callLink = document.createElement("a");
+      callLink.className = "slot-btn-call";
+      callLink.href = `tel:${acceptorPhone}`;
+      callLink.textContent = "📞 కాల్";
+
+      const waLink = document.createElement("a");
+      waLink.className = "slot-btn-whatsapp";
+      waLink.href = `https://wa.me/91${acceptorPhone}`;
+      waLink.target = "_blank";
+      waLink.rel = "noopener noreferrer";
+      waLink.textContent = "💬 WhatsApp";
+
+      actions.appendChild(callLink);
+      actions.appendChild(waLink);
+      card.appendChild(actions);
+    }
+
+    box.appendChild(card);
+  });
+}
+
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initFarmerPostedJobsLiveSync);
+  document.addEventListener('DOMContentLoaded', () => {
+    initFarmerPostedJobsLiveSync();
+    initFarmerSpotAlertsLiveSync();
+  });
 } else {
   initFarmerPostedJobsLiveSync();
+  initFarmerSpotAlertsLiveSync();
 }
 
 function renderFarmerAcceptedList() {
@@ -612,6 +734,8 @@ function renderFarmerAcceptedList() {
       });
     }
   }
+
+  renderFarmerSpotConfirmations();
 }
 
 // 5. Form Events & Submit
