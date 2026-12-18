@@ -662,21 +662,60 @@ function renderLabourSpotAlerts(wrapper, myProf, activeRadius = 5) {
   });
 }
 
-// ఖరారైన పనుల రెండరింగ్
+// ఖరారైన పనుల రెండరింగ్ (Regular Confirmed Jobs + Accepted Spot Alerts)
 function renderLabourConfirmedList(myProf) {
   const confSec = document.getElementById("labour-confirmed-section");
   const confList = document.getElementById("labour-confirmed-list");
   const confCardTpl = document.getElementById("labour-confirmed-card-template");
   if (!confSec || !confList || !confCardTpl) return;
 
+  const myPhone = String(myProf?.phone || "").trim();
+
   const myConfirmedJobs = postedFarmerJobs.filter(j =>
-    myProf.phone && j.confirmedLabours && j.confirmedLabours.some(l => l.phone === myProf.phone)
+    myPhone && j.confirmedLabours && j.confirmedLabours.some(l => String(l.phone || "").trim() === myPhone)
   );
 
-  if (myConfirmedJobs.length > 0) {
+  const spotSource = (typeof liveSpotAlerts !== "undefined" && Array.isArray(liveSpotAlerts) && liveSpotAlerts.length > 0)
+    ? liveSpotAlerts
+    : safeStorageGet("agri_spot_alerts", []);
+
+  const myAcceptedSpots = (Array.isArray(spotSource) ? spotSource : []).filter(s =>
+    s &&
+    s.roleTarget === "LABOUR" &&
+    s.status === "ACCEPTED" &&
+    myPhone &&
+    String(s.acceptedByPhone || "").trim() === myPhone
+  );
+
+  const totalCount = myConfirmedJobs.length + myAcceptedSpots.length;
+
+  if (totalCount > 0) {
     confSec.classList.remove("is-hidden");
     confList.replaceChildren();
 
+    // 1. Accepted Spot Bookings first
+    myAcceptedSpots.forEach(s => {
+      const card = confCardTpl.content.cloneNode(true);
+      const destQuery = (s.lat && s.lng)
+        ? `${s.lat},${s.lng}`
+        : encodeURIComponent(s.village || s.location || myProf.village || "");
+
+      card.querySelector(".labour-confirmed-title").textContent =
+        `⚡ స్పాట్ బుకింగ్ - ${s.quantity || "అత్యవసర పని"} (ఖరారైంది)`;
+      setBoldLabel(
+        card.querySelector(".labour-confirmed-sub"),
+        "రైతు: ",
+        s.farmerName || "రైతు",
+        ` (${s.village || s.location || "స్థానిక పరిధి"}) | వేతనం: ₹${s.wage || 0}`
+      );
+      card.querySelector(".labour-cbtn-call").href = `tel:${s.farmerPhone || ""}`;
+      card.querySelector(".labour-cbtn-wa").href = `https://wa.me/91${s.farmerPhone || ""}`;
+      card.querySelector(".labour-cbtn-map").href = `https://www.google.com/maps/dir/?api=1&destination=${destQuery}`;
+
+      confList.appendChild(card);
+    });
+
+    // 2. Regular Confirmed Jobs
     myConfirmedJobs.forEach(c => {
       const card = confCardTpl.content.cloneNode(true);
       const destQuery = (c.lat && c.lng) ? `${c.lat},${c.lng}` : encodeURIComponent(c.village || myProf.village || "");
