@@ -3,6 +3,7 @@ window.WalletModule = {
   // మీ వ్యాపార UPI వివరాలు (ఇక్కడ మీ అసలు UPI ID రాయండి)
   BUSINESS_UPI_ID: "9848815564@ybl",
   BUSINESS_NAME: "AgriConnect Technologies",
+MIN_WALLET_RESERVE: 500, // సబ్‌స్క్రిప్షన్ కోసం కనీస వాలెట్ నిల్వ (₹)
   _depositListenerPhone: null,
 
   getDB: function() {
