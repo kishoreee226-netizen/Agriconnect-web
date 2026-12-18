@@ -1,4 +1,4 @@
-// provider/provider.js - 100% Pure Architecture & Real-Time Sync Controller (With Hyperlocal 5km Geo Filter + Farmer Pill Tab Filters)
+// provider/provider.js - 100% Pure Architecture & Real-Time Sync Controller (With Hyperlocal 5km Geo Filter + Farmer Pill Tab Filters + Spot Transactions)
 
 window.AgriGeo = window.AgriGeo || {
   DEFAULT_RADIUS_KM: 5,
@@ -39,7 +39,7 @@ window.AgriGeo = window.AgriGeo || {
     }
     const itemV = String(item?.village || item?.location || item?.loc || "").trim().toLowerCase();
     const userV = String(userLoc?.village || "").trim().toLowerCase();
-    if (!itemV || !userV || itemV === "స్థానిక పరిధి" || itemV === "స్థానిక ప్రాంతం" || userV === "స్థానిక పరిధి") {
+    if (!itemV || !userV || itemV === "స్థానిక పరిధి" || itemV === "స్థానిక ప్రాంతం") {
       return { matched: true, distanceKm: null };
     }
     const isSameVillage = itemV.includes(userV) || userV.includes(itemV);
@@ -47,7 +47,126 @@ window.AgriGeo = window.AgriGeo || {
   }
 };
 
+function safeStorageGet(key, fallback = null) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw !== null ? JSON.parse(raw) : fallback;
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function safeStorageSet(key, value) {
+  try {
+    localStorage.setItem(key, typeof value === "string" ? value : JSON.stringify(value));
+  } catch (e) {}
+}
+
 let selectedProviderType = 'equipment';
+
+let providerLiveSpotAlerts = safeStorageGet("agri_spot_alerts", []);
+if (!Array.isArray(providerLiveSpotAlerts)) providerLiveSpotAlerts = [];
+let isProviderSpotListenerActive = false;
+
+let rejectedProviderSpotIds = safeStorageGet("agri_provider_rejected_spots", []);
+if (!Array.isArray(rejectedProviderSpotIds)) rejectedProviderSpotIds = [];
+
+function initProviderSpotAlertsListener() {
+  if (isProviderSpotListenerActive || !window.db) return;
+  isProviderSpotListenerActive = true;
+
+  window.db.collection("spot_alerts").onSnapshot(snapshot => {
+    const list = [];
+    snapshot.forEach(doc => {
+      const d = doc.data() || {};
+      list.push({ ...d, id: d.id || doc.id, docId: doc.id });
+    });
+    providerLiveSpotAlerts = list;
+    safeStorageSet("agri_spot_alerts", list);
+
+    const dashBox = document.getElementById("provider-dash-card-box");
+    if (dashBox && document.getElementById("provider-spot-alerts-container")) {
+      renderProviderSpotAlerts(selectedProviderType);
+    }
+  }, err => console.warn("Provider spot alerts sync notice:", err));
+}
+
+function isSpotHiddenForProvider(spot, myPhone) {
+  if (!spot || spot.status !== "URGENT_BROADCAST") return true;
+  const key = spot.docId || spot.id;
+  if (rejectedProviderSpotIds.includes(key) || rejectedProviderSpotIds.includes(spot.id)) return true;
+  if (myPhone && Array.isArray(spot.rejectedBy) && spot.rejectedBy.includes(String(myPhone))) {
+    return true;
+  }
+  return false;
+}
+
+window.rejectProviderSpotAlert = async function(spotId) {
+  if (!spotId) return;
+  if (!rejectedProviderSpotIds.includes(spotId)) {
+    rejectedProviderSpotIds.push(spotId);
+    safeStorageSet("agri_provider_rejected_spots", rejectedProviderSpotIds);
+  }
+
+  const myPhone = String(window.AppState?.userProfile?.phone || "").trim();
+  if (window.db && myPhone && window.firebase?.firestore?.FieldValue) {
+    try {
+      await window.db.collection("spot_alerts").doc(String(spotId)).update({
+        rejectedBy: window.firebase.firestore.FieldValue.arrayUnion(myPhone)
+      });
+    } catch (err) {
+      console.warn("Provider spot reject cloud sync notice:", err);
+    }
+  }
+
+  renderProviderSpotAlerts(selectedProviderType);
+};
+
+window.acceptProviderSpotAlert = async function(spot, currentPType) {
+  if (!spot) return;
+  const spotId = spot.docId || spot.id;
+  const myProf = window.AppState?.userProfile || {};
+  const myPhone = String(myProf.phone || "").trim();
+
+  if (window.db && spotId) {
+    const ref = window.db.collection("spot_alerts").doc(String(spotId));
+    try {
+      const outcome = await window.db.runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        if (!snap.exists) return "NOT_FOUND";
+        const data = snap.data() || {};
+        if (data.status !== "URGENT_BROADCAST") return "ALREADY_BOOKED";
+
+        tx.update(ref, {
+          status: "ACCEPTED",
+          acceptedBy: myProf.name || "యజమాని",
+          acceptedByPhone: myPhone || "PROVIDER_USER",
+          acceptedAt: Date.now()
+        });
+        return "OK";
+      });
+
+      if (outcome === "ALREADY_BOOKED") {
+        alert("⚠️ ఈ అత్యవసర ఆర్డర్‌ను ఇప్పటికే వేరే ప్రొవైడర్ స్వీకరించారు!");
+        providerLiveSpotAlerts = providerLiveSpotAlerts.map(x =>
+          (x.docId || x.id) === spotId ? { ...x, status: "ACCEPTED" } : x
+        );
+        safeStorageSet("agri_spot_alerts", providerLiveSpotAlerts);
+        renderProviderSpotAlerts(currentPType || selectedProviderType);
+        return;
+      }
+    } catch (err) {
+      console.warn("Provider spot transaction error:", err);
+    }
+  }
+
+  providerLiveSpotAlerts = providerLiveSpotAlerts.map(x =>
+    (x.docId || x.id) === spotId ? { ...x, status: "ACCEPTED", acceptedByPhone: myPhone } : x
+  );
+  safeStorageSet("agri_spot_alerts", providerLiveSpotAlerts);
+  alert(`🎉 మీరు రైతు ${spot.farmerName} అత్యవసర ఆర్డర్‌ను స్వీకరించారు!`);
+  renderProviderSpotAlerts(currentPType || selectedProviderType);
+};
 
 // 1. Landing Card Render (Guest View)
 window.renderProviderLandingCard = function() {
@@ -65,6 +184,10 @@ window.renderProviderDashboardView = function(container, type) {
   const mount = container || document.getElementById("provider-hub-container") || document.getElementById("provider-container");
   const tpl = document.getElementById("provider-dashboard-template");
   if (!mount || !tpl) return;
+
+  if (window.db && !isProviderSpotListenerActive) {
+    initProviderSpotAlertsListener();
+  }
 
   mount.replaceChildren(tpl.content.cloneNode(true));
 
@@ -105,34 +228,33 @@ window.switchProviderCategory = function(type) {
 
   if (window.AppState.userProfile) {
     window.AppState.userProfile.providerType = selectedProviderType;
-    try {
-      localStorage.setItem("agri_user_profile", JSON.stringify(window.AppState.userProfile));
-    } catch (e) {}
+    safeStorageSet("agri_user_profile", window.AppState.userProfile);
   }
 
   window.renderProviderDashboardView(null, selectedProviderType);
 };
 
-// ⚡ రైతు పంపిన అత్యవసర స్పాట్ బుకింగ్‌లు (5km Hyperlocal Filter)
+// ⚡ రైతు పంపిన అత్యవసర స్పాట్ బుకింగ్‌లు (5km Hyperlocal Filter + Transaction Accept + Individual Reject)
 function renderProviderSpotAlerts(currentPType) {
   const wrapper = document.getElementById("provider-spot-alerts-container");
   const spotTpl = document.getElementById("provider-spot-card-template");
   if (!wrapper || !spotTpl) return;
 
-  let allSpotAlerts = [];
-  try {
-    allSpotAlerts = JSON.parse(localStorage.getItem("agri_spot_alerts") || "[]");
-  } catch (e) { allSpotAlerts = []; }
+  const sourceAlerts = (Array.isArray(providerLiveSpotAlerts) && providerLiveSpotAlerts.length > 0)
+    ? providerLiveSpotAlerts
+    : safeStorageGet("agri_spot_alerts", []);
 
   const myLoc = window.AppState?.userProfile || {};
-  const targetRole = currentPType === 'transport' ? 'TRANSPORT' : 'TRACTOR';
+  const myPhone = String(myLoc.phone || "").trim();
+  const activeType = currentPType || selectedProviderType || 'equipment';
+  const targetRole = activeType === 'transport' ? 'TRANSPORT' : 'TRACTOR';
 
-  const matchingSpots = allSpotAlerts
+  const matchingSpots = (Array.isArray(sourceAlerts) ? sourceAlerts : [])
     .map(a => {
       const geo = window.AgriGeo.matchesHyperlocal(a, myLoc, 5);
       return { ...a, _distanceKm: geo.distanceKm, _matched: geo.matched };
     })
-    .filter(a => a.roleTarget === targetRole && a.status === "URGENT_BROADCAST" && a._matched);
+    .filter(a => a.roleTarget === targetRole && !isSpotHiddenForProvider(a, myPhone) && a._matched);
 
   if (matchingSpots.length === 0) {
     wrapper.classList.add("is-hidden");
@@ -145,18 +267,31 @@ function renderProviderSpotAlerts(currentPType) {
 
   matchingSpots.forEach(spot => {
     const card = spotTpl.content.cloneNode(true);
+    const spotKey = spot.docId || spot.id;
     const distTxt = spot._distanceKm !== null ? ` • ${spot._distanceKm} km` : "";
+    const timeTxt = spot.createdAt || spot.createdAtText || "ఇప్పుడే";
+
     card.querySelector(".provider-spot-title").textContent = `⚡ అత్యవసర అవసరం: ${spot.quantity}`;
-    card.querySelector(".provider-spot-farmer").textContent = `రైతు: ${spot.farmerName} (${spot.location}${distTxt}) | సమయం: ${spot.createdAt}`;
+    card.querySelector(".provider-spot-farmer").textContent = `రైతు: ${spot.farmerName} (${spot.location}${distTxt}) | సమయం: ${timeTxt}`;
     card.querySelector(".provider-spot-wage").textContent = `₹${spot.wage}`;
 
-    card.querySelector(".btn-spot-accept-provider").onclick = function() {
-      const target = allSpotAlerts.find(x => x.id === spot.id);
-      if (target) target.status = "ACCEPTED";
-      localStorage.setItem("agri_spot_alerts", JSON.stringify(allSpotAlerts));
-      alert(`🎉 మీరు రైతు ${spot.farmerName} అత్యవసర ఆర్డర్‌ను స్వీకరించారు!`);
-      window.renderProviderDashboardView(null, currentPType);
-    };
+    const acceptBtn = card.querySelector(".btn-spot-accept-provider");
+    if (acceptBtn) {
+      acceptBtn.onclick = () => window.acceptProviderSpotAlert(spot, activeType);
+    }
+
+    const actionsEl = card.querySelector(".provider-spot-actions");
+    let rejectBtn = card.querySelector(".btn-spot-reject-provider");
+    if (!rejectBtn && actionsEl) {
+      rejectBtn = document.createElement("button");
+      rejectBtn.type = "button";
+      rejectBtn.className = "btn-spot-reject-provider";
+      rejectBtn.textContent = "❌ తిరస్కరించు";
+      actionsEl.appendChild(rejectBtn);
+    }
+    if (rejectBtn) {
+      rejectBtn.onclick = () => window.rejectProviderSpotAlert(spotKey);
+    }
 
     wrapper.appendChild(card);
   });
@@ -284,13 +419,13 @@ window.handleSaveProviderItem = async function(e) {
     window.db.collection("provider_items").doc(autoId).set(newItem).catch(err => console.warn("Firebase save error:", err));
   }
 
-  let allItems = JSON.parse(localStorage.getItem('agri_provider_items') || '[]');
+  const allItems = safeStorageGet('agri_provider_items', []);
   allItems.unshift(newItem);
-  localStorage.setItem('agri_provider_items', JSON.stringify(allItems));
+  safeStorageSet('agri_provider_items', allItems);
 
-  let myItems = JSON.parse(localStorage.getItem('agri_my_provider_items') || '[]');
+  const myItems = safeStorageGet('agri_my_provider_items', []);
   myItems.unshift(newItem);
-  localStorage.setItem('agri_my_provider_items', JSON.stringify(myItems));
+  safeStorageSet('agri_my_provider_items', myItems);
 
   window.closeAddServiceModal();
   window.renderProviderItemsList(type);
@@ -326,7 +461,7 @@ window.renderProviderItemsList = async function(type) {
           const d = doc.data();
           rawItems.push({ ...d, id: d.id || doc.id });
         });
-        localStorage.setItem('agri_my_provider_items', JSON.stringify(rawItems));
+        safeStorageSet('agri_my_provider_items', rawItems);
       }
     } catch (e) {
       console.warn("Firebase fallback to local:", e);
@@ -334,12 +469,10 @@ window.renderProviderItemsList = async function(type) {
   }
 
   if (rawItems.length === 0) {
-    try {
-      rawItems = JSON.parse(localStorage.getItem('agri_my_provider_items') || localStorage.getItem('agri_provider_items') || '[]');
-    } catch (err) {}
+    rawItems = safeStorageGet('agri_my_provider_items', null) || safeStorageGet('agri_provider_items', []);
   }
 
-  const items = rawItems.filter(it => {
+  const items = (Array.isArray(rawItems) ? rawItems : []).filter(it => {
     const isOwner = !currentUserPhone || String(it.phone || '').trim() === currentUserPhone;
     const itemCat = String(it.type || it.category || 'equipment').toLowerCase();
     return isOwner && itemCat === currentType;
@@ -391,11 +524,11 @@ window.deleteProviderItem = async function(id, type, itemName) {
     return item.name !== itemName;
   };
 
-  let localItems = JSON.parse(localStorage.getItem('agri_provider_items') || '[]').filter(filterFn);
-  localStorage.setItem('agri_provider_items', JSON.stringify(localItems));
+  const localItems = safeStorageGet('agri_provider_items', []).filter(filterFn);
+  safeStorageSet('agri_provider_items', localItems);
 
-  let myItems = JSON.parse(localStorage.getItem('agri_my_provider_items') || '[]').filter(filterFn);
-  localStorage.setItem('agri_my_provider_items', JSON.stringify(myItems));
+  const myItems = safeStorageGet('agri_my_provider_items', []).filter(filterFn);
+  safeStorageSet('agri_my_provider_items', myItems);
 
   window.renderProviderItemsList(type);
 };
@@ -494,19 +627,19 @@ window.renderIncomingBookingsForProvider = function(containerId) {
 
   if (window.db && currentPhone) {
     window.db.collection("farmer_bookings").where("providerPhone", "==", currentPhone).onSnapshot(snap => {
-      let bList = [];
+      const bList = [];
       snap.forEach(doc => bList.push({ ...doc.data(), id: doc.id }));
       if (bList.length > 0) {
-        localStorage.setItem('agri_active_bookings', JSON.stringify(bList));
+        safeStorageSet('agri_active_bookings', bList);
         renderUI(bList);
       } else {
-        renderUI(JSON.parse(localStorage.getItem('agri_active_bookings') || '[]'));
+        renderUI(safeStorageGet('agri_active_bookings', []));
       }
     }, () => {
-      renderUI(JSON.parse(localStorage.getItem('agri_active_bookings') || '[]'));
+      renderUI(safeStorageGet('agri_active_bookings', []));
     });
   } else {
-    renderUI(JSON.parse(localStorage.getItem('agri_active_bookings') || '[]'));
+    renderUI(safeStorageGet('agri_active_bookings', []));
   }
 };
 
@@ -515,12 +648,12 @@ window.updateBookingStatusByProvider = async function(bookingId, newStatus) {
     ? "✅ యజమాని ఆమోదించారు (Accepted)"
     : "❌ యజమాని తిరస్కరించారు (Rejected)";
 
-  let bookings = JSON.parse(localStorage.getItem('agri_active_bookings') || '[]');
+  const bookings = safeStorageGet('agri_active_bookings', []);
   const idx = bookings.findIndex(b => b.id === bookingId);
   if (idx !== -1) {
     bookings[idx].status = newStatus;
     bookings[idx].statusText = statusLabel;
-    localStorage.setItem('agri_active_bookings', JSON.stringify(bookings));
+    safeStorageSet('agri_active_bookings', bookings);
   }
 
   if (window.db && bookingId) {
@@ -539,7 +672,7 @@ window.updateBookingStatusByProvider = async function(bookingId, newStatus) {
 window.acceptBookingOrder = (id) => window.updateBookingStatusByProvider(id, 'ACCEPTED');
 
 // 8. 🚜 🌱 🚚 రైతు ట్యాబ్‌లలో ప్రొవైడర్ ఐటమ్స్ రెండరింగ్ (5km Hyperlocal Filter + Pill Tab Filters + Distance Sort)
-window.__cachedProviderItems = JSON.parse(localStorage.getItem('agri_provider_items') || '[]');
+window.__cachedProviderItems = safeStorageGet('agri_provider_items', []);
 window.__providerItemsListenerStarted = false;
 
 function initGlobalProviderItemsSync() {
@@ -547,13 +680,13 @@ function initGlobalProviderItemsSync() {
   window.__providerItemsListenerStarted = true;
 
   window.db.collection("provider_items").onSnapshot(snap => {
-    let cloudItems = [];
+    const cloudItems = [];
     snap.forEach(doc => {
       const d = doc.data();
       cloudItems.push({ ...d, id: d.id || doc.id });
     });
     window.__cachedProviderItems = cloudItems;
-    localStorage.setItem('agri_provider_items', JSON.stringify(cloudItems));
+    safeStorageSet('agri_provider_items', cloudItems);
 
     const activeTabs = [
       { id: 'farmer-pane-equipment', cat: 'equipment' },
@@ -595,7 +728,7 @@ function renderFarmerCategoryWidget(containerId, categoryType) {
   const farmerLoc = window.AppState?.userProfile || {};
   const itemsList = window.__cachedProviderItems.length > 0
     ? window.__cachedProviderItems
-    : JSON.parse(localStorage.getItem('agri_provider_items') || '[]');
+    : safeStorageGet('agri_provider_items', []);
 
   const filtered = itemsList
     .filter(it => String(it.type || it.category || 'equipment').toLowerCase() === categoryType)
@@ -643,7 +776,9 @@ function renderFarmerCategoryWidget(containerId, categoryType) {
       card.querySelector(".market-item-rate").textContent = item.rate;
 
       card.querySelector(".market-btn-call").href = `tel:${item.phone}`;
-      card.querySelector(".market-btn-wa").href = `https://wa.me/91${item.phone}`;
+      const wa = card.querySelector(".market-btn-wa");
+      wa.href = `https://wa.me/91${item.phone}`;
+      wa.rel = "noopener noreferrer";
 
       card.querySelector(".market-btn-book").onclick = function() {
         if (typeof window.openBookingModal === 'function') {
