@@ -107,9 +107,9 @@
   <script src="mandi/mandi-loader.js?v=1.0"></script>
   <script src="wallet/wallet-loader.js?v=1.0"></script>
   <script src="auth/auth-loader.js?v=1.0"></script>
-  <script src="farmer/farmer-loader.js?v=1.0"></script>
-  <script src="labour/labour-loader.js?v=1.0"></script>
-  <script src="provider/provider-loader.js?v=1.0"></script>
+  <script src="farmer/farmer-loader.js?v=1.1"></script>
+  <script src="labour/labour-loader.js?v=1.1"></script>
+  <script src="provider/provider-loader.js?v=1.1"></script>
   <script src="role/role-loader.js?v=1.0"></script>
 
   <!-- =========================================================
@@ -120,9 +120,9 @@
   <script src="weather/weather.js?v=1.0"></script>
   <script src="mandi/mandi.js?v=1.0"></script>
   <script src="auth/auth.js?v=1.0"></script>
-  <script src="farmer/farmer.js?v=1.0"></script>
-  <script src="labour/labour.js?v=1.0"></script>
-  <script src="provider/provider.js?v=1.0"></script>
+  <script src="farmer/farmer.js?v=1.1"></script>
+  <script src="labour/labour.js?v=1.1"></script>
+  <script src="provider/provider.js?v=1.1"></script>
   <script src="role/role.js?v=1.0"></script>
 
   <!-- =========================================================
@@ -185,17 +185,91 @@
   </script>
 
   <!-- =========================================================
-       6. CONDITIONAL ERUDA DEBUGGER (Only opens with ?debug=1)
+       6. CONDITIONAL DEBUGGER (Only runs with ?debug=1)
        ========================================================= -->
   <script>
-    if (new URLSearchParams(window.location.search).get('debug') === '1') {
-      const erudaScript = document.createElement('script');
-      erudaScript.src = 'https://cdn.jsdelivr.net/npm/eruda';
-      erudaScript.onload = () => {
-        if (window.eruda) eruda.init();
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const debugFlag = params.get('debug');
+      if (debugFlag !== '1' && debugFlag !== 'eruda') return;
+
+      const logs = [];
+      const panel = document.createElement('div');
+      panel.id = 'agriDebugOverlay';
+      panel.style.cssText = [
+        'position:fixed', 'left:8px', 'right:8px', 'bottom:8px', 'max-height:42vh',
+        'overflow:auto', 'z-index:20000', 'background:#0f172a', 'color:#f8fafc',
+        'border:1.5px solid #38bdf8', 'border-radius:10px', 'padding:10px',
+        'font-family:monospace', 'font-size:11px', 'box-shadow:0 8px 24px rgba(0,0,0,0.45)'
+      ].join(';');
+
+      const bar = document.createElement('div');
+      bar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;';
+      bar.innerHTML = '<strong style="color:#38bdf8;">Agri Debug (?debug=1)</strong>';
+
+      const actions = document.createElement('div');
+      actions.style.cssText = 'display:flex;gap:6px;';
+
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.textContent = 'Copy';
+      copyBtn.onclick = () => navigator.clipboard?.writeText(logs.join('\n\n')).catch(() => {});
+
+      const clearBtn = document.createElement('button');
+      clearBtn.type = 'button';
+      clearBtn.textContent = 'Clear';
+      clearBtn.onclick = () => { logs.length = 0; list.textContent = ''; };
+
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.textContent = '✕';
+      closeBtn.onclick = () => panel.remove();
+
+      actions.append(copyBtn, clearBtn, closeBtn);
+      bar.appendChild(actions);
+
+      const list = document.createElement('pre');
+      list.style.cssText = 'margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.4;';
+      panel.append(bar, list);
+      document.body.appendChild(panel);
+
+      function pushLog(tag, msg, detail) {
+        const line = `[${new Date().toLocaleTimeString()}] ${tag}: ${msg}${detail ? '\n' + detail : ''}`;
+        logs.push(line);
+        list.textContent = logs.slice(-25).join('\n---\n');
+      }
+
+      window.addEventListener('error', (e) => {
+        if (e.target && (e.target.tagName === 'SCRIPT' || e.target.tagName === 'LINK')) {
+          const src = e.target.src || e.target.href || 'unknown';
+          pushLog('ASSET_FAIL', `${e.target.tagName} failed to load`, src);
+          return;
+        }
+        const loc = `${e.filename || 'inline'}:${e.lineno || 0}:${e.colno || 0}`;
+        const stack = e.error?.stack || '';
+        pushLog('ERROR', `${e.message} @ ${loc}`, stack);
+      }, true);
+
+      window.addEventListener('unhandledrejection', (e) => {
+        const reason = e.reason;
+        const msg = reason?.message || String(reason);
+        const stack = reason?.stack || '';
+        pushLog('PROMISE_REJECT', msg, stack);
+      });
+
+      const origErr = console.error.bind(console);
+      console.error = (...args) => {
+        pushLog('CONSOLE_ERR', args.map(a => (a && a.stack) ? a.stack : String(a)).join(' '));
+        origErr(...args);
       };
-      document.body.appendChild(erudaScript);
-    }
+
+      if (debugFlag === 'eruda') {
+        const erudaScript = document.createElement('script');
+        erudaScript.src = 'https://cdn.jsdelivr.net/npm/eruda';
+        erudaScript.onload = () => { if (window.eruda) eruda.init(); };
+        document.body.appendChild(erudaScript);
+      }
+    })();
   </script>
 </body>
 </html>
