@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agriconnect-v9.8';
+const CACHE_NAME = 'agriconnect-v9.9';
 const ASSETS_TO_CACHE = [
   // Core Shell & Firebase Config
   '/Agriconnect-web/',
@@ -106,7 +106,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// 3. Fetch Event: Network-first (Bypassing stale HTTP cache) with Offline Fallback
+// 3. Fetch Event: Network-first with safe Offline Fallback
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
@@ -132,14 +132,18 @@ self.addEventListener('fetch', (event) => {
         }
         return networkResponse;
       })
-      .catch(() => {
-        return caches.match(event.request, { ignoreSearch: true }).then((cachedResponse) => {
-          if (cachedResponse) {
-            return cachedResponse;
-          }
-          if (event.request.mode === 'navigate') {
-            return caches.match('/Agriconnect-web/index.html');
-          }
+      .catch(async () => {
+        const cachedResponse = await caches.match(event.request, { ignoreSearch: true });
+        if (cachedResponse) return cachedResponse;
+
+        if (event.request.mode === 'navigate') {
+          const indexFallback = await caches.match('/Agriconnect-web/index.html');
+          if (indexFallback) return indexFallback;
+        }
+
+        return new Response('', {
+          status: 504,
+          statusText: 'Offline / Gateway Timeout'
         });
       })
   );
@@ -202,11 +206,12 @@ self.addEventListener('periodicsync', (event) => {
     event.waitUntil(
       fetch('/Agriconnect-web/index.html', { cache: 'no-cache' })
         .then((response) => {
+          if (!response || !response.ok) return;
           return caches.open(CACHE_NAME).then((cache) => {
             return cache.put('/Agriconnect-web/index.html', response);
           });
         })
-        .catch((err) => console.log('Periodic sync failed:', err))
+        .catch(() => {})
     );
   }
 });
