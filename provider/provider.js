@@ -582,10 +582,15 @@ function renderFarmerCategoryWidget(containerId, categoryType) {
   const itemTpl = document.getElementById("farmer-category-item-template");
   if (!mount || !itemTpl) return;
 
+  const tabFilter = window.__farmerTabFilters?.[categoryType] || { maxKm: 5, query: "" };
+  const maxKm = Number(tabFilter.maxKm) || 5;
+  const searchQuery = String(tabFilter.query || "").trim().toLowerCase();
+  const radiusLabel = maxKm >= 999 ? "అన్నీ" : `${maxKm} km`;
+
   const titles = {
-    equipment: '🚜 సమీపంలోని పరికరాల లిస్ట్ (5 km)',
-    seeds: '🌱 సమీపంలోని విత్తనాల లిస్ట్ (5 km)',
-    transport: '🚛 సమీపంలోని రవాణా వాహనాలు (5 km)'
+    equipment: `🚜 సమీపంలోని పరికరాల లిస్ట్ (${radiusLabel})`,
+    seeds: `🌱 సమీపంలోని విత్తనాల లిస్ట్ (${radiusLabel})`,
+    transport: `🚛 సమీపంలోని రవాణా వాహనాలు (${radiusLabel})`
   };
 
   const farmerLoc = window.AppState?.userProfile || {};
@@ -596,10 +601,15 @@ function renderFarmerCategoryWidget(containerId, categoryType) {
   const filtered = itemsList
     .filter(it => String(it.type || it.category || 'equipment').toLowerCase() === categoryType)
     .map(it => {
-      const geo = window.AgriGeo.matchesHyperlocal(it, farmerLoc, 5);
-      return { ...it, _distanceKm: geo.distanceKm, _matched: geo.matched };
+      const geo = window.AgriGeo.matchesHyperlocal(it, farmerLoc, maxKm);
+      return { ...it, _distanceKm: geo.distanceKm, _matched: maxKm >= 999 ? true : geo.matched };
     })
-    .filter(it => it._matched)
+    .filter(it => {
+      if (!it._matched) return false;
+      if (!searchQuery) return true;
+      const hay = `${it.name || ''} ${it.owner || ''} ${it.village || ''} ${it.status || ''}`.toLowerCase();
+      return hay.includes(searchQuery);
+    })
     .sort((a, b) => (a._distanceKm ?? 999) - (b._distanceKm ?? 999));
 
   const box = document.createElement('div');
@@ -618,7 +628,7 @@ function renderFarmerCategoryWidget(containerId, categoryType) {
   if (filtered.length === 0) {
     const emptyMsg = document.createElement('div');
     emptyMsg.className = 'empty-state-text';
-    emptyMsg.textContent = 'మీ 5 km పరిధిలో ప్రస్తుతం అందుబాటులో వివరాలు లేవు.';
+    emptyMsg.textContent = `మీ ${radiusLabel} పరిధిలో ప్రస్తుతం అందుబాటులో వివరాలు లేవు.`;
     scrollArea.appendChild(emptyMsg);
   } else {
     filtered.forEach(item => {
@@ -644,7 +654,13 @@ function renderFarmerCategoryWidget(containerId, categoryType) {
 
   box.appendChild(header);
   box.appendChild(scrollArea);
-  mount.replaceChildren(box);
+
+  const existingBox = mount.querySelector('.farmer-items-box');
+  if (existingBox) {
+    existingBox.replaceWith(box);
+  } else {
+    mount.appendChild(box);
+  }
 }
 
 window.renderEquipmentWidget = function(paneId) {
