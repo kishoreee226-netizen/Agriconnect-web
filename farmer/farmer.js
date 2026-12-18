@@ -1,4 +1,4 @@
-// farmer/farmer.js - Pure Logic & Template Orchestration (With Hyperlocal 5km Geo Support)
+// farmer/farmer.js - Pure Logic & Template Orchestration (With Hyperlocal 5km Geo + Tab Filter Bars)
 
 window.AgriGeo = window.AgriGeo || {
   DEFAULT_RADIUS_KM: 5,
@@ -47,6 +47,66 @@ window.AgriGeo = window.AgriGeo || {
   }
 };
 
+window.__farmerTabFilters = window.__farmerTabFilters || {
+  labour: { maxKm: 5, workType: "ALL", query: "" },
+  equipment: { maxKm: 5, query: "" },
+  seeds: { maxKm: 5, query: "" },
+  transport: { maxKm: 5, query: "" }
+};
+
+window.mountFarmerTabFilterBar = function(tabKey, targetContainerId, onChangeCallback) {
+  const host = document.getElementById(targetContainerId);
+  if (!host) return;
+
+  let bar = host.querySelector(`.farmer-tab-filter-bar[data-tab="${tabKey}"]`);
+  const state = window.__farmerTabFilters[tabKey] || { maxKm: 5, workType: "ALL", query: "" };
+
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.className = "farmer-tab-filter-bar";
+    bar.setAttribute("data-tab", tabKey);
+
+    const radiusSel = document.createElement("select");
+    radiusSel.className = "ftf-radius";
+    [
+      { v: "2", t: "📍 2 km" },
+      { v: "5", t: "📍 5 km" },
+      { v: "10", t: "📍 10 km" },
+      { v: "999", t: "🌐 అన్నీ" }
+    ].forEach(o => {
+      const opt = document.createElement("option");
+      opt.value = o.v;
+      opt.textContent = o.t;
+      if (Number(state.maxKm) === Number(o.v)) opt.selected = true;
+      radiusSel.appendChild(opt);
+    });
+
+    const searchInp = document.createElement("input");
+    searchInp.type = "search";
+    searchInp.className = "ftf-search";
+    searchInp.placeholder = tabKey === "labour"
+      ? "పని / కూలీ పేరు / గ్రామం..."
+      : "పేరు / గ్రామం / రకం వెతకండి...";
+    searchInp.value = state.query || "";
+
+    const applyChange = () => {
+      window.__farmerTabFilters[tabKey] = {
+        ...window.__farmerTabFilters[tabKey],
+        maxKm: Number(radiusSel.value) || 5,
+        query: searchInp.value.trim().toLowerCase()
+      };
+      if (typeof onChangeCallback === "function") onChangeCallback();
+    };
+
+    radiusSel.addEventListener("change", applyChange);
+    searchInp.addEventListener("input", applyChange);
+
+    bar.appendChild(radiusSel);
+    bar.appendChild(searchInp);
+    host.prepend(bar);
+  }
+};
+
 window.renderFarmerLandingCard = function() {
   const mount = document.getElementById("farmer-post-container");
   const tpl = document.getElementById("farmer-landing-template");
@@ -83,10 +143,13 @@ window.switchFarmerTab = function(tab) {
     if (typeof renderFarmerAcceptedList === 'function') renderFarmerAcceptedList();
     if (typeof window.renderBookingRecords === 'function') window.renderBookingRecords();
   } else if (tab === 'equipment' && typeof window.renderEquipmentWidget === 'function') {
+    window.mountFarmerTabFilterBar('equipment', 'farmer-pane-equipment', () => window.renderEquipmentWidget('farmer-pane-equipment'));
     window.renderEquipmentWidget('farmer-pane-equipment');
   } else if (tab === 'seeds' && typeof window.renderSeedsWidget === 'function') {
+    window.mountFarmerTabFilterBar('seeds', 'farmer-pane-seeds', () => window.renderSeedsWidget('farmer-pane-seeds'));
     window.renderSeedsWidget('farmer-pane-seeds');
   } else if (tab === 'transport' && typeof window.renderTransportWidget === 'function') {
+    window.mountFarmerTabFilterBar('transport', 'farmer-pane-transport', () => window.renderTransportWidget('farmer-pane-transport'));
     window.renderTransportWidget('farmer-pane-transport');
   }
 };
@@ -247,7 +310,7 @@ function renderFarmerAcceptedList() {
       badge.textContent = isFull ? "✅ కోటా పూర్తయింది" : "⏳ కూలీల కోసం చూస్తున్నారు";
       if (isFull) badge.classList.add("is-full");
 
-      card.querySelector(".slot-job-details").textContent = 
+      card.querySelector(".slot-job-details").textContent =
         `📅 తేదీ: ${j.workDate || j.date || 'ఈ రోజు'} | కోటా: ${confirmed.length} / ${reqCount} మంది | రేటు: ₹${j.wage}`;
 
       const laboursWrap = card.querySelector(".slot-labours-wrapper");
@@ -331,7 +394,7 @@ function bindFarmerFormEvents() {
 
     const latestProf = window.AppState?.userProfile || {};
     const activeCoords = farmCoords || ((latestProf.lat && latestProf.lng) ? { lat: latestProf.lat, lng: latestProf.lng } : null);
-    const villageText = document.getElementById("f-village-btn")?.textContent?.replace(/[🏛️🏘️\s]/g, '') || 
+    const villageText = document.getElementById("f-village-btn")?.textContent?.replace(/[🏛️🏘️\s]/g, '') ||
                         latestProf.village || "స్థానిక పరిధి";
     const radiusInput = document.getElementById("f-radius");
     const radiusKm = radiusInput ? (Number(radiusInput.value) || 5) : 5;
@@ -594,7 +657,7 @@ window.renderBookingRecords = function() {
       tag.style.color = "#b91c1c";
     }
 
-    card.querySelector(".booking-record-details").textContent = 
+    card.querySelector(".booking-record-details").textContent =
       `👤 యజమాని: ${b.ownerName} (${pPhone}) | 📅 తేదీ: ${b.date} | ⏱️ పరిమాణం: ${b.duration} | 💰 ధర: ${b.rate}`;
 
     card.querySelector(".slot-btn-call").href = `tel:${pPhone}`;
