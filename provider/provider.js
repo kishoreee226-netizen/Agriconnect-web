@@ -1,5 +1,26 @@
 // provider/provider.js - 100% Pure Architecture & Real-Time Sync Controller (With Hyperlocal 5km Geo Filter + Farmer Pill Tab Filters + Spot Transactions)
 
+function agriProviderToast(message, type = "info") {
+  if (typeof window.showAgriToast === "function") {
+    window.showAgriToast(message, type);
+  }
+}
+
+function agriProviderAlert(message, title = "AgriConnect", variant = null) {
+  if (typeof window.showAgriAlert === "function") {
+    window.showAgriAlert(message, title, variant);
+    return;
+  }
+  agriProviderToast(message, variant === "error" ? "error" : "info");
+}
+
+async function agriProviderConfirm(message, variant = "warning") {
+  if (typeof window.showAgriConfirm === "function") {
+    return await window.showAgriConfirm(message, variant);
+  }
+  return confirm(message);
+}
+
 window.AgriGeo = window.AgriGeo || {
   DEFAULT_RADIUS_KM: 5,
   getDistanceKm(lat1, lng1, lat2, lng2) {
@@ -120,6 +141,7 @@ window.rejectProviderSpotAlert = async function(spotId) {
   }
 
   renderProviderSpotAlerts(selectedProviderType);
+  agriProviderToast("🚫 స్పాట్ అలర్ట్ తిరస్కరించబడింది.", "info");
 };
 
 window.acceptProviderSpotAlert = async function(spot, currentPType) {
@@ -147,7 +169,7 @@ window.acceptProviderSpotAlert = async function(spot, currentPType) {
       });
 
       if (outcome === "ALREADY_BOOKED") {
-        alert("⚠️ ఈ అత్యవసర ఆర్డర్‌ను ఇప్పటికే వేరే ప్రొవైడర్ స్వీకరించారు!");
+        agriProviderAlert("ఈ అత్యవసర ఆర్డర్‌ను ఇప్పటికే వేరే ప్రొవైడర్ స్వీకరించారు!", "AgriConnect", "warning");
         providerLiveSpotAlerts = providerLiveSpotAlerts.map(x =>
           (x.docId || x.id) === spotId ? { ...x, status: "ACCEPTED" } : x
         );
@@ -164,7 +186,7 @@ window.acceptProviderSpotAlert = async function(spot, currentPType) {
     (x.docId || x.id) === spotId ? { ...x, status: "ACCEPTED", acceptedByPhone: myPhone } : x
   );
   safeStorageSet("agri_spot_alerts", providerLiveSpotAlerts);
-  alert(`🎉 మీరు రైతు ${spot.farmerName} అత్యవసర ఆర్డర్‌ను స్వీకరించారు!`);
+  agriProviderToast(`🎉 రైతు ${spot.farmerName} అత్యవసర ఆర్డర్ ఖరారైంది!`, "success");
   renderProviderSpotAlerts(currentPType || selectedProviderType);
 };
 
@@ -391,7 +413,7 @@ window.handleSaveProviderItem = async function(e) {
   const ownerPhone = profile.phone || '';
 
   if (!ownerPhone) {
-    alert("దయచేసి సరైన మొబైల్ నంబర్‌తో లాగిన్ అవ్వండి.");
+    agriProviderAlert("దయచేసి సరైన మొబైల్ నంబర్‌తో లాగిన్ అవ్వండి.", "AgriConnect", "warning");
     return;
   }
 
@@ -434,7 +456,7 @@ window.handleSaveProviderItem = async function(e) {
     window.switchFarmerTab(type);
   }
 
-  alert("🎉 విజయవంతంగా చేర్చబడింది!");
+  agriProviderToast(`🎉 ${val1} విజయవంతంగా చేర్చబడింది!`, "success");
 };
 
 // 5. Render Provider Saved Items
@@ -511,7 +533,8 @@ window.renderProviderItemsList = async function(type) {
 
 // 6. Delete Provider Item
 window.deleteProviderItem = async function(id, type, itemName) {
-  if (!confirm("ఖచ్చితంగా తొలగించాలనుకుంటున్నారా?")) return;
+  const confirmed = await agriProviderConfirm(`"${itemName || 'ఈ వివరాలు'}" ఖచ్చితంగా తొలగించాలనుకుంటున్నారా?`, "warning");
+  if (!confirmed) return;
 
   if (window.db && id && !id.startsWith("idx_")) {
     try {
@@ -531,6 +554,7 @@ window.deleteProviderItem = async function(id, type, itemName) {
   safeStorageSet('agri_my_provider_items', myItems);
 
   window.renderProviderItemsList(type);
+  agriProviderToast("🗑️ తొలగించబడింది.", "info");
 };
 
 // 7. Incoming Orders Inbox (farmer_bookings + Accepted Spot Alerts)
@@ -649,8 +673,9 @@ window.renderIncomingBookingsForProvider = function(containerId) {
         rejectBtn.className = "porders-reject-btn";
         rejectBtn.textContent = "❌ తిరస్కరించు";
         rejectBtn.style.cssText = "background:#ef4444; color:#fff; border:none; padding:8px 12px; border-radius:8px; font-weight:600; cursor:pointer; margin-left:6px;";
-        rejectBtn.onclick = function() {
-          if (confirm("ఈ బుకింగ్ అభ్యర్థనను తిరస్కరించాలనుకుంటున్నారా?")) {
+        rejectBtn.onclick = async function() {
+          const confirmed = await agriProviderConfirm("ఈ బుకింగ్ అభ్యర్థనను తిరస్కరించాలనుకుంటున్నారా?", "warning");
+          if (confirmed) {
             window.updateBookingStatusByProvider(b.id, 'REJECTED');
           }
         };
@@ -704,7 +729,10 @@ window.updateBookingStatusByProvider = async function(bookingId, newStatus) {
   }
 
   window.renderIncomingBookingsForProvider('provider-incoming-requests');
-  alert(newStatus === 'ACCEPTED' ? "✅ ఆర్డర్ ఆమోదించబడింది!" : "❌ ఆర్డర్ తిరస్కరించబడింది.");
+  agriProviderToast(
+    newStatus === 'ACCEPTED' ? "✅ ఆర్డర్ ఆమోదించబడింది!" : "❌ ఆర్డర్ తిరస్కరించబడింది.",
+    newStatus === 'ACCEPTED' ? "success" : "info"
+  );
 };
 
 window.acceptBookingOrder = (id) => window.updateBookingStatusByProvider(id, 'ACCEPTED');
