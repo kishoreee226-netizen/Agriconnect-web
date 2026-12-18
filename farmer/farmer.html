@@ -63,6 +63,7 @@
     <div class="farmer-card-body">
       <!-- 4 Tab Panes -->
       <div id="farmer-pane-labour" class="farmer-pane">
+        <div id="farmer-labour-filter-wrapper"></div>
         <div id="farmer-labour-form-wrapper"></div>
         <div id="farmer-accepted-section-wrapper"></div>
       </div>
@@ -138,14 +139,14 @@
     </div>
 
     <div class="form-action-row">
-      <input 
-        type="text" 
-        id="f-date" 
+      <input
+        type="text"
+        id="f-date"
         class="input-date-fixed"
-        placeholder="📅 పని తేదీ" 
-        onfocus="(this.type='date'); this.showPicker && this.showPicker();" 
-        onblur="if(!this.value) this.type='text';" 
-        required 
+        placeholder="📅 పని తేదీ"
+        onfocus="(this.type='date'); this.showPicker && this.showPicker();"
+        onblur="if(!this.value) this.type='text';"
+        required
       />
       <div class="gps-wrapper">
         <button type="button" id="loc-btn" class="btn-gps">📍 పొలం GPS</button>
@@ -303,7 +304,7 @@
     <span class="slot-labour-info"></span>
     <div class="slot-btn-group">
       <a class="slot-btn-call">📞 కాల్</a>
-      <a class="slot-btn-whatsapp" target="_blank">💬 వాట్సాప్</a>
+      <a class="slot-btn-whatsapp" target="_blank" rel="noopener noreferrer">💬 వాట్సాప్</a>
     </div>
   </div>
 </template>
@@ -318,7 +319,7 @@
     <div class="labour-work-info"></div>
     <div class="slot-btn-group contact-actions">
       <a class="slot-btn-call">📞 కాల్</a>
-      <a class="slot-btn-whatsapp" target="_blank">💬 వాట్సాప్</a>
+      <a class="slot-btn-whatsapp" target="_blank" rel="noopener noreferrer">💬 వాట్సాప్</a>
     </div>
   </div>
 </template>
@@ -346,7 +347,7 @@
     <div class="booking-record-details"></div>
     <div class="booking-actions-row">
       <a class="slot-btn-call">📞 కాల్</a>
-      <a class="slot-btn-whatsapp" target="_blank">💬 వాట్సాప్</a>
+      <a class="slot-btn-whatsapp" target="_blank" rel="noopener noreferrer">💬 వాట్సాప్</a>
       <button type="button" class="btn-escrow">🔒 ₹500 Escrow Lock</button>
       <span class="txt-escrow-locked is-hidden">✅ Escrow Locked</span>
     </div>
