@@ -51,6 +51,19 @@
   <button type="button" class="labour-radius-btn" data-radius="ALL" onclick="window.toggleLabourRadiusScope('ALL')">అన్నీ</button>
 </div>
 
+<div id="labour-job-filters-bar" class="labour-job-filters-bar">
+  <select id="labour-work-filter" class="labour-filter-select" onchange="window.setLabourJobFilters()">
+    <option value="ALL">🌾 అన్ని పనులు</option>
+    <option value="నాట్లు">వరి నాట్లు</option>
+    <option value="కలుపు">కలుపు తీత</option>
+    <option value="కోత">పంట కోత</option>
+    <option value="స్ప్రే">మందు స్ప్రేయింగ్</option>
+    <option value="పత్తి">పత్తి ఏరడం</option>
+  </select>
+  <input id="labour-min-wage-filter" type="number" min="0" step="50" placeholder="కనీస ₹" class="labour-filter-wage" oninput="window.setLabourJobFilters()" />
+  <input id="labour-job-search" type="search" placeholder="గ్రామం / రైతు..." class="labour-filter-search" oninput="window.setLabourJobFilters()" />
+</div>
+
       <!-- Duty OFF Notice Box -->
       <div id="labour-duty-off-box" class="labour-duty-off-card is-hidden">
         🛑 మీ డ్యూటీ <b>OFF</b> లో ఉంది.<br>
