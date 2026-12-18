@@ -728,52 +728,7 @@
   border-radius: 6px;
 }
 
-/* Tab Filter Bars */
-.farmer-tab-filter-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 10px;
-}
-
-.ftf-radius {
-  padding: 6px 10px;
-  border-radius: 8px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  font-size: 12px;
-  font-weight: 600;
-  color: #1e293b;
-}
-
-.ftf-search {
-  flex: 1;
-  min-width: 150px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  border: 1px solid #cbd5e1;
-  font-size: 12px;
-  box-sizing: border-box;
-}
-
-.ftf-reset-btn {
-  padding: 6px 10px;
-  border-radius: 8px;
-  border: 1px solid #cbd5e1;
-  background: #f1f5f9;
-  color: #334155;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.ftf-reset-btn:hover {
-  background: #e2e8f0;
-}
-
-/* Farmer Pill Tab Hyperlocal Filter Bars */
+/* Tab Filter Bars (Single Canonical Definition) */
 .farmer-tab-filter-bar {
   display: flex;
   flex-wrap: wrap;
@@ -797,6 +752,12 @@
   color: #0f172a;
   font-size: 12.5px;
   min-height: 36px;
+  box-sizing: border-box;
+}
+
+.farmer-tab-filter-bar .ftf-radius {
+  font-weight: 600;
+  color: #1e293b;
 }
 
 .farmer-tab-filter-bar .ftf-wage {
@@ -877,4 +838,3 @@
     flex: 1 1 100%;
   }
 }
-
