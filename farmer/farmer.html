@@ -123,45 +123,50 @@
 
 <!-- 3. పని పోస్ట్ చేసే ఫారమ్ టెంప్లేట్ -->
 <template id="farmer-labour-form-template">
-  <form id="farmer-form" class="farmer-form">
-    <div class="form-row">
-      <input type="text" id="f-name" class="farmer-input" placeholder="మీ పేరు" required />
-      <input type="tel" id="f-phone" class="farmer-input" placeholder="ఫోన్ నంబర్" required />
+  <div class="farmer-post-card">
+    <div class="farmer-post-card-header">
+      <h4>📢 కొత్త పనిని పోస్ట్ చేయండి</h4>
     </div>
-
-    <div class="form-row">
-      <input type="text" id="f-crop" class="farmer-input" placeholder="పంట (ఉదా: వరి, పత్తి)" required />
-      <input type="text" id="f-work" class="farmer-input" placeholder="పని (ఉదా: నాట్లు, కోత)" required />
-    </div>
-
-    <div class="form-row-spaced">
-      <input type="number" id="f-count" class="farmer-input" placeholder="కూలీల సంఖ్య" required min="1" />
-      <input type="number" id="f-wage" class="farmer-input" placeholder="రోజు కూలీ (₹)" required min="100" />
-    </div>
-
-    <div class="form-action-row">
-      <input
-        type="text"
-        id="f-date"
-        class="input-date-fixed"
-        placeholder="📅 పని తేదీ"
-        onfocus="(this.type='date'); this.showPicker && this.showPicker();"
-        onblur="if(!this.value) this.type='text';"
-        required
-      />
-      <div class="gps-wrapper">
-        <button type="button" id="loc-btn" class="btn-gps">📍 పొలం GPS</button>
-        <span id="loc-status" class="gps-status-text"></span>
+    <form id="farmer-form" class="farmer-form">
+      <div class="form-row">
+        <input type="text" id="f-name" class="farmer-input" placeholder="మీ పేరు" required />
+        <input type="tel" id="f-phone" class="farmer-input" placeholder="ఫోన్ నంబర్" required />
       </div>
-      <button type="button" id="f-village-btn" class="btn-village">🏛️ స్థానిక పరిధి</button>
-    </div>
 
-    <div class="farmer-submit-row">
-      <button type="submit" class="btn-farmer-post">
-        📢 Submit కూలీల కోసం (Post Alert)
-      </button>
-    </div>
-  </form>
+      <div class="form-row">
+        <input type="text" id="f-crop" class="farmer-input" placeholder="పంట (ఉదా: వరి, పత్తి)" required />
+        <input type="text" id="f-work" class="farmer-input" placeholder="పని (ఉదా: నాట్లు, కోత)" required />
+      </div>
+
+      <div class="form-row-spaced">
+        <input type="number" id="f-count" class="farmer-input" placeholder="కూలీల సంఖ్య" required min="1" />
+        <input type="number" id="f-wage" class="farmer-input" placeholder="రోజు కూలీ (₹)" required min="100" />
+      </div>
+
+      <div class="form-action-row">
+        <input
+          type="text"
+          id="f-date"
+          class="input-date-fixed"
+          placeholder="📅 పని తేదీ"
+          onfocus="(this.type='date'); this.showPicker && this.showPicker();"
+          onblur="if(!this.value) this.type='text';"
+          required
+        />
+        <div class="gps-wrapper">
+          <button type="button" id="loc-btn" class="btn-gps">📍 పొలం GPS</button>
+          <span id="loc-status" class="gps-status-text"></span>
+        </div>
+        <button type="button" id="f-village-btn" class="btn-village">🏛️ స్థానిక పరిధి</button>
+      </div>
+
+      <div class="farmer-submit-row">
+        <button type="submit" class="btn-farmer-post">
+          📢 Submit కూలీల కోసం (Post Alert)
+        </button>
+      </div>
+    </form>
+  </div>
 </template>
 
 <!-- 4. జాబ్ పోస్టింగ్ పాప్-అప్ మోడల్ టెంప్లేట్ -->
