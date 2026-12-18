@@ -29,9 +29,35 @@ window.AgriGeo = window.AgriGeo || {
   }
 };
 
-let postedFarmerJobs = [];
+function safeStorageGet(key, fallback = null) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw !== null ? JSON.parse(raw) : fallback;
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function safeStorageSet(key, value) {
+  try {
+    localStorage.setItem(key, typeof value === "string" ? value : JSON.stringify(value));
+  } catch (e) {}
+}
+
+function setBoldLabel(el, prefix, boldValue, suffix = "") {
+  if (!el) return;
+  el.textContent = prefix;
+  const b = document.createElement("b");
+  b.textContent = String(boldValue ?? "");
+  el.appendChild(b);
+  if (suffix) el.appendChild(document.createTextNode(suffix));
+}
+
+let postedFarmerJobs = safeStorageGet("agri_farmer_posted_jobs", []);
+if (!Array.isArray(postedFarmerJobs)) postedFarmerJobs = [];
 let isJobsListenerActive = false;
-let rejectedJobIds = [];
+let rejectedJobIds = safeStorageGet("agri_labour_rejected_jobs", []);
+if (!Array.isArray(rejectedJobIds)) rejectedJobIds = [];
 let labourCoordsAttempted = false;
 let labourShowAllJobs = false;
 
@@ -41,13 +67,6 @@ let labourJobFilters = {
   query: ""
 };
 
-try {
-  const rej = localStorage.getItem("agri_labour_rejected_jobs");
-  rejectedJobIds = rej ? JSON.parse(rej) : [];
-} catch (e) {
-  rejectedJobIds = [];
-}
-
 // Radius Scope Toggle (2 km / 5 km / 10 km / అన్నీ)
 window.toggleLabourRadiusScope = function(radiusKm) {
   const prof = window.getLabourProfile();
@@ -56,7 +75,7 @@ window.toggleLabourRadiusScope = function(radiusKm) {
   } else {
     labourShowAllJobs = false;
     prof.radiusKm = Number(radiusKm) || 5;
-    localStorage.setItem("agri_labour_current_profile", JSON.stringify(prof));
+    safeStorageSet("agri_labour_current_profile", prof);
   }
   window.renderLabourWidget();
 };
@@ -90,7 +109,7 @@ window.resetLabourJobFilters = function() {
   labourShowAllJobs = false;
   const prof = window.getLabourProfile();
   prof.radiusKm = 5;
-  localStorage.setItem("agri_labour_current_profile", JSON.stringify(prof));
+  safeStorageSet("agri_labour_current_profile", prof);
 
   labourJobFilters = { workType: "ALL", minWage: 0, query: "" };
   const workEl = document.getElementById("labour-work-filter");
@@ -132,12 +151,7 @@ window.renderLabourLandingCard = function() {
 // 2. Profile Helper
 window.getLabourProfile = function() {
   const appProf = window.AppState?.userProfile;
-  let stored = null;
-
-  try {
-    const p = localStorage.getItem("agri_labour_current_profile");
-    if (p) stored = JSON.parse(p);
-  } catch (e) {}
+  const stored = safeStorageGet("agri_labour_current_profile", null);
 
   const activePhone = (typeof window.getActiveUserPhone === "function")
     ? window.getActiveUserPhone()
@@ -172,8 +186,8 @@ window.getLabourProfile = function() {
 };
 
 window.saveLabourProfile = function(profile) {
-  localStorage.setItem("agri_labour_current_profile", JSON.stringify(profile));
-  localStorage.setItem("agri_labour_duty_status", String(profile.isDutyOn));
+  safeStorageSet("agri_labour_current_profile", profile);
+  safeStorageSet("agri_labour_duty_status", String(profile.isDutyOn));
 
   if (window.AppState && window.AppState.userProfile) {
     window.AppState.userProfile.name = profile.name;
@@ -181,9 +195,7 @@ window.saveLabourProfile = function(profile) {
     window.AppState.userProfile.village = profile.village;
     if (profile.lat != null) window.AppState.userProfile.lat = profile.lat;
     if (profile.lng != null) window.AppState.userProfile.lng = profile.lng;
-    try {
-      localStorage.setItem("agri_user_profile", JSON.stringify(window.AppState.userProfile));
-    } catch (e) {}
+    safeStorageSet("agri_user_profile", window.AppState.userProfile);
   }
 
   if (window.db && profile.phone) {
@@ -192,12 +204,18 @@ window.saveLabourProfile = function(profile) {
       ...profile,
       status: profile.isDutyOn ? "Available" : "Offline",
       updatedAt: Date.now()
-    }, { merge: true });
+    }, { merge: true }).catch(err => console.warn("Labour profile sync notice:", err));
   }
 
   window.renderLabourWidget();
   if (typeof window.RoleController?.renderUserProfileBanner === "function") {
     window.RoleController.renderUserProfileBanner();
+  }
+  if (typeof window.switchFarmerTab === "function") {
+    const labourPane = document.getElementById("farmer-pane-labour");
+    if (labourPane && !labourPane.classList.contains("is-hidden")) {
+      window.switchFarmerTab("labour");
+    }
   }
 };
 
@@ -209,7 +227,7 @@ function ensureLabourLocation() {
       const prof = window.getLabourProfile();
       prof.lat = pos.coords.latitude;
       prof.lng = pos.coords.longitude;
-      localStorage.setItem("agri_labour_current_profile", JSON.stringify(prof));
+      safeStorageSet("agri_labour_current_profile", prof);
       if (window.AppState?.userProfile) {
         window.AppState.userProfile.lat = prof.lat;
         window.AppState.userProfile.lng = prof.lng;
@@ -240,14 +258,14 @@ window.toggleLabourDutyStatus = function() {
 function initJobsListener() {
   if (isJobsListenerActive) return;
 
-  if (window.AgriDB && typeof window.AgriDB.listenToLabourJobs === 'function') {
+  if (window.AgriDB && typeof window.AgriDB.listenToLabourJobs === "function") {
     isJobsListenerActive = true;
     window.AgriDB.listenToLabourJobs((list) => {
       postedFarmerJobs = (list || []).map(item => ({
         ...item,
         docId: item.docId || item.id
       }));
-      localStorage.setItem("agri_farmer_posted_jobs", JSON.stringify(postedFarmerJobs));
+      safeStorageSet("agri_farmer_posted_jobs", postedFarmerJobs);
       window.renderLabourWidget();
     });
   } else if (window.db) {
@@ -258,15 +276,12 @@ function initJobsListener() {
         list.push({ ...doc.data(), docId: doc.id, id: doc.id });
       });
       postedFarmerJobs = list;
-      localStorage.setItem("agri_farmer_posted_jobs", JSON.stringify(list));
+      safeStorageSet("agri_farmer_posted_jobs", list);
       window.renderLabourWidget();
     }, err => console.warn("Labour jobs sync notice:", err));
   } else {
-    try {
-      const stored = localStorage.getItem("agri_farmer_posted_jobs");
-      postedFarmerJobs = stored ? JSON.parse(stored) : [];
-      window.renderLabourWidget();
-    } catch (e) {}
+    postedFarmerJobs = safeStorageGet("agri_farmer_posted_jobs", []);
+    window.renderLabourWidget();
   }
 }
 
@@ -279,7 +294,7 @@ window.renderLabourWidget = function() {
     initJobsListener();
   }
 
-  let dashboard = container.querySelector(".labour-card");
+  const dashboard = container.querySelector(".labour-card");
   if (!dashboard) {
     const tpl = document.getElementById("labour-dashboard-template");
     if (!tpl) return;
@@ -291,7 +306,7 @@ window.renderLabourWidget = function() {
   const dutyBtn = document.getElementById("btn-duty-toggle");
   const dutyText = document.getElementById("duty-toggle-text");
   if (dutyBtn && dutyText) {
-    dutyBtn.className = `btn-duty-toggle ${myProf.isDutyOn ? 'on' : 'off'}`;
+    dutyBtn.className = `btn-duty-toggle ${myProf.isDutyOn ? "on" : "off"}`;
     dutyText.textContent = myProf.isDutyOn ? "🟢 డ్యూటీ ON (లైవ్)" : "🔴 డ్యూటీ OFF";
   }
 
@@ -369,16 +384,30 @@ window.renderLabourWidget = function() {
         const card = cardNode.querySelector(".labour-job-card");
         const jobKey = job.docId || job.id;
         const filledCount = job.confirmedLabours ? job.confirmedLabours.length : 0;
-        const reqCount = parseInt(job.totalRequired || job.count || 1);
-        const isAlreadyAccepted = Boolean(myProf.phone && job.confirmedLabours && job.confirmedLabours.some(l => l.phone === myProf.phone));
+        const reqCount = parseInt(job.totalRequired || job.count || 1, 10) || 1;
+        const isAlreadyAccepted = Boolean(
+          myProf.phone &&
+          job.confirmedLabours &&
+          job.confirmedLabours.some(l => l.phone === myProf.phone)
+        );
         const distBadge = job._distanceKm !== null ? ` (${job._distanceKm} km దూరంలో)` : "";
 
         card.setAttribute("data-village", job.village || "");
         card.classList.add("job-card-highlight");
         card.querySelector(".labour-job-title").textContent = `🌾 ${job.crop} - ${job.workType}`;
-        card.querySelector(".labour-job-farmer-info").innerHTML = `రైతు: <b>${job.farmerName}</b> | 📍 గ్రామం: <b>${job.village || 'సమీప గ్రామం'}${distBadge}</b>`;
-        card.querySelector(".labour-job-schedule").textContent = `📅 పని తేదీ: ${job.workDate || job.date || 'ఈ రోజు'} | 🛵 ${job.transportNote || 'రవాణా కలదు'}`;
-        card.querySelector(".labour-job-quota").innerHTML = `👥 కూలీల కోటా: <b>${filledCount} / ${reqCount} భర్తీ అయ్యారు</b>`;
+        setBoldLabel(
+          card.querySelector(".labour-job-farmer-info"),
+          "రైతు: ",
+          job.farmerName,
+          ` | 📍 గ్రామం: ${job.village || "సమీప గ్రామం"}${distBadge}`
+        );
+        card.querySelector(".labour-job-schedule").textContent =
+          `📅 పని తేదీ: ${job.workDate || job.date || "ఈ రోజు"} | 🛵 ${job.transportNote || "రవాణా కలదు"}`;
+        setBoldLabel(
+          card.querySelector(".labour-job-quota"),
+          "👥 కూలీల కోటా: ",
+          `${filledCount} / ${reqCount} భర్తీ అయ్యారు`
+        );
         card.querySelector(".labour-job-wage").textContent = `₹${job.wage}/రోజు`;
 
         const btnAccept = card.querySelector(".btn-job-accept");
@@ -386,12 +415,12 @@ window.renderLabourWidget = function() {
         const btnDisabled = card.querySelector(".btn-job-accepted-disabled");
 
         if (isAlreadyAccepted) {
-          btnAccept.remove();
-          btnReject.remove();
-          btnDisabled.classList.remove("is-hidden");
+          if (btnAccept) btnAccept.remove();
+          if (btnReject) btnReject.remove();
+          if (btnDisabled) btnDisabled.classList.remove("is-hidden");
         } else {
-          btnAccept.onclick = () => window.acceptFarmerJob(jobKey);
-          btnReject.onclick = () => window.rejectFarmerJob(jobKey);
+          if (btnAccept) btnAccept.onclick = () => window.acceptFarmerJob(jobKey);
+          if (btnReject) btnReject.onclick = () => window.rejectFarmerJob(jobKey);
         }
 
         openJobsList.appendChild(card);
@@ -409,15 +438,11 @@ function renderLabourSpotAlerts(wrapper, myProf, activeRadius = 5) {
   const spotTpl = document.getElementById("labour-spot-card-template");
   if (!spotTpl) return;
 
-  let allSpotAlerts = [];
-  try {
-    allSpotAlerts = JSON.parse(localStorage.getItem("agri_spot_alerts") || "[]");
-  } catch (e) { allSpotAlerts = []; }
-
+  const allSpotAlerts = safeStorageGet("agri_spot_alerts", []);
   const prof = myProf || window.getLabourProfile();
   const radiusKm = Number(activeRadius || prof.radiusKm || 5);
 
-  const labourSpots = allSpotAlerts
+  const labourSpots = (Array.isArray(allSpotAlerts) ? allSpotAlerts : [])
     .map(a => {
       const geo = window.AgriGeo.matchesHyperlocal(a, prof, radiusKm);
       return { ...a, _distanceKm: geo.distanceKm, _matched: geo.matched };
@@ -440,14 +465,15 @@ function renderLabourSpotAlerts(wrapper, myProf, activeRadius = 5) {
     const card = spotTpl.content.cloneNode(true);
     const distTxt = spot._distanceKm !== null ? ` • ${spot._distanceKm} km` : "";
     card.querySelector(".labour-spot-title").textContent = `⚡ అత్యవసర కూలీల అవసరం (${spot.quantity})`;
-    card.querySelector(".labour-spot-farmer-info").textContent = `రైతు: ${spot.farmerName} (${spot.location}${distTxt}) | సమయం: ${spot.createdAt}`;
-    card.querySelector(".labour-spot-desc").textContent = `📢 తక్షణమే పొలానికి చేరుకోవాలి!`;
+    card.querySelector(".labour-spot-farmer-info").textContent =
+      `రైతు: ${spot.farmerName} (${spot.location}${distTxt}) | సమయం: ${spot.createdAt}`;
+    card.querySelector(".labour-spot-desc").textContent = "📢 తక్షణమే పొలానికి చేరుకోవాలి!";
     card.querySelector(".labour-spot-wage").textContent = `₹${spot.wage}`;
 
     card.querySelector(".btn-spot-accept").onclick = function() {
       const target = allSpotAlerts.find(x => x.id === spot.id);
       if (target) target.status = "ACCEPTED";
-      localStorage.setItem("agri_spot_alerts", JSON.stringify(allSpotAlerts));
+      safeStorageSet("agri_spot_alerts", allSpotAlerts);
       alert(`🎉 మీరు రైతు ${spot.farmerName} అత్యవసర స్పాట్ బుకింగ్‌ను స్వీకరించారు!`);
       window.renderLabourWidget();
     };
@@ -473,9 +499,14 @@ function renderLabourConfirmedList(myProf) {
 
     myConfirmedJobs.forEach(c => {
       const card = confCardTpl.content.cloneNode(true);
-      const destQuery = (c.lat && c.lng) ? `${c.lat},${c.lng}` : encodeURIComponent(c.village || myProf.village || '');
+      const destQuery = (c.lat && c.lng) ? `${c.lat},${c.lng}` : encodeURIComponent(c.village || myProf.village || "");
       card.querySelector(".labour-confirmed-title").textContent = `${c.crop} - ${c.workType} (📅 ${c.workDate || c.date})`;
-      card.querySelector(".labour-confirmed-sub").innerHTML = `రైతు: <b>${c.farmerName}</b> (${c.village || 'స్థానిక పరిధి'}) | వేతనం: ₹${c.wage}/రోజు`;
+      setBoldLabel(
+        card.querySelector(".labour-confirmed-sub"),
+        "రైతు: ",
+        c.farmerName,
+        ` (${c.village || "స్థానిక పరిధి"}) | వేతనం: ₹${c.wage}/రోజు`
+      );
       card.querySelector(".labour-cbtn-call").href = `tel:${c.farmerPhone}`;
       card.querySelector(".labour-cbtn-wa").href = `https://wa.me/91${c.farmerPhone}`;
       card.querySelector(".labour-cbtn-map").href = `https://www.google.com/maps/dir/?api=1&destination=${destQuery}`;
@@ -499,7 +530,7 @@ window.acceptFarmerJob = async function(jobId) {
   const targetJob = postedFarmerJobs.find(j => (j.docId || j.id) === jobId || j.id === jobId);
   if (!targetJob) return;
 
-  const currentList = targetJob.confirmedLabours || [];
+  const currentList = Array.isArray(targetJob.confirmedLabours) ? [...targetJob.confirmedLabours] : [];
   if (currentList.some(l => l.phone === myProf.phone)) {
     alert("మీరు ఇప్పటికే ఈ పనిని ఒప్పుకున్నారు.");
     return;
@@ -511,7 +542,7 @@ window.acceptFarmerJob = async function(jobId) {
     acceptedAt: Date.now()
   });
 
-  const reqCount = parseInt(targetJob.totalRequired || targetJob.count || 1);
+  const reqCount = parseInt(targetJob.totalRequired || targetJob.count || 1, 10) || 1;
   const isFull = currentList.length >= reqCount;
   const updatePayload = {
     confirmedLabours: currentList,
@@ -528,7 +559,7 @@ window.acceptFarmerJob = async function(jobId) {
   }
 
   Object.assign(targetJob, updatePayload);
-  localStorage.setItem("agri_farmer_posted_jobs", JSON.stringify(postedFarmerJobs));
+  safeStorageSet("agri_farmer_posted_jobs", postedFarmerJobs);
 
   window.renderLabourWidget();
   if (typeof window.renderFarmerWidget === "function") window.renderFarmerWidget();
@@ -543,7 +574,7 @@ window.acceptFarmerJob = async function(jobId) {
 window.rejectFarmerJob = function(jobId) {
   if (!rejectedJobIds.includes(jobId)) {
     rejectedJobIds.push(jobId);
-    localStorage.setItem("agri_labour_rejected_jobs", JSON.stringify(rejectedJobIds));
+    safeStorageSet("agri_labour_rejected_jobs", rejectedJobIds);
   }
   window.renderLabourWidget();
 };
@@ -611,7 +642,7 @@ window.handleLabourProfileSubmit = function(e) {
     name: document.getElementById("lpf_name").value.trim(),
     phone: document.getElementById("lpf_phone").value.trim(),
     village: document.getElementById("lpf_village").value.trim(),
-    gangCount: parseInt(document.getElementById("lpf_count").value) || 1,
+    gangCount: parseInt(document.getElementById("lpf_count").value, 10) || 1,
     wage: parseFloat(document.getElementById("lpf_wage").value) || 450,
     ownTransport: document.getElementById("lpf_trans").value === "yes",
     skills: selectedSkills.length ? selectedSkills : ["వ్యవసాయ పనులు"]
