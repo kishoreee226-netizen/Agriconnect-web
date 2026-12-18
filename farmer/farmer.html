@@ -1,4 +1,4 @@
-<!-- farmer/farmer.html - 100% Pure Template Architecture (Clean Dashboard + Separate Cards Below) -->
+<!-- farmer/farmer.html - 100% Pure Template Architecture -->
 
 <!-- 1. రైతు ల్యాండింగ్ కార్డ్ టెంప్లేట్ -->
 <template id="farmer-landing-template">
@@ -33,145 +33,134 @@
   </div>
 </template>
 
-<!-- 2. రైతు మెయిన్ డాష్‌బోర్డ్ షెల్ టెంప్లేట్ (Pill Tabs + Filters + Post Form మాత్రమే) -->
+<!-- 2. రైతు మెయిన్ డాష్‌బోర్డ్ షెల్ టెంప్లేట్ -->
 <template id="farmer-dashboard-template">
-  <div class="farmer-root-stack">
-    <div class="farmer-card">
-      <div class="farmer-card-header">
-        <h3>👨‍🌾 రైతు Dashboard</h3>
-        <span class="badge-live">Live</span>
-      </div>
-
-      <!-- 5 Tabs Bar -->
-      <div class="eq-tabs-bar">
-        <button id="tab-btn-labour" type="button" class="eq-tab-btn active" onclick="window.switchFarmerTab('labour')">
-          👥 కూలీలు
-        </button>
-        <button id="tab-btn-equipment" type="button" class="eq-tab-btn" onclick="window.switchFarmerTab('equipment')">
-          🚜 పరికరాలు
-        </button>
-        <button id="tab-btn-seeds" type="button" class="eq-tab-btn" onclick="window.switchFarmerTab('seeds')">
-          🌱 విత్తనాలు
-        </button>
-        <button id="tab-btn-transport" type="button" class="eq-tab-btn" onclick="window.switchFarmerTab('transport')">
-          🚚 రవాణా
-        </button>
-        <button id="tab-btn-spot" type="button" class="eq-tab-btn pill-spot" onclick="window.openSpotModal()">
-          ⚡ స్పాట్ బుకింగ్
-        </button>
-      </div>
-
-      <div class="farmer-card-body">
-        <!-- 4 Tab Panes -->
-        <div id="farmer-pane-labour" class="farmer-pane">
-          <div id="farmer-labour-filter-wrapper"></div>
-          <div id="farmer-labour-form-wrapper"></div>
-        </div>
-
-        <div id="farmer-pane-equipment" class="farmer-pane is-hidden">
-          <div class="tab-placeholder-card">
-            <h4>🚜 పరికరాలు & యంత్రాల సేవలు</h4>
-            <p class="tab-placeholder-desc">ట్రాక్టర్లు, హార్వెస్టర్లు మరియు వ్యవసాయ పరికరాల బుకింగ్ సేవలు త్వరలో ప్రారంభం కానున్నాయి.</p>
-          </div>
-        </div>
-
-        <div id="farmer-pane-seeds" class="farmer-pane is-hidden">
-          <div class="tab-placeholder-card">
-            <h4>🌱 నాణ్యమైన విత్తనాలు & ఎరువులు</h4>
-            <p class="tab-placeholder-desc">ధృవీకరించబడిన విత్తనాలు, సేంద్రీయ ఎరువుల సరఫరా వివరాలు త్వరలో రానున్నాయి.</p>
-          </div>
-        </div>
-
-        <div id="farmer-pane-transport" class="farmer-pane is-hidden">
-          <div class="tab-placeholder-card">
-            <h4>🚚 పంట రవాణా & మార్కెట్ లాజిస్టిక్స్</h4>
-            <p class="tab-placeholder-desc">మీ పంటను వ్యవసాయ మార్కెట్‌కు సురక్షితంగా చేర్చే రవాణా వాహనాల వివరాలు ఇక్కడ వస్తాయి.</p>
-          </div>
-        </div>
-      </div>
+  <div class="farmer-card">
+    <div class="farmer-card-header">
+      <h3>👨‍🌾 రైతు Dashboard</h3>
+      <span class="badge-live">Live</span>
     </div>
 
-    <!-- Dashboard కింద వరుసగా 3 వేరు కార్డులు -->
-    <div id="farmer-confirmed-section-wrapper"></div>
-    <div id="farmer-accepted-section-wrapper"></div>
-    <div id="farmer-booking-records"></div>
-  </div>
+    <!-- 5 Tabs Bar -->
+    <div class="eq-tabs-bar">
+      <button id="tab-btn-labour" type="button" class="eq-tab-btn active" onclick="window.switchFarmerTab('labour')">
+        👥 కూలీలు
+      </button>
+      <button id="tab-btn-equipment" type="button" class="eq-tab-btn" onclick="window.switchFarmerTab('equipment')">
+        🚜 పరికరాలు
+      </button>
+      <button id="tab-btn-seeds" type="button" class="eq-tab-btn" onclick="window.switchFarmerTab('seeds')">
+        🌱 విత్తనాలు
+      </button>
+      <button id="tab-btn-transport" type="button" class="eq-tab-btn" onclick="window.switchFarmerTab('transport')">
+        🚚 రవాణా
+      </button>
+      <button id="tab-btn-spot" type="button" class="eq-tab-btn pill-spot" onclick="window.openSpotModal()">
+        ⚡ స్పాట్ బుకింగ్
+      </button>
+    </div>
 
-  <!-- ⚡ అత్యవసర స్పాట్ బుకింగ్ పాప్-అప్ మోడల్ -->
-  <div id="spot-booking-modal" class="spot-modal-overlay">
-    <div class="spot-modal-box">
-      <div class="spot-modal-header">
-        <h4>⚡ అత్యవసర స్పాట్ బుకింగ్ (SOS)</h4>
-        <span class="spot-modal-close" onclick="window.closeSpotModal()">&times;</span>
+    <div class="farmer-card-body">
+      <!-- 4 Tab Panes -->
+      <div id="farmer-pane-labour" class="farmer-pane">
+        <div id="farmer-labour-filter-wrapper"></div>
+        <div id="farmer-labour-form-wrapper"></div>
+        <div id="farmer-accepted-section-wrapper"></div>
       </div>
-      <div class="spot-modal-body">
-        <label class="spot-label">అత్యవసర అవసరం దేనికి?:</label>
-        <select id="spot-service-type" class="spot-select">
-          <option value="LABOUR">👷 అత్యవసర కూలీలు (పత్తి తీత, వరి రక్షణ)</option>
-          <option value="TRACTOR">🚜 ట్రాక్టర్ / యంత్రం (తక్షణ దుక్కి/కోత)</option>
-          <option value="TRANSPORT">🚛 తక్షణ రవాణా (మార్కెట్‌కు తరలింపు)</option>
-        </select>
+      <div id="farmer-pane-equipment" class="farmer-pane is-hidden">
+        <div class="tab-placeholder-card">
+          <h4>🚜 పరికరాలు & యంత్రాల సేవలు</h4>
+          <p class="tab-placeholder-desc">ట్రాక్టర్లు, హార్వెస్టర్లు మరియు వ్యవసాయ పరికరాల బుకింగ్ సేవలు త్వరలో ప్రారంభం కానున్నాయి.</p>
+        </div>
+      </div>
+      <div id="farmer-pane-seeds" class="farmer-pane is-hidden">
+        <div class="tab-placeholder-card">
+          <h4>🌱 నాణ్యమైన విత్తనాలు & ఎరువులు</h4>
+          <p class="tab-placeholder-desc">ధృవీకరించబడిన విత్తనాలు, సేంద్రీయ ఎరువుల సరఫరా వివరాలు త్వరలో రానున్నాయి.</p>
+        </div>
+      </div>
+      <div id="farmer-pane-transport" class="farmer-pane is-hidden">
+        <div class="tab-placeholder-card">
+          <h4>🚚 పంట రవాణా & మార్కెట్ లాజిస్టిక్స్</h4>
+          <p class="tab-placeholder-desc">మీ పంటను వ్యవసాయ మార్కెట్‌కు సురక్షితంగా చేర్చే రవాణా వాహనాల వివరాలు ఇక్కడ వస్తాయి.</p>
+        </div>
+      </div>
 
-        <label class="spot-label">ఎంతమంది / ఎంత సమయం?:</label>
-        <input type="text" id="spot-quantity" class="spot-input" placeholder="ఉదా: 4 గురు కూలీలు లేదా 2 గంటలు" />
+      <!-- బుకింగ్ రికార్డులు కనిపించే బాక్స్ -->
+      <div id="farmer-booking-records"></div>
+    </div>
 
-        <label class="spot-label">అందించే వేతనం / అద్దె (₹):</label>
-        <input type="number" id="spot-wage" class="spot-input" placeholder="ఉదా: 600" />
+    <!-- ⚡ అత్యవసర స్పాట్ బుకింగ్ పాప్-అప్ మోడల్ -->
+    <div id="spot-booking-modal" class="spot-modal-overlay">
+      <div class="spot-modal-box">
+        <div class="spot-modal-header">
+          <h4>⚡ అత్యవసర స్పాట్ బుకింగ్ (SOS)</h4>
+          <span class="spot-modal-close" onclick="window.closeSpotModal()">&times;</span>
+        </div>
+        <div class="spot-modal-body">
+          <label class="spot-label">అత్యవసర అవసరం దేనికి?:</label>
+          <select id="spot-service-type" class="spot-select">
+            <option value="LABOUR">👷 అత్యవసర కూలీలు (పత్తి తీత, వరి రక్షణ)</option>
+            <option value="TRACTOR">🚜 ట్రాక్టర్ / యంత్రం (తక్షణ దుక్కి/కోత)</option>
+            <option value="TRANSPORT">🚛 తక్షణ రవాణా (మార్కెట్‌కు తరలింపు)</option>
+          </select>
 
-        <button type="button" class="btn-spot-submit" onclick="window.submitSpotAlert()">
-          📢 తక్షణమే అలర్ట్ పంపండి
-        </button>
+          <label class="spot-label">ఎంతమంది / ఎంత సమయం?:</label>
+          <input type="text" id="spot-quantity" class="spot-input" placeholder="ఉదా: 4 గురు కూలీలు లేదా 2 గంటలు" />
+
+          <label class="spot-label">అందించే వేతనం / అద్దె (₹):</label>
+          <input type="number" id="spot-wage" class="spot-input" placeholder="ఉదా: 600" />
+
+          <button type="button" class="btn-spot-submit" onclick="window.submitSpotAlert()">
+            📢 తక్షణమే అలర్ట్ పంపండి
+          </button>
+        </div>
       </div>
     </div>
   </div>
 </template>
 
-<!-- 3. పని పోస్ట్ చేసే ఫారమ్ కార్డ్ టెంప్లేట్ (Heading తో సహా) -->
+<!-- 3. పని పోస్ట్ చేసే ఫారమ్ టెంప్లేట్ -->
 <template id="farmer-labour-form-template">
-  <div class="farmer-post-card">
-    <div class="farmer-post-card-header">
-      <h4>📢 కొత్త పని పోస్ట్ చేయండి (Post Job Alert)</h4>
+  <form id="farmer-form" class="farmer-form">
+    <div class="form-row">
+      <input type="text" id="f-name" class="farmer-input" placeholder="మీ పేరు" required />
+      <input type="tel" id="f-phone" class="farmer-input" placeholder="ఫోన్ నంబర్" required />
     </div>
-    <form id="farmer-form" class="farmer-form">
-      <div class="form-row">
-        <input type="text" id="f-name" class="farmer-input" placeholder="మీ పేరు" required />
-        <input type="tel" id="f-phone" class="farmer-input" placeholder="ఫోన్ నంబర్" required />
-      </div>
 
-      <div class="form-row">
-        <input type="text" id="f-crop" class="farmer-input" placeholder="పంట (ఉదా: వరి, పత్తి)" required />
-        <input type="text" id="f-work" class="farmer-input" placeholder="పని (ఉదా: నాట్లు, కోత)" required />
-      </div>
+    <div class="form-row">
+      <input type="text" id="f-crop" class="farmer-input" placeholder="పంట (ఉదా: వరి, పత్తి)" required />
+      <input type="text" id="f-work" class="farmer-input" placeholder="పని (ఉదా: నాట్లు, కోత)" required />
+    </div>
 
-      <div class="form-row-spaced">
-        <input type="number" id="f-count" class="farmer-input" placeholder="కూలీల సంఖ్య" required min="1" />
-        <input type="number" id="f-wage" class="farmer-input" placeholder="రోజు కూలీ (₹)" required min="100" />
-      </div>
+    <div class="form-row-spaced">
+      <input type="number" id="f-count" class="farmer-input" placeholder="కూలీల సంఖ్య" required min="1" />
+      <input type="number" id="f-wage" class="farmer-input" placeholder="రోజు కూలీ (₹)" required min="100" />
+    </div>
 
-      <div class="form-action-row">
-        <input
-          type="text"
-          id="f-date"
-          class="input-date-fixed"
-          placeholder="📅 పని తేదీ"
-          onfocus="(this.type='date'); this.showPicker && this.showPicker();"
-          onblur="if(!this.value) this.type='text';"
-          required
-        />
-        <div class="gps-wrapper">
-          <button type="button" id="loc-btn" class="btn-gps">📍 పొలం GPS</button>
-          <span id="loc-status" class="gps-status-text"></span>
-        </div>
-        <button type="button" id="f-village-btn" class="btn-village">🏛️ స్థానిక పరిధి</button>
+    <div class="form-action-row">
+      <input
+        type="text"
+        id="f-date"
+        class="input-date-fixed"
+        placeholder="📅 పని తేదీ"
+        onfocus="(this.type='date'); this.showPicker && this.showPicker();"
+        onblur="if(!this.value) this.type='text';"
+        required
+      />
+      <div class="gps-wrapper">
+        <button type="button" id="loc-btn" class="btn-gps">📍 పొలం GPS</button>
+        <span id="loc-status" class="gps-status-text"></span>
       </div>
+      <button type="button" id="f-village-btn" class="btn-village">🏛️ స్థానిక పరిధి</button>
+    </div>
 
-      <div class="farmer-submit-row">
-        <button type="submit" class="btn-farmer-post">
-          📢 Submit కూలీల కోసం (Post Alert)
-        </button>
-      </div>
-    </form>
-  </div>
+    <div class="farmer-submit-row">
+      <button type="submit" class="btn-farmer-post">
+        📢 Submit కూలీల కోసం (Post Alert)
+      </button>
+    </div>
+  </form>
 </template>
 
 <!-- 4. జాబ్ పోస్టింగ్ పాప్-అప్ మోడల్ టెంప్లేట్ -->
@@ -283,20 +272,16 @@
   </div>
 </template>
 
-<!-- 6A. Confirm అయిన కూలీల కార్డ్ షెల్ (Dashboard కింద 1వ కార్డ్) -->
-<template id="farmer-confirmed-template">
-  <div class="confirmed-labours-box">
-    <h4 class="confirmed-title">👥 Confirm అయిన కూలీలు (<span id="confirmed-count">0</span>):</h4>
-    <div id="accepted-list" class="custom-scroll"></div>
-  </div>
-</template>
-
-<!-- 6B. Live Slot Tracking కార్డ్ షెల్ (Dashboard కింద 2వ కార్డ్) -->
+<!-- 6. లైవ్ స్లాట్ & కన్ఫర్మ్డ్ కూలీల విభాగం షెల్ -->
 <template id="farmer-accepted-template">
   <div class="accepted-section">
     <div class="slot-tracker-box">
       <h4 class="slot-tracker-title">📋 మీరు పోస్ట్ చేసిన పనులు (Live Slot Tracking):</h4>
       <div id="slot-tracker-container" class="slot-tracker-scroll custom-scroll"></div>
+    </div>
+    <div class="confirmed-labours-box">
+      <h4 class="confirmed-title">👥 Confirm అయిన కూలీలు (<span id="confirmed-count">0</span>):</h4>
+      <div id="accepted-list" class="custom-scroll"></div>
     </div>
   </div>
 </template>
@@ -339,7 +324,7 @@
   </div>
 </template>
 
-<!-- 10. పరికరాల బుకింగ్ రికార్డుల షెల్ (Dashboard కింద 3వ కార్డ్) -->
+<!-- 10. పరికరాల బుకింగ్ రికార్డుల షెల్ -->
 <template id="farmer-booking-records-template">
   <div class="booking-records-section">
     <div class="booking-header-row">
