@@ -1,4 +1,4 @@
-// labour/labour.js - Complete Pure Logic Controller (With Hyperlocal Radius Filter, Radius Bar & Firestore Sync)
+// labour/labour.js - Complete Pure Logic Controller (Hyperlocal Radius + Work/Wage/Search Filters + Firestore Sync)
 
 window.AgriGeo = window.AgriGeo || {
   DEFAULT_RADIUS_KM: 5,
@@ -35,6 +35,12 @@ let rejectedJobIds = [];
 let labourCoordsAttempted = false;
 let labourShowAllJobs = false;
 
+let labourJobFilters = {
+  workType: "ALL",
+  minWage: 0,
+  query: ""
+};
+
 try {
   const rej = localStorage.getItem("agri_labour_rejected_jobs");
   rejectedJobIds = rej ? JSON.parse(rej) : [];
@@ -64,6 +70,53 @@ function syncLabourRadiusBar(myProf) {
     const isActive = labourShowAllJobs ? val === "ALL" : Number(val) === activeKm;
     btn.classList.toggle("active", isActive);
   });
+}
+
+// Work / Wage / Search Filters
+window.setLabourJobFilters = function() {
+  const workEl = document.getElementById("labour-work-filter");
+  const wageEl = document.getElementById("labour-min-wage-filter");
+  const searchEl = document.getElementById("labour-job-search");
+
+  labourJobFilters = {
+    workType: workEl ? workEl.value : "ALL",
+    minWage: wageEl && wageEl.value ? Number(wageEl.value) : 0,
+    query: searchEl ? searchEl.value.trim().toLowerCase() : ""
+  };
+  window.renderLabourWidget();
+};
+
+window.resetLabourJobFilters = function() {
+  labourShowAllJobs = false;
+  const prof = window.getLabourProfile();
+  prof.radiusKm = 5;
+  localStorage.setItem("agri_labour_current_profile", JSON.stringify(prof));
+
+  labourJobFilters = { workType: "ALL", minWage: 0, query: "" };
+  const workEl = document.getElementById("labour-work-filter");
+  const wageEl = document.getElementById("labour-min-wage-filter");
+  const searchEl = document.getElementById("labour-job-search");
+  if (workEl) workEl.value = "ALL";
+  if (wageEl) wageEl.value = "";
+  if (searchEl) searchEl.value = "";
+
+  window.renderLabourWidget();
+};
+
+function syncLabourJobFiltersUI() {
+  const workEl = document.getElementById("labour-work-filter");
+  const wageEl = document.getElementById("labour-min-wage-filter");
+  const searchEl = document.getElementById("labour-job-search");
+
+  if (workEl && workEl.value !== labourJobFilters.workType) {
+    workEl.value = labourJobFilters.workType;
+  }
+  if (wageEl && document.activeElement !== wageEl) {
+    wageEl.value = labourJobFilters.minWage > 0 ? String(labourJobFilters.minWage) : "";
+  }
+  if (searchEl && document.activeElement !== searchEl) {
+    searchEl.value = labourJobFilters.query;
+  }
 }
 
 // 1. Landing Card Render (Guest View)
@@ -262,11 +315,12 @@ window.renderLabourWidget = function() {
 
   const activeRadius = Number(myProf.radiusKm || 5);
   syncLabourRadiusBar(myProf);
+  syncLabourJobFiltersUI();
 
   // ⚡ A. స్పాట్ అలర్ట్స్ రెండరింగ్ (Hyperlocal Radius + ALL toggle)
   renderLabourSpotAlerts(spotWrapper, myProf, activeRadius);
 
-  // B. సాధారణ ఓపెన్ పనులు (Hyperlocal Radius + Village Fallback)
+  // B. సాధారణ ఓపెన్ పనులు (Hyperlocal Radius + Work/Wage/Search Filters)
   const openJobs = postedFarmerJobs
     .map(j => {
       const geo = window.AgriGeo.matchesHyperlocal(j, myProf, activeRadius);
@@ -275,7 +329,23 @@ window.renderLabourWidget = function() {
     .filter(j => {
       const jobKey = j.docId || j.id;
       const radiusOk = labourShowAllJobs ? true : j._matched;
-      return j.status === "Open" && !rejectedJobIds.includes(jobKey) && radiusOk;
+      if (!(j.status === "Open" && !rejectedJobIds.includes(jobKey) && radiusOk)) return false;
+
+      if (labourJobFilters.workType && labourJobFilters.workType !== "ALL") {
+        const workHay = `${j.workType || ""} ${j.crop || ""}`.toLowerCase();
+        if (!workHay.includes(labourJobFilters.workType.toLowerCase())) return false;
+      }
+
+      if (labourJobFilters.minWage > 0 && Number(j.wage || 0) < labourJobFilters.minWage) {
+        return false;
+      }
+
+      if (labourJobFilters.query) {
+        const textHay = `${j.farmerName || ""} ${j.village || ""} ${j.crop || ""} ${j.workType || ""}`.toLowerCase();
+        if (!textHay.includes(labourJobFilters.query)) return false;
+      }
+
+      return true;
     })
     .sort((a, b) => (a._distanceKm ?? 999) - (b._distanceKm ?? 999));
 
