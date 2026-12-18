@@ -1,5 +1,19 @@
 // labour/labour.js - Complete Pure Logic Controller (Hyperlocal Radius + Alias Work/Wage/Search Filters + Firestore Sync + Spot Transactions)
 
+function agriLabourToast(message, type = "info") {
+  if (typeof window.showAgriToast === "function") {
+    window.showAgriToast(message, type);
+  }
+}
+
+function agriLabourAlert(message, title = "AgriConnect", variant = null) {
+  if (typeof window.showAgriAlert === "function") {
+    window.showAgriAlert(message, title, variant);
+    return;
+  }
+  agriLabourToast(message, variant === "error" ? "error" : "info");
+}
+
 window.AgriGeo = window.AgriGeo || {
   DEFAULT_RADIUS_KM: 5,
   getDistanceKm(lat1, lng1, lat2, lng2) {
@@ -188,6 +202,7 @@ window.resetLabourJobFilters = function() {
   if (searchEl) searchEl.value = "";
 
   window.renderLabourWidget();
+  agriLabourToast("🔄 ఫిల్టర్లు Reset అయ్యాయి", "info");
 };
 
 function syncLabourJobFiltersUI() {
@@ -334,6 +349,10 @@ window.toggleLabourDutyStatus = function() {
   if (typeof speakTeluguText === "function") {
     speakTeluguText(msg);
   }
+  agriLabourToast(
+    prof.isDutyOn ? "🟢 డ్యూటీ ON అయింది! పనుల అలర్ట్స్ లైవ్‌లో ఉన్నాయి." : "🔴 డ్యూటీ OFF చేయబడింది.",
+    prof.isDutyOn ? "success" : "info"
+  );
 };
 
 // 4. Cloud Listeners (Jobs + Spot Alerts)
@@ -433,10 +452,10 @@ window.renderLabourWidget = function() {
   syncLabourRadiusBar(myProf);
   syncLabourJobFiltersUI();
 
-  // ⚡ A. స్పాట్ అలర్ట్స్ రెండరింగ్ (Hyperlocal Radius + ALL toggle + Auto-hide Accepted/Rejected)
+  // ⚡ A. స్పాట్ అలర్ట్స్ రెండరింగ్
   renderLabourSpotAlerts(spotWrapper, myProf, activeRadius);
 
-  // B. సాధారణ ఓపెన్ పనులు (Hyperlocal Radius + Alias Work/Wage/Search Filters)
+  // B. సాధారణ ఓపెన్ పనులు
   const openJobs = postedFarmerJobs
     .map(j => {
       const geo = window.AgriGeo.matchesHyperlocal(j, myProf, activeRadius);
@@ -554,6 +573,7 @@ window.rejectSpotAlert = async function(spotId) {
   }
 
   window.renderLabourWidget();
+  agriLabourToast("🚫 స్పాట్ అలర్ట్ తిరస్కరించబడింది.", "info");
 };
 
 window.acceptSpotAlert = async function(spot) {
@@ -581,7 +601,7 @@ window.acceptSpotAlert = async function(spot) {
       });
 
       if (outcome === "ALREADY_BOOKED") {
-        alert("⚠️ ఈ అత్యవసర పనిని ఇప్పటికే వేరే కూలీ స్వీకరించారు!");
+        agriLabourAlert("ఈ అత్యవసర పనిని ఇప్పటికే వేరే కూలీ స్వీకరించారు!", "AgriConnect", "warning");
         liveSpotAlerts = liveSpotAlerts.map(x => (x.docId || x.id) === spotId ? { ...x, status: "ACCEPTED" } : x);
         safeStorageSet("agri_spot_alerts", liveSpotAlerts);
         window.renderLabourWidget();
@@ -596,7 +616,7 @@ window.acceptSpotAlert = async function(spot) {
     (x.docId || x.id) === spotId ? { ...x, status: "ACCEPTED", acceptedByPhone: phone } : x
   );
   safeStorageSet("agri_spot_alerts", liveSpotAlerts);
-  alert(`🎉 మీరు రైతు ${spot.farmerName} అత్యవసర స్పాట్ బుకింగ్‌ను స్వీకరించారు!`);
+  agriLabourToast(`🎉 రైతు ${spot.farmerName} స్పాట్ బుకింగ్ ఖరారైంది!`, "success");
   window.renderLabourWidget();
 };
 
@@ -742,7 +762,7 @@ function renderLabourConfirmedList(myProf) {
 window.acceptFarmerJob = async function(jobId) {
   const myProf = window.getLabourProfile();
   if (!myProf.phone) {
-    alert("దయచేసి ముందుగా మొబైల్ నంబర్‌తో లాగిన్ అవ్వండి.");
+    agriLabourAlert("దయచేసి ముందుగా మొబైల్ నంబర్‌తో లాగిన్ అవ్వండి.", "AgriConnect", "warning");
     return;
   }
 
@@ -751,7 +771,7 @@ window.acceptFarmerJob = async function(jobId) {
 
   const currentList = Array.isArray(targetJob.confirmedLabours) ? [...targetJob.confirmedLabours] : [];
   if (currentList.some(l => l.phone === myProf.phone)) {
-    alert("మీరు ఇప్పటికే ఈ పనిని ఒప్పుకున్నారు.");
+    agriLabourAlert("మీరు ఇప్పటికే ఈ పనిని ఒప్పుకున్నారు.", "AgriConnect", "info");
     return;
   }
 
@@ -785,9 +805,8 @@ window.acceptFarmerJob = async function(jobId) {
 
   if (typeof speakTeluguText === "function") {
     speakTeluguText("పని ఖరారైంది! రైతు వివరాలు మీ స్క్రీన్‌లో చేర్చబడ్డాయి.");
-  } else {
-    alert("🎉 పని ఖరారైంది!");
   }
+  agriLabourToast("🎉 పని ఖరారైంది! రైతు వివరాలు చేర్చబడ్డాయి.", "success");
 };
 
 window.rejectFarmerJob = function(jobId) {
@@ -796,6 +815,7 @@ window.rejectFarmerJob = function(jobId) {
     safeStorageSet("agri_labour_rejected_jobs", rejectedJobIds);
   }
   window.renderLabourWidget();
+  agriLabourToast("⏭️ పని దాటవేయబడింది.", "info");
 };
 
 window.filterLabourJobsByLocation = function() {
@@ -873,4 +893,5 @@ window.handleLabourProfileSubmit = function(e) {
   if (typeof speakTeluguText === "function") {
     speakTeluguText("మీ కూలీ వివరాలు అప్‌డేట్ అయ్యాయి.");
   }
+  agriLabourToast("✅ కూలీ ప్రొఫైల్ అప్‌డేట్ అయింది!", "success");
 };
