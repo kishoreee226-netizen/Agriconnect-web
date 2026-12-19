@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agriconnect-v2.6';
+const CACHE_NAME = 'agriconnect-v2.8';
 const ASSETS_TO_CACHE = [
   // Core Shell & Firebase Config
   '/Agriconnect-web/',
@@ -95,14 +95,21 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// 2. Activate Event: Clean up old caches immediately
+// 2. Activate Event: Clean old caches & notify open clients
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
         keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
       );
-    }).then(() => self.clients.claim())
+    })
+      .then(() => self.clients.claim())
+      .then(() => self.clients.matchAll({ type: 'window' }))
+      .then((clientsList) => {
+        clientsList.forEach((client) => {
+          client.postMessage({ type: 'SW_UPDATED', version: CACHE_NAME });
+        });
+      })
   );
 });
 
