@@ -7,6 +7,7 @@
   border: 1px solid #e2e8f0;
   max-width: 480px;
   margin: 12px auto;
+  box-sizing: border-box;
 }
 .weather-error-box {
   border-color: #fee2e2;
@@ -20,12 +21,14 @@
   max-width: 480px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
   transition: all 0.3s ease;
+  box-sizing: border-box;
 }
 
 .weather-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   border-bottom: 1px solid #f1f5f9;
   padding-bottom: 10px;
   margin-bottom: 12px;
@@ -38,6 +41,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
 }
 
 .btn-refresh {
@@ -49,18 +53,22 @@
   font-weight: 700;
   color: #ffffff;
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .weather-main-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
   margin-bottom: 12px;
 }
 
 .temp-clock-row {
   display: flex;
   align-items: baseline;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -78,6 +86,7 @@
   background: #f1f5f9;
   padding: 2px 6px;
   border-radius: 6px;
+  white-space: nowrap;
 }
 
 .weather-status-sub {
@@ -92,11 +101,13 @@
   font-size: 12px;
   color: #475569;
   line-height: 1.7;
+  min-width: 0;
 }
 
 .weather-icons-combo {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 6px;
 }
@@ -131,23 +142,23 @@
   border: 1px solid #334155;
   color: #f1f5f9;
 }
-.weather-night-theme .weather-title { color: #38bdf8 !important; }
-.weather-night-theme .weather-temp-val { color: #60a5fa !important; }
-.weather-night-theme .weather-stats-list { color: #cbd5e1 !important; }
-.weather-night-theme .weather-digital-clock { background: #334155 !important; color: #94a3b8 !important; }
+.weather-night-theme .weather-title { color: #38bdf8; }
+.weather-night-theme .weather-temp-val { color: #60a5fa; }
+.weather-night-theme .weather-stats-list { color: #cbd5e1; }
+.weather-night-theme .weather-digital-clock { background: #334155; color: #94a3b8; }
 .weather-night-theme .moon-phase-badge { background: #334155; border-color: #475569; color: #f1f5f9; }
-.weather-night-theme .forecast-day-card { background: #1e293b !important; border-color: #334155 !important; }
-.weather-night-theme .forecast-day-title { color: #94a3b8 !important; }
-.weather-night-theme .forecast-day-temp { color: #f8fafc !important; }
-.weather-night-theme .agri-drawer { background: #1e293b !important; border-color: #334155 !important; }
-.weather-night-theme .agri-drawer-summary { color: #e2e8f0 !important; }
-.weather-night-theme .agri-metric-tile { background: #0f172a !important; border-color: #334155 !important; }
-.weather-night-theme .weather-footer { color: #94a3b8 !important; }
+.weather-night-theme .forecast-day-card { background: #1e293b; border-color: #334155; }
+.weather-night-theme .forecast-day-title { color: #94a3b8; }
+.weather-night-theme .forecast-day-temp { color: #f8fafc; }
+.weather-night-theme .agri-drawer { background: #1e293b; border-color: #334155; }
+.weather-night-theme .agri-drawer-summary { color: #e2e8f0; }
+.weather-night-theme .agri-metric-tile { background: #0f172a; border-color: #334155; }
+.weather-night-theme .weather-footer { color: #94a3b8; }
 
 /* AgriConnect Smart Bulletin */
 .agri-bulletin-card {
   margin: 14px 0;
-  background: #ffffff !important;
+  background: #ffffff;
   border-radius: 14px;
   padding: 12px;
   border: 1px solid #86efac;
@@ -171,7 +182,8 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .bulletin-voice-circle {
@@ -197,9 +209,9 @@
 }
 
 .agri-bulletin-live-badge {
-  background: rgba(34, 197, 94, 0.08) !important;
-  border: 1px solid rgba(34, 197, 94, 0.3) !important;
-  color: #15803d !important;
+  background: rgba(34, 197, 94, 0.08);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  color: #15803d;
   font-size: 9.5px;
   font-weight: 700;
   padding: 3px 8px;
@@ -258,6 +270,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
@@ -265,13 +278,12 @@
   font-size: 10px;
   font-weight: 600;
   color: #166534;
-  white-space: nowrap;
 }
 
 .agri-bulletin-imd-btn {
   font-size: 10px;
-  color: #ffffff !important;
-  background: #15803d !important;
+  color: #ffffff;
+  background: #15803d;
   text-decoration: none;
   font-weight: 700;
   padding: 3px 9px;
@@ -298,6 +310,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 6px;
   font-size: 11.5px;
   font-weight: bold;
   color: #92400e;
@@ -311,6 +324,7 @@
   background: #fef3c7;
   padding: 2px 8px;
   border-radius: 12px;
+  white-space: nowrap;
 }
 
 .sun-tracker-track {
@@ -433,7 +447,7 @@
   padding-top: 8px;
   border-top: 1px solid #e2e8f0;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 .agri-metric-tile {
@@ -441,10 +455,11 @@
   padding: 8px;
   border-radius: 8px;
   border: 1px solid #edf2f7;
+  min-width: 0;
 }
 .agri-metric-label { font-size: 11px; color: #64748b; }
-.agri-metric-value { font-size: 14px; font-weight: 800; margin-top: 2px; }
-.tile-advice-val { font-size: 11px !important; font-weight: bold; margin-top: 4px; }
+.agri-metric-value { font-size: 14px; font-weight: 800; margin-top: 2px; overflow-wrap: anywhere; }
+.tile-advice-val { font-size: 11px; font-weight: bold; margin-top: 4px; }
 .tile-sub-bold { font-size: 10px; font-weight: bold; margin-top: 2px; }
 .tile-sub-muted { font-size: 9.5px; color: #64748b; margin-top: 2px; }
 
@@ -497,6 +512,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   margin-bottom: 10px;
 }
 .selected-farm-title { font-size: 13px; font-weight: bold; color: #15803d; }
@@ -509,6 +525,7 @@
   padding: 3px 8px;
   font-size: 11px;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .farm-action-strip {
@@ -683,6 +700,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
 }
 .farm-modal-footer button {
   background: #9e9e9e;
@@ -705,7 +723,7 @@
 
 /* LIVE RAIN EFFECT (LIGHTWEIGHT CSS + MONSOON NAVY SKY) */
 body.monsoon-dark-sky {
-  background: linear-gradient(180deg, #0b1329 0%, #172554 100%) !important;
+  background: linear-gradient(180deg, #0b1329 0%, #172554 100%);
   transition: background 0.8s ease-in-out;
 }
 
@@ -713,8 +731,8 @@ body.monsoon-dark-sky {
   position: fixed;
   top: 0;
   left: 0;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
   z-index: 99999;
   overflow: hidden;
@@ -734,4 +752,21 @@ body.monsoon-dark-sky {
 @keyframes fall {
   0% { transform: translateY(0); }
   100% { transform: translateY(105vh); }
+}
+
+@media (max-width: 420px) {
+  .weather-card {
+    padding: 12px;
+  }
+  .weather-temp-val {
+    font-size: 32px;
+  }
+  .weather-main-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .weather-stats-list {
+    text-align: left;
+    width: 100%;
+  }
 }
