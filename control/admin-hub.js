@@ -19,6 +19,28 @@ window.AdminHub = (function() {
   let latestGlobalVersion = "";
   let unsubscribers = [];
 
+  function escapeHtml(val) {
+    return String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function sanitizeMediaUrl(url) {
+    const raw = String(url || '').trim();
+    if (!raw) return '';
+    if (
+      raw.startsWith('https://') ||
+      raw.startsWith('http://') ||
+      raw.startsWith('data:image/')
+    ) {
+      return raw;
+    }
+    return '';
+  }
+
   function getDB() {
     if (window.db && typeof window.db.collection === 'function') return window.db;
     if (typeof firebase !== 'undefined' && firebase.firestore) {
@@ -137,8 +159,9 @@ window.AdminHub = (function() {
         }
       }
 
-      if (cfg.appVersion) {
-        latestGlobalVersion = String(cfg.appVersion).trim();
+      const rawVer = cfg.appVersion || cfg.version || cfg.latestVersion || '';
+      if (rawVer) {
+        latestGlobalVersion = String(rawVer).trim();
         if (verBadge) verBadge.textContent = latestGlobalVersion;
         const verInput = document.getElementById('appVersionInput');
         if (verInput && document.activeElement !== verInput) {
@@ -188,23 +211,36 @@ window.AdminHub = (function() {
       return;
     }
 
-    if (latestGlobalVersion && ver === latestGlobalVersion) {
-      const confirmFn = typeof window.showAgriConfirm === "function"
-        ? window.showAgriConfirm
-        : (msg) => Promise.resolve(window.confirm(msg));
-      const sameOk = await confirmFn(
-        `ప్రస్తుత వెర్షన్ కూడా "${ver}" గానే ఉంది. అయినా మళ్ళీ Push చేయాలా?`
-      );
-      if (!sameOk) return;
-    }
+    const confirmFn = typeof window.showAgriConfirm === "function"
+      ? window.showAgriConfirm
+      : (msg) => Promise.resolve(window.confirm(msg));
 
-    await db.collection('app_controls').doc('global').set({
-      appVersion: ver,
-      lastUpdatePushedAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    }, { merge: true });
-    latestGlobalVersion = ver;
-    alert(`🚀 వెర్షన్ ${ver} అప్‌డేట్ అలర్ట్ అందరు యూజర్లకు పంపబడింది! (sw.js CACHE_NAME కూడా అప్‌లోడ్ అయిందో నిర్ధారించుకోండి)`);
+    const confirmMsg = (latestGlobalVersion && ver === latestGlobalVersion)
+      ? `ప్రస్తుత వెర్షన్ కూడా "${ver}" గానే ఉంది.\nఅయినా మళ్ళీ Push చేయాలా? (sw.js CACHE_NAME కూడా అప్‌లోడ్ అయిందో నిర్ధారించుకోండి)`
+      : `🚀 వెర్షన్ ${ver} అప్‌డేట్ అలర్ట్ అందరు యూజర్లకు పంపాలా?\n(ముందు sw.js లో CACHE_NAME అప్‌లోడ్ అయిందో నిర్ధారించుకోండి)`;
+
+    const ok = await confirmFn(confirmMsg);
+    if (!ok) return;
+
+    const nowIso = new Date().toISOString();
+    const pushId = `${ver}-${Date.now()}`;
+
+    try {
+      await db.collection('app_controls').doc('global').set({
+        appVersion: ver,
+        version: ver,
+        latestVersion: ver,
+        updatePushId: pushId,
+        lastUpdatePushedAt: nowIso,
+        updatedAt: nowIso
+      }, { merge: true });
+
+      latestGlobalVersion = ver;
+      alert(`🚀 వెర్షన్ ${ver} అప్‌డేట్ అలర్ట్ అందరు యూజర్లకు పంపబడింది! (sw.js CACHE_NAME కూడా అప్‌లోడ్ అయిందో నిర్ధారించుకోండి)`);
+    } catch (err) {
+      console.error("Push app update error:", err);
+      alert("❌ అప్‌డేట్ Push సమస్య: " + err.message);
+    }
   }
 
   function loadAllData() {
@@ -241,7 +277,7 @@ window.AdminHub = (function() {
     }, (err) => {
       console.error("Users live sync error:", err);
       const el = document.getElementById('adminContentList');
-      if (el) el.innerHTML = `<p style="color:red;">డేటా లోడ్ చేయడంలో సమస్య: ${err.message}</p>`;
+      if (el) el.innerHTML = `<p style="color:red;">డేటా లోడ్ చేయడంలో సమస్య: ${escapeHtml(err.message)}</p>`;
     });
 
     const unsubTickets = db.collection('support_tickets').onSnapshot((tSnap) => {
@@ -364,7 +400,7 @@ window.AdminHub = (function() {
     }
 
     strip.innerHTML = `<span class="village-strip-title">📍 టాప్ గ్రామాలు:</span>` +
-      sorted.map(([village, cnt]) => `<span class="village-chip">${village} (${cnt})</span>`).join('');
+      sorted.map(([village, cnt]) => `<span class="village-chip">${escapeHtml(village)} (${cnt})</span>`).join('');
   }
 
   function exportCSV(type = 'USERS') {
@@ -470,9 +506,9 @@ window.AdminHub = (function() {
       ? state.users.find(u => String(u.phone || '').trim() === cleanPhone)
       : null;
     const displayName = (matchedUser && matchedUser.name) ? matchedUser.name : (fallbackName || 'వినియోగదారుడు');
-    const photo = (matchedUser && (matchedUser.photo || matchedUser.photoUrl)) || '';
+    const photo = sanitizeMediaUrl((matchedUser && (matchedUser.photo || matchedUser.photoUrl)) || '');
     const avatarHtml = photo
-      ? `<img src="${photo}" alt="${displayName}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #16a34a;flex-shrink:0;">`
+      ? `<img src="${escapeHtml(photo)}" alt="${escapeHtml(displayName)}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #16a34a;flex-shrink:0;">`
       : `<div style="width:44px;height:44px;border-radius:50%;background:#dcfce7;color:#166534;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;border:2px solid #bbf7d0;flex-shrink:0;">👤</div>`;
     return { displayName, avatarHtml };
   }
@@ -514,14 +550,14 @@ window.AdminHub = (function() {
 
       box.innerHTML = filtered.map(u => {
         const roleClass = tab === 'LABOUR' ? 'labour' : (tab === 'PROVIDER' ? 'provider' : 'farmer');
-        const subCat = tab === 'PROVIDER' && u.providerType ? ` (${u.providerType})` : '';
+        const subCat = tab === 'PROVIDER' && u.providerType ? ` (${escapeHtml(u.providerType)})` : '';
         const onlineNow = isUserOnlineRecently(u);
         const daysLeft = getProDaysLeft(u);
         const isExpiringSoon = u.isPro && daysLeft !== null && daysLeft >= 0 && daysLeft <= 7;
         const isExpired = daysLeft !== null && daysLeft < 0;
 
         const expiryInfo = u.proExpiryDate
-          ? ` | ⏳ గడువు: <b style="color:${isExpired ? '#dc2626' : (isExpiringSoon ? '#d97706' : 'inherit')};">${formatShortDate(u.proExpiryDate)}${isExpiringSoon ? ` (${daysLeft} రోజులే!)` : (isExpired ? ' (ముగిసింది)' : '')}</b>`
+          ? ` | ⏳ గడువు: <b style="color:${isExpired ? '#dc2626' : (isExpiringSoon ? '#d97706' : 'inherit')};">${escapeHtml(formatShortDate(u.proExpiryDate))}${isExpiringSoon ? ` (${daysLeft} రోజులే!)` : (isExpired ? ' (ముగిసింది)' : '')}</b>`
           : '';
 
         const waMsg = (isExpiringSoon || isExpired)
@@ -529,9 +565,9 @@ window.AdminHub = (function() {
           : `నమస్తే ${u.name || ''} గారు, AgriConnect అడ్మిన్ బృందం నుండి సంప్రదిస్తున్నాము.`;
 
         const waUrl = buildWhatsAppLink(u.phone, waMsg);
-        const userPhoto = u.photo || u.photoUrl || '';
+        const userPhoto = sanitizeMediaUrl(u.photo || u.photoUrl || '');
         const avatarHtml = userPhoto
-          ? `<img src="${userPhoto}" alt="${u.name || 'User'}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #16a34a;flex-shrink:0;">`
+          ? `<img src="${escapeHtml(userPhoto)}" alt="${escapeHtml(u.name || 'User')}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #16a34a;flex-shrink:0;">`
           : `<div style="width:44px;height:44px;border-radius:50%;background:#dcfce7;color:#166534;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;border:2px solid #bbf7d0;flex-shrink:0;">👤</div>`;
 
         return `
@@ -539,7 +575,7 @@ window.AdminHub = (function() {
             <div style="display:flex;align-items:center;gap:12px;">
               ${avatarHtml}
               <div>
-                <strong>${u.name || 'పేరు లేదు'}</strong> (${u.phone})
+                <strong>${escapeHtml(u.name || 'పేరు లేదు')}</strong> (${escapeHtml(u.phone || '')})
                 <span class="badge ${roleClass}">${tab}${subCat}</span>
                 ${onlineNow ? '<span class="badge online">🟢 ONLINE</span>' : ''}
                 ${u.isVerified ? '<span class="badge verified">☑️ VERIFIED</span>' : ''}
@@ -548,26 +584,26 @@ window.AdminHub = (function() {
                 ${isExpired ? '<span class="badge blocked">⚠️ EXPIRED</span>' : ''}
                 ${u.isBlocked ? '<span class="badge blocked">⛔ BLOCKED</span>' : ''}
                 <div class="card-meta">
-                  📍 ${u.village || '-'} &nbsp;|&nbsp; 🔑 PIN: <b>${u.pin || '----'}</b>${expiryInfo}
-                  <br>🕒 చివరిసారి: ${onlineNow ? 'ఇప్పుడే యాక్టివ్' : formatLastSeen(u.lastSeen)}
+                  📍 ${escapeHtml(u.village || '-')} &nbsp;|&nbsp; 🔑 PIN: <b>${escapeHtml(u.pin || '----')}</b>${expiryInfo}
+                  <br>🕒 చివరిసారి: ${onlineNow ? 'ఇప్పుడే యాక్టివ్' : escapeHtml(formatLastSeen(u.lastSeen))}
                 </div>
               </div>
             </div>
             <div class="action-btns">
-              <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 WhatsApp</a>
-              <button type="button" class="btn-sm btn-verify" onclick="AdminHub.toggleVerified('${u.id}', ${!u.isVerified})">
+              <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 WhatsApp</a>
+              <button type="button" class="btn-sm btn-verify" onclick="AdminHub.toggleVerified('${escapeHtml(u.id)}', ${!u.isVerified})">
                 ${u.isVerified ? 'Unverify' : '☑️ Verify'}
               </button>
-              <button type="button" class="btn-sm btn-pro" onclick="AdminHub.togglePro('${u.id}', ${!u.isPro})">
+              <button type="button" class="btn-sm btn-pro" onclick="AdminHub.togglePro('${escapeHtml(u.id)}', ${!u.isPro})">
                 ${u.isPro ? 'Pro తొలగించు' : '👑 Pro ఇవ్వండి'}
               </button>
-              <button type="button" class="btn-sm btn-pin" onclick="AdminHub.changePin('${u.id}', '${u.pin || ''}')">
+              <button type="button" class="btn-sm btn-pin" onclick="AdminHub.changePin('${escapeHtml(u.id)}', '${escapeHtml(u.pin || '')}')">
                 🔑 PIN
               </button>
-              <button type="button" class="btn-sm btn-block" onclick="AdminHub.toggleBlock('${u.id}', ${!u.isBlocked})">
+              <button type="button" class="btn-sm btn-block" onclick="AdminHub.toggleBlock('${escapeHtml(u.id)}', ${!u.isBlocked})">
                 ${u.isBlocked ? 'Unblock' : '⛔ Block'}
               </button>
-              <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('users', '${u.id}')">డిలీట్</button>
+              <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('users', '${escapeHtml(u.id)}')">డిలీట్</button>
             </div>
           </div>
         `;
@@ -603,23 +639,23 @@ window.AdminHub = (function() {
             <div style="display:flex;align-items:flex-start;gap:12px;flex:1;min-width:220px;">
               ${avatarHtml}
               <div style="flex:1;">
-                <strong>${displayName}</strong> (${t.senderPhone || '-'})
+                <strong>${escapeHtml(displayName)}</strong> (${escapeHtml(t.senderPhone || '-')})
                 <span class="badge ${rClass}">${t.senderRole}</span>
                 <span class="badge ${isSolved ? 'solved' : 'pending'}">${isSolved ? '✅ SOLVED' : '⏳ PENDING'}</span>
-                <div class="tkt-cat">📌 ${t.category || 'సమస్య'}</div>
-                <p class="card-msg">${t.message || ''}</p>
-                ${t.adminReply ? `<div style="margin-top:6px;padding:6px 10px;background:#eff6ff;border-left:3px solid #2563eb;border-radius:6px;font-size:12.5px;color:#1e3a8a;"><b>✍️ అడ్మిన్ రిప్లై:</b> ${t.adminReply}</div>` : ''}
+                <div class="tkt-cat">📌 ${escapeHtml(t.category || 'సమస్య')}</div>
+                <p class="card-msg">${escapeHtml(t.message || '')}</p>
+                ${t.adminReply ? `<div style="margin-top:6px;padding:6px 10px;background:#eff6ff;border-left:3px solid #2563eb;border-radius:6px;font-size:12.5px;color:#1e3a8a;"><b>✍️ అడ్మిన్ రిప్లై:</b> ${escapeHtml(t.adminReply)}</div>` : ''}
               </div>
             </div>
             <div class="action-btns">
-              ${t.senderPhone ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 WhatsApp</a>` : ''}
-              <button type="button" class="btn-sm btn-pro" onclick="AdminHub.replyTicket('${t.id}')">
+              ${t.senderPhone ? `<a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 WhatsApp</a>` : ''}
+              <button type="button" class="btn-sm btn-pro" onclick="AdminHub.replyTicket('${escapeHtml(t.id)}')">
                 ✍️ రిప్లై
               </button>
-              <button type="button" class="btn-sm btn-solve" onclick="AdminHub.toggleTicket('${t.id}', '${isSolved ? 'PENDING' : 'SOLVED'}')">
+              <button type="button" class="btn-sm btn-solve" onclick="AdminHub.toggleTicket('${escapeHtml(t.id)}', '${isSolved ? 'PENDING' : 'SOLVED'}')">
                 ${isSolved ? '⏳ Re-open' : '✅ Solve చేయండి'}
               </button>
-              <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('support_tickets', '${t.id}')">డిలీట్</button>
+              <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('support_tickets', '${escapeHtml(t.id)}')">డిలీట్</button>
             </div>
           </div>
         `;
@@ -640,16 +676,17 @@ window.AdminHub = (function() {
 
       box.innerHTML = filtered.map(f => {
         const { displayName, avatarHtml } = getUserAvatarAndName(f.phone, f.name);
+        const stars = Math.max(1, Math.min(5, Number(f.rating) || 5));
         return `
           <div class="data-card">
             <div style="display:flex;align-items:flex-start;gap:12px;flex:1;">
               ${avatarHtml}
               <div>
-                <strong>${displayName}</strong>${f.phone ? ` (${f.phone})` : ''} — <span>${'⭐'.repeat(f.rating || 5)}</span>
-                <p class="card-msg">${f.message || ''}</p>
+                <strong>${escapeHtml(displayName)}</strong>${f.phone ? ` (${escapeHtml(f.phone)})` : ''} — <span>${'⭐'.repeat(stars)}</span>
+                <p class="card-msg">${escapeHtml(f.message || '')}</p>
               </div>
             </div>
-            <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('feedbacks', '${f.id}')">డిలీట్</button>
+            <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('feedbacks', '${escapeHtml(f.id)}')">డిలీట్</button>
           </div>
         `;
       }).join('');
@@ -683,18 +720,18 @@ window.AdminHub = (function() {
             <div style="display:flex;align-items:flex-start;gap:12px;flex:1;min-width:220px;">
               ${avatarHtml}
               <div>
-                <strong>${isDep ? '🟢 DEPOSIT' : '🔴 WITHDRAW'} — ₹${w.amount}</strong> (${displayName} - ${w.phone})
-                <span class="badge ${isDone ? 'solved' : 'pending'}">${w.status}</span>
+                <strong>${isDep ? '🟢 DEPOSIT' : '🔴 WITHDRAW'} — ₹${escapeHtml(w.amount)}</strong> (${escapeHtml(displayName)} - ${escapeHtml(w.phone || '')})
+                <span class="badge ${isDone ? 'solved' : 'pending'}">${escapeHtml(w.status || '')}</span>
                 <div class="card-meta">
-                  ${isDep ? `🧾 UTR: <b>${w.utr || '-'}</b>` : `📲 UPI ID: <b>${w.upiId || '-'}</b>`} &nbsp;|&nbsp; రోల్: <b>${w.role || 'FARMER'}</b>
+                  ${isDep ? `🧾 UTR: <b>${escapeHtml(w.utr || '-')}</b>` : `📲 UPI ID: <b>${escapeHtml(w.upiId || '-')}</b>`} &nbsp;|&nbsp; రోల్: <b>${escapeHtml(w.role || 'FARMER')}</b>
                 </div>
               </div>
             </div>
             <div class="action-btns">
-              <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 WhatsApp</a>
-              ${!isDone ? `<button type="button" class="btn-sm btn-solve" onclick="AdminHub.approveWalletReq('${w.id}')">${isDep ? '✅ Approve జమ' : '💸 Paid (UPI)'}</button>` : ''}
-              ${!isDone ? `<button type="button" class="btn-sm btn-block" onclick="AdminHub.rejectWalletReq('${w.id}')">↩️ Reject</button>` : ''}
-              <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('wallet_requests', '${w.id}')">డిలీట్</button>
+              <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 WhatsApp</a>
+              ${!isDone ? `<button type="button" class="btn-sm btn-solve" onclick="AdminHub.approveWalletReq('${escapeHtml(w.id)}')">${isDep ? '✅ Approve జమ' : '💸 Paid (UPI)'}</button>` : ''}
+              ${!isDone ? `<button type="button" class="btn-sm btn-block" onclick="AdminHub.rejectWalletReq('${escapeHtml(w.id)}')">↩️ Reject</button>` : ''}
+              <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('wallet_requests', '${escapeHtml(w.id)}')">డిలీట్</button>
             </div>
           </div>
         `;
@@ -721,13 +758,13 @@ window.AdminHub = (function() {
             <div style="display:flex;align-items:center;gap:12px;">
               ${avatarHtml}
               <div>
-                <strong>${it.name}</strong> — <span class="item-rate">${it.rate}</span>
-                <div class="card-meta">👤 ${displayName} (${it.phone}) | 📍 ${it.village || '-'}</div>
+                <strong>${escapeHtml(it.name || '')}</strong> — <span class="item-rate">${escapeHtml(it.rate || '')}</span>
+                <div class="card-meta">👤 ${escapeHtml(displayName)} (${escapeHtml(it.phone || '')}) | 📍 ${escapeHtml(it.village || '-')}</div>
               </div>
             </div>
             <div class="action-btns">
-              ${it.phone ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 WhatsApp</a>` : ''}
-              <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('provider_items', '${it.id}')">తొలగించు</button>
+              ${it.phone ? `<a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 WhatsApp</a>` : ''}
+              <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('provider_items', '${escapeHtml(it.id)}')">తొలగించు</button>
             </div>
           </div>
         `;
@@ -753,7 +790,7 @@ window.AdminHub = (function() {
       box.innerHTML = filtered.map(p => {
         const { displayName, avatarHtml } = getUserAvatarAndName(p.farmerPhone, p.farmerName);
         const confirmed = p.confirmedLabours || [];
-        const reqCount = parseInt(p.totalRequired || p.count || 1);
+        const reqCount = parseInt(p.totalRequired || p.count || 1, 10) || 1;
         const isFull = confirmed.length >= reqCount;
         const waUrl = buildWhatsAppLink(
           p.farmerPhone,
@@ -766,8 +803,8 @@ window.AdminHub = (function() {
               ${confirmed.map(c => {
                 const cWa = buildWhatsAppLink(c.phone, `నమస్తే ${c.name || ''} గారు, మీరు AgriConnect లో అంగీకరించిన "${p.crop} - ${p.workType}" పని గురించి మాట్లాడుతున్నాము.`);
                 return `<div style="margin-top:4px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                  <span>👷 <b>${c.name || 'కూలీ'}</b> (${c.phone || '-'})</span>
-                  ${c.phone ? `<a href="${cWa}" target="_blank" rel="noopener noreferrer" style="color:#15803d;font-weight:700;text-decoration:none;">💬 WhatsApp</a>` : ''}
+                  <span>👷 <b>${escapeHtml(c.name || 'కూలీ')}</b> (${escapeHtml(c.phone || '-')})</span>
+                  ${c.phone ? `<a href="${escapeHtml(cWa)}" target="_blank" rel="noopener noreferrer" style="color:#15803d;font-weight:700;text-decoration:none;">💬 WhatsApp</a>` : ''}
                 </div>`;
               }).join('')}
             </div>`
@@ -778,18 +815,18 @@ window.AdminHub = (function() {
             <div style="display:flex;align-items:flex-start;gap:12px;flex:1;min-width:230px;">
               ${avatarHtml}
               <div style="flex:1;">
-                <strong>🌾 ${p.crop || 'పంట'} — ${p.workType || 'పని'}</strong>
+                <strong>🌾 ${escapeHtml(p.crop || 'పంట')} — ${escapeHtml(p.workType || 'పని')}</strong>
                 <span class="badge ${isFull ? 'solved' : 'pending'}">${isFull ? `✅ కోటా పూర్తి (${confirmed.length}/${reqCount})` : `⏳ ${confirmed.length}/${reqCount} మంది`}</span>
                 <div class="card-meta">
-                  👨‍🌾 రైతు: <b>${displayName}</b> (${p.farmerPhone || '-'}) &nbsp;|&nbsp; 📍 ${p.village || '-'}
-                  <br>📅 తేదీ: <b>${p.workDate || p.date || '-'}</b> &nbsp;|&nbsp; 💰 రోజు కూలీ: <b>₹${p.wage || 0}</b>
+                  👨‍🌾 రైతు: <b>${escapeHtml(displayName)}</b> (${escapeHtml(p.farmerPhone || '-')}) &nbsp;|&nbsp; 📍 ${escapeHtml(p.village || '-')}
+                  <br>📅 తేదీ: <b>${escapeHtml(p.workDate || p.date || '-')}</b> &nbsp;|&nbsp; 💰 రోజు కూలీ: <b>₹${escapeHtml(p.wage || 0)}</b>
                 </div>
                 ${acceptedHtml}
               </div>
             </div>
             <div class="action-btns">
-              ${p.farmerPhone ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 రైతు WA</a>` : ''}
-              <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('farmer_posted_jobs', '${p.id}')">డిలీట్</button>
+              ${p.farmerPhone ? `<a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 రైతు WA</a>` : ''}
+              <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('farmer_posted_jobs', '${escapeHtml(p.id)}')">డిలీట్</button>
             </div>
           </div>
         `;
@@ -832,19 +869,19 @@ window.AdminHub = (function() {
             <div style="display:flex;align-items:flex-start;gap:12px;flex:1;min-width:230px;">
               ${avatarHtml}
               <div>
-                <strong>🚜 ${b.itemName || 'పరికరం'}</strong> — <span class="item-rate">${b.rate || '-'}</span>
+                <strong>🚜 ${escapeHtml(b.itemName || 'పరికరం')}</strong> — <span class="item-rate">${escapeHtml(b.rate || '-')}</span>
                 ${statusBadge}
                 <div class="card-meta">
-                  👨‍🌾 రైతు: <b>${farmerDisp}</b> (${b.farmerPhone || '-'}) &nbsp;|&nbsp; 📍 ${b.village || '-'}
-                  <br>🤝 యజమాని: <b>${providerDisp}</b> (${pPhone || '-'})
-                  <br>📅 తేదీ: <b>${b.date || '-'}</b> &nbsp;|&nbsp; ⏱️ పరిమాణం: <b>${b.duration || '-'}</b>
+                  👨‍🌾 రైతు: <b>${escapeHtml(farmerDisp)}</b> (${escapeHtml(b.farmerPhone || '-')}) &nbsp;|&nbsp; 📍 ${escapeHtml(b.village || '-')}
+                  <br>🤝 యజమాని: <b>${escapeHtml(providerDisp)}</b> (${escapeHtml(pPhone || '-')})
+                  <br>📅 తేదీ: <b>${escapeHtml(b.date || '-')}</b> &nbsp;|&nbsp; ⏱️ పరిమాణం: <b>${escapeHtml(b.duration || '-')}</b>
                 </div>
               </div>
             </div>
             <div class="action-btns">
-              ${b.farmerPhone ? `<a href="${farmerWa}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 రైతు</a>` : ''}
-              ${pPhone ? `<a href="${provWa}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-pro">💬 యజమాని</a>` : ''}
-              <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('farmer_bookings', '${b.id}')">డిలీట్</button>
+              ${b.farmerPhone ? `<a href="${escapeHtml(farmerWa)}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 రైతు</a>` : ''}
+              ${pPhone ? `<a href="${escapeHtml(provWa)}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-pro">💬 యజమాని</a>` : ''}
+              <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('farmer_bookings', '${escapeHtml(b.id)}')">డిలీట్</button>
             </div>
           </div>
         `;
@@ -875,18 +912,18 @@ window.AdminHub = (function() {
             <div style="display:flex;align-items:flex-start;gap:12px;flex:1;min-width:230px;">
               ${avatarHtml}
               <div>
-                <strong>🚨 ${typeLabel} (${s.quantity || '-'})</strong> — <span class="item-rate">₹${s.wage || 0}</span>
+                <strong>🚨 ${typeLabel} (${escapeHtml(s.quantity || '-')})</strong> — <span class="item-rate">₹${escapeHtml(s.wage || 0)}</span>
                 <span class="badge ${isResolved ? 'solved' : 'pending'}">${isResolved ? '✅ RESOLVED' : '⚡ URGENT'}</span>
                 <div class="card-meta">
-                  👨‍🌾 రైతు: <b>${displayName}</b> (${s.farmerPhone || '-'}) &nbsp;|&nbsp; 📍 ${s.location || '-'}
-                  ${s.createdAtText ? `<br>🕒 సమయం: <b>${s.createdAtText}</b>` : ''}
+                  👨‍🌾 రైతు: <b>${escapeHtml(displayName)}</b> (${escapeHtml(s.farmerPhone || '-')}) &nbsp;|&nbsp; 📍 ${escapeHtml(s.location || '-')}
+                  ${s.createdAtText ? `<br>🕒 సమయం: <b>${escapeHtml(s.createdAtText)}</b>` : ''}
                 </div>
               </div>
             </div>
             <div class="action-btns">
-              ${s.farmerPhone ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 రైతు WA</a>` : ''}
-              ${!isResolved ? `<button type="button" class="btn-sm btn-solve" onclick="AdminHub.resolveSpotAlert('${s.id}')">✅ పూర్తి అయింది</button>` : ''}
-              <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('spot_alerts', '${s.id}')">డిలీట్</button>
+              ${s.farmerPhone ? `<a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 రైతు WA</a>` : ''}
+              ${!isResolved ? `<button type="button" class="btn-sm btn-solve" onclick="AdminHub.resolveSpotAlert('${escapeHtml(s.id)}')">✅ పూర్తి అయింది</button>` : ''}
+              <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('spot_alerts', '${escapeHtml(s.id)}')">డిలీట్</button>
             </div>
           </div>
         `;
