@@ -145,14 +145,46 @@
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/Agriconnect-web/sw.js', { scope: '/Agriconnect-web/' })
+        navigator.serviceWorker.register('/Agriconnect-web/sw.js', {
+          scope: '/Agriconnect-web/',
+          updateViaCache: 'none'
+        })
+          .then((reg) => {
+            reg.update().catch(() => {});
+          })
           .catch((err) => console.log('SW registration failed:', err));
 
         let refreshing = false;
+        let pendingUpdateReload = false;
+
+        function isUserTypingOrEditing() {
+          const active = document.activeElement;
+          if (!active) return false;
+          const tag = active.tagName;
+          return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || active.isContentEditable;
+        }
+
+        function triggerSafeReload() {
+          if (refreshing) return;
+          if (isUserTypingOrEditing()) {
+            pendingUpdateReload = true;
+            return;
+          }
+          refreshing = true;
+          window.location.reload();
+        }
+
         navigator.serviceWorker.addEventListener('message', (event) => {
-          if (event.data?.type === 'SW_UPDATED' && !refreshing) {
-            refreshing = true;
-            window.location.reload();
+          if (event.data?.type === 'SW_UPDATED') {
+            triggerSafeReload();
+          }
+        });
+
+        document.addEventListener('focusout', () => {
+          if (pendingUpdateReload) {
+            setTimeout(() => {
+              if (!isUserTypingOrEditing()) triggerSafeReload();
+            }, 300);
           }
         });
       });
