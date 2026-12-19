@@ -147,6 +147,14 @@
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/Agriconnect-web/sw.js', { scope: '/Agriconnect-web/' })
           .catch((err) => console.log('SW registration failed:', err));
+
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener('message', (event) => {
+          if (event.data?.type === 'SW_UPDATED' && !refreshing) {
+            refreshing = true;
+            window.location.reload();
+          }
+        });
       });
     }
 
