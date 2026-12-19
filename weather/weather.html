@@ -7,7 +7,7 @@
 <div id="weatherErrorBox" class="weather-status-box weather-error-box" style="display: none;">
   <div id="weatherErrorMsg" style="font-size: 13px; color: #ef4444; font-weight: 700;">⚠️ వాతావరణ సమాచారం రాలేదు</div>
   <div style="font-size: 11px; color: #64748b; margin-top: 4px;">ఫోన్ GPS పర్మిషన్ ఆన్ చేసి రీఫ్రెష్ చేయండి.</div>
-  <button type="button" onclick="window.renderWeatherWidget()" class="btn-refresh" style="margin-top: 10px;">🔄 మళ్లీ ప్రయత్నించండి</button>
+  <button type="button" onclick="window.renderWeatherWidget(true)" class="btn-refresh" style="margin-top: 10px;">🔄 మళ్లీ ప్రయత్నించండి</button>
 </div>
 
 <!-- 2. Main Weather Widget Card -->
@@ -16,7 +16,7 @@
     <div class="weather-title">
       <span>🌦️</span> లైవ్ వాతావరణం &amp; సాగు సలహా
     </div>
-    <button type="button" id="weather-refresh-btn" onclick="window.renderWeatherWidget()" class="btn-refresh">
+    <button type="button" id="weather-refresh-btn" onclick="window.renderWeatherWidget(true)" class="btn-refresh">
       🔄 రీఫ్రెష్
     </button>
   </div>
@@ -99,7 +99,7 @@
       </div>
       <div class="agri-metric-tile">
         <div class="agri-metric-label">వేర్ల వద్ద తేమ (3-9 cm)</div>
-        <div class="agri-metric-value text-blue"><span id="wSoilRoot">--%</span> <span id="wSoilBadge"></span></div>
+        <div id="wSoilRoot" class="agri-metric-value text-blue"><span id="wSoilRootVal">--%</span> <span id="wSoilBadge"></span></div>
       </div>
       <div class="agri-metric-tile">
         <div class="agri-metric-label">లోతు నేల తేమ (9-27 cm)</div>
