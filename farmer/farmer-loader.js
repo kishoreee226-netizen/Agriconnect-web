@@ -7,32 +7,50 @@
     link.id = "farmer-css-link";
     link.rel = "stylesheet";
     link.href = "farmer/farmer.css";
-    document.head.appendChild(link);
+    (document.head || document.documentElement).appendChild(link);
   }
 
-  // 2. farmer.html టెంప్లేట్లను DOM లోకి తీసుకురావడం
-  fetch("farmer/farmer.html")
-    .then(response => {
-      if (!response.ok) throw new Error("farmer.html లోడ్ కాలేదు");
-      return response.text();
-    })
-    .then(html => {
-      const div = document.createElement("div");
-      div.id = "farmer-templates-container";
-      div.style.display = "none";
-      div.innerHTML = html;
-      document.body.appendChild(div);
-
-      // లాగిన్ కాకపోతే ల్యాండింగ్ కార్డ్‌ను, లాగిన్ అయి రైతు రోల్‌లో ఉంటే డాష్‌బోర్డ్‌ను చూపించడం
-      if (!window.AppState || !window.AppState.isLoggedIn) {
-        if (typeof window.renderFarmerLandingCard === 'function') {
-          window.renderFarmerLandingCard();
-        }
-      } else if (window.AppState.currentRole === "FARMER") {
-        if (typeof window.renderFarmerWidget === 'function') {
-          window.renderFarmerWidget();
-        }
+  function renderFarmerByState() {
+    if (!window.AppState || !window.AppState.isLoggedIn) {
+      if (typeof window.renderFarmerLandingCard === "function") {
+        window.renderFarmerLandingCard();
       }
-    })
-    .catch(err => console.error("Farmer loader error:", err));
+    } else if (window.AppState.currentRole === "FARMER") {
+      if (typeof window.renderFarmerWidget === "function") {
+        window.renderFarmerWidget();
+      }
+    }
+  }
+
+  function mountFarmerTemplates() {
+    if (document.getElementById("farmer-templates-container")) {
+      renderFarmerByState();
+      return;
+    }
+
+    // 2. farmer.html టెంప్లేట్లను DOM లోకి తీసుకురావడం
+    fetch("farmer/farmer.html", { cache: "no-cache" })
+      .then(response => {
+        if (!response.ok) throw new Error("farmer.html లోడ్ కాలేదు");
+        return response.text();
+      })
+      .then(html => {
+        if (document.getElementById("farmer-templates-container")) return;
+
+        const div = document.createElement("div");
+        div.id = "farmer-templates-container";
+        div.style.display = "none";
+        div.innerHTML = html;
+        (document.body || document.documentElement).appendChild(div);
+
+        renderFarmerByState();
+      })
+      .catch(err => console.error("Farmer loader error:", err));
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mountFarmerTemplates);
+  } else {
+    mountFarmerTemplates();
+  }
 })();
