@@ -1,14 +1,18 @@
 (function loadConfigModule() {
-  if (!document.querySelector('link[href*="config/config.css"]')) {
+  if (window.__AGRI_CONFIG_LOADER_RUNNING__) return;
+  window.__AGRI_CONFIG_LOADER_RUNNING__ = true;
+
+  if (!document.getElementById("config-css-link") && !document.querySelector('link[href*="config/config.css"]')) {
     const link = document.createElement("link");
+    link.id = "config-css-link";
     link.rel = "stylesheet";
-    link.href = "config/config.css?v=1.1";
-    document.head.appendChild(link);
+    link.href = "config/config.css";
+    (document.head || document.documentElement).appendChild(link);
   }
 
   async function initConfigTemplate() {
     try {
-      const res = await fetch("config/config.html?v=1.2");
+      const res = await fetch("config/config.html", { cache: "no-cache" });
       if (!res.ok) throw new Error("Config template load failed");
       const html = await res.text();
 
@@ -24,7 +28,7 @@
         targetHeader = document.createElement("header");
         targetHeader.id = "appMainHeader";
         targetHeader.className = "app-header-container";
-        document.body.prepend(targetHeader);
+        (document.body || document.documentElement).prepend(targetHeader);
       }
       if (loadedHeader && !targetHeader.querySelector(".header-brand")) {
         const brandDiv = loadedHeader.querySelector(".header-brand");
@@ -37,7 +41,7 @@
         targetFooter = document.createElement("footer");
         targetFooter.id = "appMainFooter";
         targetFooter.className = "app-footer";
-        document.body.appendChild(targetFooter);
+        (document.body || document.documentElement).appendChild(targetFooter);
       }
       if (loadedFooter) {
         targetFooter.innerHTML = loadedFooter.innerHTML;
@@ -49,11 +53,13 @@
       }
     } catch (err) {
       console.error("Config Loader Error:", err);
+    } finally {
+      window.__AGRI_CONFIG_LOADER_RUNNING__ = false;
     }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initConfigTemplate);
+    document.addEventListener("DOMContentLoaded", initConfigTemplate, { once: true });
   } else {
     initConfigTemplate();
   }
