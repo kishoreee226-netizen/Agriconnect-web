@@ -5,6 +5,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
   background: #ffffff;
   border-radius: 14px;
   padding: 12px 16px;
@@ -17,11 +19,14 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  flex: 1 1 220px;
+  min-width: 0;
 }
 
 .profile-avatar-circle {
   width: 44px;
   height: 44px;
+  flex-shrink: 0;
   background: #f1f5f9;
   border-radius: 50%;
   display: flex;
@@ -34,17 +39,20 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
+  min-width: 0;
 }
 
 .user-name-line {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 .user-name-text {
   font-size: 16px;
   color: #0f172a;
+  overflow-wrap: anywhere;
 }
 
 .profile-banner-badge {
@@ -54,6 +62,7 @@
   color: #ffffff;
   padding: 2px 8px;
   border-radius: 20px;
+  white-space: nowrap;
 }
 
 .user-meta-line {
@@ -62,10 +71,15 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
 }
 
 .meta-dot {
   font-weight: bold;
+}
+
+.profile-banner-right {
+  flex-shrink: 0;
 }
 
 .profile-banner-right .logout-btn-minimal {
@@ -80,6 +94,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
+  white-space: nowrap;
   transition: all 0.2s ease;
 }
 
@@ -98,7 +113,8 @@
 }
 
 .role-switch-btn {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
   padding: 10px 6px;
   border: none;
   border-radius: 8px;
@@ -109,6 +125,7 @@
   color: #475569;
   transition: all 0.2s ease;
   text-align: center;
+  line-height: 1.25;
 }
 
 .role-switch-btn.active.role-switch-farmer {
@@ -127,4 +144,20 @@
   background: #7c3aed;
   color: #ffffff;
   box-shadow: 0 2px 6px rgba(124, 58, 237, 0.3);
+}
+
+@media (max-width: 480px) {
+  .user-profile-banner {
+    padding: 10px 12px;
+  }
+
+  .role-switch-container {
+    gap: 6px;
+    padding: 5px;
+  }
+
+  .role-switch-btn {
+    font-size: 11.5px;
+    padding: 9px 4px;
+  }
 }
