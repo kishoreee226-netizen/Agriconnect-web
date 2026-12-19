@@ -7,11 +7,12 @@
     udyamRegNo: "UDYAM-TS-31-0063048",
     location: "Hanamkonda, Warangal, Telangana, INDIA",
     copyrightYear: new Date().getFullYear(),
+    // Static baseline label only; live force-update checks use Firestore app_controls/global.appVersion
     appVersion: "v3.0.0",
     branding: Object.freeze({
       headerLogo: "logo.png",
-      icon192: "icon_192.png",
-      icon512: "icon_512.png"
+      icon192: "/Agriconnect-web/icon-192.png",
+      icon512: "/Agriconnect-web/icon-512.png"
     })
   });
 
