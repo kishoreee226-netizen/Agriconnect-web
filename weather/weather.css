@@ -772,50 +772,22 @@ body.monsoon-dark-sky {
 }
 
 /* patch of weather vertical*/
-.weather-main-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: 12px;
-  align-items: start;
+/* చిన్న ఫోన్లలో ఇరుకు అవ్వకుండా, పెద్ద ఫోన్లలో నీట్‌గా ఉండేలా */
+.weather-card {
+  width: 100%;
+  max-width: 480px;
+  margin: 12px auto;
+  padding: clamp(12px, 3.5vw, 18px);
+  box-sizing: border-box;
 }
 
-.weather-temp-block,
+.weather-temp-val {
+  font-size: clamp(30px, 9vw, 40px);
+  line-height: 1;
+}
+
 .weather-stats-list {
-  min-width: 0;
+  font-size: clamp(11px, 3vw, 13px);
+  line-height: 1.65;
 }
 
-.weather-stats-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.weather-stat-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12.5px;
-  line-height: 1.35;
-}
-
-.weather-stat-row > span {
-  color: #475569;
-  white-space: nowrap;
-}
-
-.weather-stat-row > strong {
-  text-align: right;
-  overflow-wrap: anywhere;
-}
-
-/* చాలా ఇరుకైన మొబైల్ స్క్రీన్లలో (360px కంటే తక్కువ) ఒక్క నిలువు వరుస */
-@media (max-width: 359px) {
-  .weather-main-row {
-    grid-template-columns: 1fr;
-  }
-
-  .weather-stat-row > span {
-    white-space: normal;
-  }
-}
