@@ -772,42 +772,50 @@ body.monsoon-dark-sky {
 }
 
 /* patch of weather vertical*/
-.weather-main-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
+..weather-main-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
   gap: 12px;
-  margin-bottom: 12px;
+  align-items: start;
 }
 
-.weather-temp-block {
-  flex: 1 1 42%;
+.weather-temp-block,
+.weather-stats-list {
   min-width: 0;
 }
 
 .weather-stats-list {
-  flex: 1 1 58%;
-  min-width: 0;
-  text-align: right;
-  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.weather-stat-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.weather-stat-row > span {
   color: #475569;
-  line-height: 1.7;
+  white-space: nowrap;
+}
+
+.weather-stat-row > strong {
+  text-align: right;
   overflow-wrap: anywhere;
 }
 
-/* చాలా ఇరుకైన ఫోన్లలో (359px కంటే తక్కువ) safe wrap */
+/* చాలా ఇరుకైన మొబైల్ స్క్రీన్లలో (360px కంటే తక్కువ) ఒక్క నిలువు వరుస */
 @media (max-width: 359px) {
   .weather-main-row {
-    flex-direction: column;
-    align-items: stretch;
+    grid-template-columns: 1fr;
   }
 
-  .weather-stats-list {
-    text-align: left;
+  .weather-stat-row > span {
+    white-space: normal;
   }
-}
-
-/* Night theme border/divider polish */
-.weather-night-theme .weather-header {
-  border-bottom-color: #334155;
 }
