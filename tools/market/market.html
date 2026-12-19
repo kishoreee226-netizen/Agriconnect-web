@@ -1,5 +1,5 @@
 <!-- 1. గ్రిడ్ కార్డ్ (గ్రిడ్ స్లాట్ లోకి వెళ్తుంది) -->
-<div class="market-card-content tool-card" onclick="showToolModal('market')">
+<div class="market-card-content tool-card" role="button" tabindex="0" onclick="showToolModal('market')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showToolModal('market');}">
   <div class="tool-card-top">
     <div class="tool-icon-box">🌾</div>
     <span class="live-pulse-dot"></span>
@@ -11,12 +11,15 @@
 
 <!-- 2. మోడల్ ప్యానెల్ (మోడల్ పాప్-అప్ లోకి వెళ్తుంది) -->
 <div class="market-modal-panel">
-  <div class="modal-subtitle">తెలంగాణ & ఏపీ ప్రధాన మార్కెట్ లైవ్ సమాచారం</div>
+  <div class="card-row-between mb-8">
+    <div class="modal-subtitle">తెలంగాణ &amp; ఏపీ ప్రధాన మార్కెట్ లైవ్ సమాచారం</div>
+    <button type="button" class="btn-text clr-green" onclick="updateLiveMandiRates(true)" title="మార్కెట్ ధరలు రీఫ్రెష్ చేయండి" aria-label="మార్కెట్ ధరలు రీఫ్రెష్ చేయండి">🔄</button>
+  </div>
 
   <!-- 3 Live Filters Grid -->
   <div class="mandi-filter-grid">
     <div class="filter-box">
-      <label>విభాగం</label>
+      <label for="mandiCategoryFilter">విభాగం</label>
       <select id="mandiCategoryFilter" onchange="filterMandiList()">
         <option value="all">అన్ని</option>
         <option value="commercial">వాణిజ్య</option>
@@ -27,7 +30,7 @@
     </div>
 
     <div class="filter-box">
-      <label>పంట</label>
+      <label for="mandiCropFilter">పంట</label>
       <select id="mandiCropFilter" onchange="filterMandiList()">
         <option value="all">అన్ని</option>
         <option value="మిరప">మిరప</option>
@@ -40,7 +43,7 @@
     </div>
 
     <div class="filter-box">
-      <label>రాష్ట్రం</label>
+      <label for="mandiStateFilter">రాష్ట్రం</label>
       <select id="mandiStateFilter" onchange="filterMandiList()">
         <option value="all">అన్ని</option>
         <option value="telangana" selected>తెలంగాణ</option>
