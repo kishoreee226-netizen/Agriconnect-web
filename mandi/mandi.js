@@ -11,10 +11,27 @@ const CROP_CATEGORIES = {
   "మసాలా దినుసులు (Spices)": ["Dry Chillies", "Chilli Red", "Turmeric", "Coriander", "Garlic", "Ginger", "Cumin"]
 };
 
-// Instant Direct Loader
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function notifyMandiToast(message, type = "info") {
+  if (typeof window.showAgriToast === "function") {
+    window.showAgriToast(message, type);
+  } else if (typeof window.showToast === "function") {
+    window.showToast(message, type);
+  }
+}
+
+// Instant Direct Loader (SW-friendly no-cache)
 async function fetchMandiData() {
   try {
-    const res = await fetch("mandi_live.json?cache_bust=" + Date.now());
+    const res = await fetch("mandi_live.json", { cache: "no-cache" });
     if (res.ok) {
       const records = await res.json();
       if (Array.isArray(records) && records.length > 0) {
@@ -44,11 +61,11 @@ function renderFilteredTable(records) {
   }
 
   tableBody.innerHTML = records.map(item => {
-    const cropName = item.commodity || "పంట";
-    const marketName = item.market || item.district || "మార్కెట్";
+    const cropName = escapeHtml(item.commodity || "పంట");
+    const marketName = escapeHtml(item.market || item.district || "మార్కెట్");
     const rawPrice = item.modal_price || "0";
 
-    let formattedPrice = rawPrice;
+    let formattedPrice = escapeHtml(rawPrice);
     if (!isNaN(rawPrice) && Number(rawPrice) > 0) {
       formattedPrice = Math.round(Number(rawPrice)).toLocaleString("en-IN");
     }
@@ -90,6 +107,7 @@ function updateCropDropdown() {
   const cropSelect = document.getElementById("mandi-crop-filter");
   if (!cropSelect) return;
 
+  const previousCrop = cropSelect.value;
   cropSelect.innerHTML = `<option value="">అన్ని పంటలు</option>`;
 
   let stateRecords = allMandiRecords;
@@ -99,13 +117,17 @@ function updateCropDropdown() {
 
   if (selectedCategory && CROP_CATEGORIES[selectedCategory]) {
     CROP_CATEGORIES[selectedCategory].forEach(crop => {
-      cropSelect.innerHTML += `<option value="${crop}">${crop}</option>`;
+      cropSelect.innerHTML += `<option value="${escapeHtml(crop)}">${escapeHtml(crop)}</option>`;
     });
   } else {
     const uniqueCrops = [...new Set(stateRecords.map(item => item.commodity).filter(Boolean))].sort();
     uniqueCrops.forEach(crop => {
-      cropSelect.innerHTML += `<option value="${crop}">${crop}</option>`;
+      cropSelect.innerHTML += `<option value="${escapeHtml(crop)}">${escapeHtml(crop)}</option>`;
     });
+  }
+
+  if (previousCrop && Array.from(cropSelect.options).some(opt => opt.value === previousCrop)) {
+    cropSelect.value = previousCrop;
   }
 
   filterMandiRecords();
@@ -113,23 +135,21 @@ function updateCropDropdown() {
 
 function onStateChange() {
   updateCropDropdown();
-  filterMandiRecords();
 }
 
-window.renderMandiWidget = async function() {
+window.renderMandiWidget = async function (isManualRefresh = false) {
   const categorySelect = document.getElementById("mandi-category-filter");
   const stateSelect = document.getElementById("mandi-state-filter");
   const cropSelect = document.getElementById("mandi-crop-filter");
 
-  if (!categorySelect || !stateSelect || !cropSelect) return; // Template ఇంకా లోడ్ కాకపోతే loader కాల్ చేస్తుంది
+  if (!categorySelect || !stateSelect || !cropSelect) return;
 
+  const prevState = stateSelect.value;
   allMandiRecords = await fetchMandiData();
 
-  // Populate Categories
   categorySelect.innerHTML = `<option value="">పంట విభాగం</option>` +
-    Object.keys(CROP_CATEGORIES).map(cat => `<option value="${cat}">${cat}</option>`).join("");
+    Object.keys(CROP_CATEGORIES).map(cat => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`).join("");
 
-  // Populate States (Telangana first)
   let states = [...new Set(allMandiRecords.map(item => item.state).filter(Boolean))].sort();
   states = states.filter(s => !s.toLowerCase().includes("all india") && !s.toLowerCase().includes("national"));
 
@@ -139,10 +159,10 @@ window.renderMandiWidget = async function() {
     states.unshift("Telangana");
   }
 
+  const targetState = prevState || (hasTS ? "Telangana" : "");
   stateSelect.innerHTML = `<option value="">రాష్ట్రం ఎంచుకోండి</option>` +
-    states.map(s => `<option value="${s}" ${s.toLowerCase() === "telangana" ? "selected" : ""}>${s}</option>`).join("");
+    states.map(s => `<option value="${escapeHtml(s)}" ${s.toLowerCase() === targetState.toLowerCase() ? "selected" : ""}>${escapeHtml(s)}</option>`).join("");
 
-  // Attach listeners once
   if (!categorySelect.dataset.bound) {
     categorySelect.addEventListener("change", updateCropDropdown);
     stateSelect.addEventListener("change", onStateChange);
@@ -151,4 +171,11 @@ window.renderMandiWidget = async function() {
   }
 
   updateCropDropdown();
+
+  if (isManualRefresh) {
+    notifyMandiToast(
+      allMandiRecords.length > 0 ? "📈 మార్కెట్ ధరలు అప్‌డేట్ అయ్యాయి!" : "⚠️ మార్కెట్ ధరలు అందుబాటులో లేవు.",
+      allMandiRecords.length > 0 ? "success" : "warning"
+    );
+  }
 };
