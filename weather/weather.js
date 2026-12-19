@@ -280,7 +280,7 @@ window.renderWeatherWidget = async function (isManualRefresh = false) {
     setElHtml("wAgriBulletinList", agriBulletins.map(b => `<li class="agri-bulletin-row">${b}</li>`).join(""));
 
     setElText("wSoilTop", `${sMoistTop}%`);
-    setElText("wSoilRoot", `${sMoistRoot}%`);
+    setElText("wSoilRootVal", `${sMoistRoot}%`);
     if (sMoistRoot >= 60) setElHtml("wSoilBadge", `<span class="badge badge-success">💧 తడి పుష్కలం</span>`);
     else if (sMoistRoot >= 35) setElHtml("wSoilBadge", `<span class="badge badge-neutral">🌱 తేమ సాధారణం</span>`);
     else setElHtml("wSoilBadge", `<span class="badge badge-danger">⚠️ నేల ఆరిపోయింది</span>`);
