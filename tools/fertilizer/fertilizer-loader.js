@@ -1,17 +1,22 @@
 // tools/fertilizer/fertilizer-loader.js
 (async function initFertilizerSubModule() {
+  if (window.__AGRI_FERTILIZER_LOADER_RUNNING__) return;
+  window.__AGRI_FERTILIZER_LOADER_RUNNING__ = true;
+
   const dir = 'tools/fertilizer/';
 
-  if (!document.getElementById('fertilizer-style')) {
-    const link = document.createElement('link');
-    link.id = 'fertilizer-style';
-    link.rel = 'stylesheet';
-    link.href = `${dir}fertilizer.css?v=${Date.now()}`;
-    document.head.appendChild(link);
-  }
-
   try {
-    const res = await fetch(`${dir}fertilizer.html?v=${Date.now()}`);
+    // 1. Load CSS without hardcoded/timestamp ?v= query
+    if (!document.getElementById('fertilizer-style') && !document.querySelector('link[href*="fertilizer/fertilizer.css"]')) {
+      const link = document.createElement('link');
+      link.id = 'fertilizer-style';
+      link.rel = 'stylesheet';
+      link.href = `${dir}fertilizer.css`;
+      (document.head || document.documentElement).appendChild(link);
+    }
+
+    // 2. Fetch template with SW-friendly no-cache
+    const res = await fetch(`${dir}fertilizer.html`, { cache: 'no-cache' });
     if (res.ok) {
       const htmlText = await res.text();
       const tempDiv = document.createElement('div');
@@ -30,12 +35,25 @@
         modalSlot.innerHTML = '';
         modalSlot.appendChild(panelContent);
       }
+    }
 
+    // 3. Load fertilizer.js once
+    if (!document.getElementById('fertilizer-script')) {
       const script = document.createElement('script');
-      script.src = `${dir}fertilizer.js?v=${Date.now()}`;
-      document.body.appendChild(script);
+      script.id = 'fertilizer-script';
+      script.src = `${dir}fertilizer.js`;
+      script.onload = () => {
+        const modal = document.getElementById('agriToolModal');
+        const panel = document.getElementById('view-fertilizer');
+        if (modal && panel && modal.style.display === 'flex' && panel.style.display !== 'none' && typeof window.runFertilizerCalc === 'function') {
+          window.runFertilizerCalc();
+        }
+      };
+      (document.body || document.documentElement).appendChild(script);
     }
   } catch (err) {
     console.error('Fertilizer tool component load failed:', err);
+  } finally {
+    window.__AGRI_FERTILIZER_LOADER_RUNNING__ = false;
   }
 })();
