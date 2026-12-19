@@ -1,4 +1,4 @@
-// weather/weather.js - Modular Weather Logic (Micro-Accurate GPS, Global Timezone Arc & Rain Mode)
+// weather/weather.js - Modular Weather Logic (Micro-Accurate GPS, Global Timezone Arc, Brand Alerts & Rain Mode)
 
 function setElText(id, text) {
   const el = document.getElementById(id);
@@ -8,6 +8,39 @@ function setElText(id, text) {
 function setElHtml(id, html) {
   const el = document.getElementById(id);
   if (el) el.innerHTML = html;
+}
+
+// ==================== BRANDED TOAST & ALERT HELPERS ==================== //
+function notifyAgriToast(message, type = "info") {
+  if (typeof window.showAgriToast === "function") {
+    window.showAgriToast(message, type);
+  } else if (typeof window.showToast === "function") {
+    window.showToast(message, type);
+  } else {
+    console.info(`[AgriToast:${type}]`, message);
+  }
+}
+
+function notifyAgriAlert(title, message, type = "info") {
+  if (typeof window.showAgriAlert === "function") {
+    window.showAgriAlert(title, message, type);
+  } else if (typeof window.showAgriModal === "function") {
+    window.showAgriModal(title, message, type);
+  } else if (typeof window.showAgriToast === "function") {
+    window.showAgriToast(`${title}: ${message}`, type);
+  } else {
+    window.alert(`${title}\n\n${message}`);
+  }
+}
+
+async function promptAgriInput(title, message, defaultValue = "") {
+  if (typeof window.showAgriPrompt === "function") {
+    if (window.showAgriPrompt.length >= 3) {
+      return await window.showAgriPrompt(title, message, defaultValue);
+    }
+    return await window.showAgriPrompt(message, defaultValue);
+  }
+  return window.prompt(`${title}\n${message}`, defaultValue);
 }
 
 function getDynamicWindDir(deg) {
@@ -123,7 +156,7 @@ async function fetchAccurateAreaName(lat, lon) {
   return `📍 GPS: ${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E (లైవ్ GPS)`;
 }
 
-window.renderWeatherWidget = async function() {
+window.renderWeatherWidget = async function (isManualRefresh = false) {
   const mainCard = document.getElementById("weatherMainCard");
   if (!mainCard) return;
 
@@ -326,12 +359,19 @@ window.renderWeatherWidget = async function() {
     if (loadingBox) loadingBox.style.display = "none";
     if (errorBox) errorBox.style.display = "none";
     mainCard.style.display = "block";
+
+    if (isManualRefresh) {
+      notifyAgriToast("🌦️ లైవ్ వాతావరణ వివరాలు అప్‌డేట్ అయ్యాయి!", "success");
+    }
   } catch (err) {
     if (loadingBox) loadingBox.style.display = "none";
     mainCard.style.display = "none";
     if (errorBox) {
       setElText("weatherErrorMsg", `⚠️ ${err.message}`);
       errorBox.style.display = "block";
+    }
+    if (isManualRefresh) {
+      notifyAgriToast(`⚠️ ${err.message}`, "error");
     }
   } finally {
     if (refreshBtn) {
@@ -347,13 +387,16 @@ let farmMarker = null;
 let selectedFarmLat = null;
 let selectedFarmLon = null;
 
-window.openFarmMapModal = function() {
+window.openFarmMapModal = function () {
   const modal = document.getElementById("farmMapModal");
   if (!modal) return;
   modal.style.display = "flex";
 
   setTimeout(() => {
-    if (typeof L === "undefined") return;
+    if (typeof L === "undefined") {
+      notifyAgriToast("మ్యాప్ లైబ్రరీ ఇంకా లోడ్ అవుతోంది, ఒక్క క్షణం ఆగండి.", "warning");
+      return;
+    }
     if (!farmMap) {
       farmMap = L.map("leafletMapContainer").setView([17.9689, 79.5941], 13);
       L.tileLayer("https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}", {
@@ -361,7 +404,7 @@ window.openFarmMapModal = function() {
         subdomains: ["mt0", "mt1", "mt2", "mt3"]
       }).addTo(farmMap);
 
-      farmMap.on("click", function(e) {
+      farmMap.on("click", function (e) {
         setFarmPin(e.latlng.lat, e.latlng.lng);
       });
     } else {
@@ -396,11 +439,11 @@ function setFarmPin(lat, lon) {
   }
 }
 
-window.searchVillageOnMap = async function() {
+window.searchVillageOnMap = async function () {
   const input = document.getElementById("modalVillageInput");
   const query = input ? input.value.trim() : "";
   if (!query) {
-    alert("దయచేసి గ్రామం లేదా మండలం పేరు నమోదు చేయండి.");
+    notifyAgriToast("దయచేసి గ్రామం లేదా మండలం పేరు నమోదు చేయండి.", "warning");
     return;
   }
 
@@ -415,21 +458,33 @@ window.searchVillageOnMap = async function() {
       const place = data.results[0];
       if (farmMap) farmMap.setView([place.latitude, place.longitude], 14);
       setFarmPin(place.latitude, place.longitude);
+      notifyAgriToast(`📍 ${place.name || query} ప్రాంతం గుర్తించబడింది!`, "success");
     } else {
-      alert("ఆ ప్రాంతం వివరాలు లభించలేదు. దయచేసి సరైన పేరు నమోదు చేయండి.");
+      notifyAgriAlert(
+        "ప్రాంతం లభించలేదు",
+        "ఆ ప్రాంతం వివరాలు లభించలేదు. దయచేసి సరైన గ్రామం లేదా మండలం పేరు నమోదు చేయండి.",
+        "warning"
+      );
     }
   } catch (err) {
-    alert("నెట్‌వర్క్ సమస్య ఏర్పడింది.");
+    notifyAgriAlert(
+      "నెట్‌వర్క్ సమస్య",
+      "గ్రామం వివరాలు వెతకడంలో నెట్‌వర్క్ సమస్య ఏర్పడింది. మళ్లీ ప్రయత్నించండి.",
+      "error"
+    );
   }
 };
 
-window.closeFarmMapModal = function() {
+window.closeFarmMapModal = function () {
   const modal = document.getElementById("farmMapModal");
   if (modal) modal.style.display = "none";
 };
 
-window.applySelectedFarmLocation = async function() {
-  if (!selectedFarmLat || !selectedFarmLon) return;
+window.applySelectedFarmLocation = async function () {
+  if (!selectedFarmLat || !selectedFarmLon) {
+    notifyAgriToast("మొదట మ్యాప్‌లో పొలాన్ని ట్యాప్ చేసి పిన్ పెట్టండి.", "warning");
+    return;
+  }
   closeFarmMapModal();
 
   const section = document.getElementById("selectedFarmReportSection");
@@ -774,8 +829,11 @@ window.applySelectedFarmLocation = async function() {
         hourlySlider.innerHTML = hHtml;
       }
     }
+
+    notifyAgriToast("🌾 ఎంచుకున్న పొలం వాతావరణ నివేదిక సిద్ధమైంది!", "success");
   } catch (err) {
     console.error("Farm metrics fetch error:", err);
+    notifyAgriToast("పొలం వాతావరణ వివరాలు లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి.", "error");
   }
 };
 
@@ -797,7 +855,7 @@ async function fetchAreaNameForFarm(lat, lon) {
   } catch (e) {}
 }
 
-window.clearSelectedFarm = function() {
+window.clearSelectedFarm = function () {
   const section = document.getElementById("selectedFarmReportSection");
   if (section) section.style.display = "none";
   selectedFarmLat = null;
@@ -809,18 +867,20 @@ window.clearSelectedFarm = function() {
   }
 
   window.stopLiveRainEffect();
+  notifyAgriToast("ఎంచుకున్న పొలం నివేదిక తొలగించబడింది.", "info");
   if (typeof window.renderWeatherWidget === "function") {
-    window.renderWeatherWidget();
+    window.renderWeatherWidget(false);
   }
 };
 
-window.speakFarmAdvisory = function(type) {
+window.speakFarmAdvisory = function (type) {
   if (!("speechSynthesis" in window)) {
-    alert("మీ బ్రౌజర్ ఆడియోను సపోర్ట్ చేయడం లేదు.");
+    notifyAgriAlert("ఆడియో సపోర్ట్ లేదు", "మీ బ్రౌజర్ తెలుగు ఆడియోను సపోర్ట్ చేయడం లేదు.", "warning");
     return;
   }
   if (window.speechSynthesis.speaking) {
     window.speechSynthesis.cancel();
+    notifyAgriToast("🔇 ఆడియో నిలిపివేయబడింది.", "info");
     return;
   }
 
@@ -843,9 +903,10 @@ window.speakFarmAdvisory = function(type) {
   utter.lang = "te-IN";
   utter.rate = 0.9;
   window.speechSynthesis.speak(utter);
+  notifyAgriToast("🔊 వ్యవసాయ సలహా చదువుతోంది...", "info");
 };
 
-window.shareFarmToWhatsApp = function() {
+window.shareFarmToWhatsApp = function () {
   const locName = document.getElementById("selectedFarmLocationName")?.innerText || "ఎంచుకున్న పొలం";
   const rainProb = document.getElementById("farm_rain_prob")?.innerText || "--";
   const rainStatus = document.getElementById("farm_rain_status")?.innerText || "--";
@@ -854,30 +915,32 @@ window.shareFarmToWhatsApp = function() {
   const water = document.getElementById("farm_water_advice")?.innerText || "--";
 
   const message = `🌾 *AgriConnect - పొలం వాతావరణ నివేదిక* 🌾\n\n📍 ${locName}\n🌡️ ఉష్ణోగ్రత: ${temp}\n🌧️ వర్ష సూచన: ${rainProb}\n🌦️ ప్రస్తుత వర్షం: ${rainStatus}\n💧 నీటి తడి: ${water}\n🚜 స్ప్రే సలహా: ${spray}\n\n_AgriConnect ద్వారా పంపబడింది_`;
+  notifyAgriToast("📲 వాట్సాప్ షేర్ ఓపెన్ అవుతోంది...", "success");
   window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`, "_blank");
 };
 
-window.saveCurrentFarmLocation = async function() {
+window.saveCurrentFarmLocation = async function () {
   if (!selectedFarmLat || !selectedFarmLon) {
-    alert("మొదట మ్యాప్‌లో పొలాన్ని ఎంచుకోండి.");
+    notifyAgriToast("మొదట మ్యాప్‌లో పొలాన్ని ఎంచుకోండి.", "warning");
     return;
   }
   const defName = document.getElementById("selectedFarmLocationName")?.innerText.replace("📍 ", "") || "నా పొలం";
-  const promptFn = typeof window.showAgriPrompt === "function"
-    ? window.showAgriPrompt
-    : (msg, def) => Promise.resolve(window.prompt(msg, def));
+  const farmCustomName = await promptAgriInput(
+    "⭐ పొలం సేవ్ చేయండి",
+    "ఈ పొలానికి ఒక పేరు ఇవ్వండి (ఉదా: బావి దగ్గర పొలం):",
+    defName
+  );
+  if (!farmCustomName || !String(farmCustomName).trim()) return;
 
-  const farmCustomName = await promptFn("ఈ పొలానికి ఒక పేరు ఇవ్వండి (ఉదా: బావి దగ్గర పొలం):", defName);
-  if (!farmCustomName) return;
-
+  const cleanName = String(farmCustomName).trim();
   const savedFarms = JSON.parse(localStorage.getItem("agriSavedFarms") || "[]");
-  savedFarms.push({ name: farmCustomName, lat: selectedFarmLat, lon: selectedFarmLon, time: new Date().toLocaleDateString("te-IN") });
+  savedFarms.push({ name: cleanName, lat: selectedFarmLat, lon: selectedFarmLon, time: new Date().toLocaleDateString("te-IN") });
   localStorage.setItem("agriSavedFarms", JSON.stringify(savedFarms));
-  alert(`✅ "${farmCustomName}" విజయవంతంగా సేవ్ అయింది!`);
+  notifyAgriAlert("పొలం సేవ్ అయింది", `✅ "${cleanName}" విజయవంతంగా సేవ్ అయింది!`, "success");
 };
 
 // Live Rain Display Functions
-window.startLiveRainEffect = function(dropCount = 40) {
+window.startLiveRainEffect = function (dropCount = 40) {
   document.body.classList.add("monsoon-dark-sky");
   let container = document.getElementById("liveRainContainer");
   if (!container) {
@@ -904,7 +967,7 @@ window.startLiveRainEffect = function(dropCount = 40) {
   }
 };
 
-window.stopLiveRainEffect = function() {
+window.stopLiveRainEffect = function () {
   document.body.classList.remove("monsoon-dark-sky");
   const container = document.getElementById("liveRainContainer");
   if (container) {
