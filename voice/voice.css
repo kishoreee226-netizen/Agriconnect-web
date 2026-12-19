@@ -4,8 +4,8 @@
 
 .floating-mic-btn {
   position: fixed;
-  bottom: 24px;
-  right: 14px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  right: calc(14px + env(safe-area-inset-right, 0px));
   width: 48px;
   height: 48px;
   border-radius: 50%;
@@ -15,11 +15,16 @@
   font-size: 20px;
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-  z-index: 9999;
+  z-index: 1200;
   display: flex;
   align-items: center;
   justify-content: center;
   transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.floating-mic-btn:focus-visible {
+  outline: 3px solid #ffd54f;
+  outline-offset: 2px;
 }
 
 .floating-mic-btn:active {
@@ -27,7 +32,7 @@
 }
 
 .floating-mic-btn.is-recording {
-  background: #d32f2f !important;
+  background: #d32f2f;
   animation: pulse-mic 1.2s infinite;
 }
 
