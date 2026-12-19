@@ -8,7 +8,7 @@
 </head>
 <body>
 
-    <!-- 1. MASTER ADMIN PIN LOCK -->
+  <!-- 1. MASTER ADMIN PIN LOCK -->
   <div id="adminLoginSection" class="admin-login-box">
     <div class="admin-login-icon">
       <img src="logo.png" alt="AgriConnect" class="admin-login-logo">
@@ -28,12 +28,11 @@
       </h3>
       <div class="topbar-right">
         <span class="online-pill" id="onlineUsersPill" title="ఆన్‌లైన్ యూజర్లు">🟢 0</span>
-
         <button type="button" class="btn-lock" onclick="AdminHub.lock()" title="లాక్ చేయండి">🔒</button>
       </div>
     </div>
 
-  <div class="container">
+    <div class="container">
       <!-- 3x3 KPI Stats Grid -->
       <div class="stats-grid">
         <div class="stat-card"><h4>👥 మొత్తం యూజర్లు</h4><div class="num" id="statUsers">0</div></div>
@@ -43,11 +42,10 @@
         <div class="stat-card kpi-tkt-total"><h4>🎫 మొత్తం Tickets</h4><div class="num" id="statTicketsTotal">0</div></div>
         <div class="stat-card kpi-tkt-solved"><h4>✅ Solved Tickets</h4><div class="num" id="statTicketsSolved">0</div></div>
         <div class="stat-card kpi-tkt-pending"><h4>⏳ Pending Tickets</h4><div class="num" id="statTicketsPending">0</div></div>
-        
+
         <div class="stat-card"><h4>💰 ఆమోదించిన డిపాజిట్లు</h4><div class="num" id="statTotalDeposits">₹0</div></div>
         <div class="stat-card"><h4>⏳ పెండింగ్ విత్‌డ్రాయల్స్</h4><div class="num" id="statPendingWithdraws">₹0</div></div>
         <div class="stat-card"><h4>👑 సబ్‌స్క్రిప్షన్ ఆదాయం</h4><div class="num" id="statSubRevenue">₹0</div></div>
-
       </div>
 
       <!-- Top Villages Breakdown Strip -->
@@ -96,30 +94,33 @@
             🔄 ఫోర్స్ యాప్ అప్‌డేట్
             <span id="versionStatusBadge" class="status-pill">v1.0</span>
           </h4>
-          <input type="text" id="appVersionInput" class="control-input" placeholder="కొత్త వెర్షన్ నంబర్ (ఉదా: v1.1, v1.2)">
+          <input type="text" id="appVersionInput" class="control-input" placeholder="కొత్త వెర్షన్ నంబర్ (ఉదా: v3.0.1)">
           <div class="btn-row">
             <button type="button" class="btn-ctrl btn-update" onclick="AdminHub.pushAppUpdate()">🚀 అందరికీ Update పంపండి</button>
           </div>
+          <small style="display:block;margin-top:6px;color:#64748b;font-size:11px;">
+            ముందు sw.js లో CACHE_NAME అప్‌లోడ్ చేశాకే Push చేయండి.
+          </small>
         </div>
       </div>
 
-<!-- 📥 స్లిమ్ Excel రిపోర్ట్‌ల బార్ -->
-<div class="control-card excel-export-card">
-  <span class="excel-export-title">📊 Excel రిపోర్ట్‌లు</span>
-  <select
-    id="excelExportSelect"
-    class="excel-export-select"
-    title="Excel రిపోర్ట్ డౌన్‌లోడ్"
-    onchange="if(this.value){ AdminHub.exportCSV(this.value); this.value=''; }"
-  >
-    <option value="">📥</option>
-    <option value="USERS">👥 యూజర్లు (Users)</option>
-    <option value="POSTS">🌾 పనులు & కూలీలు (Posts)</option>
-    <option value="BOOKINGS">🚜 బుకింగ్స్ (Bookings)</option>
-    <option value="WALLET">💰 వాలెట్ లావాదేవీలు (Wallet)</option>
-    <option value="SPOTS">🚨 స్పాట్ అలర్ట్‌లు (Spot Alerts)</option>
-  </select>
-</div>
+      <!-- 📥 స్లిమ్ Excel రిపోర్ట్‌ల బార్ -->
+      <div class="control-card excel-export-card">
+        <span class="excel-export-title">📊 Excel రిపోర్ట్‌లు</span>
+        <select
+          id="excelExportSelect"
+          class="excel-export-select"
+          title="Excel రిపోర్ట్ డౌన్‌లోడ్"
+          onchange="if(this.value){ AdminHub.exportCSV(this.value); this.value=''; }"
+        >
+          <option value="">📥</option>
+          <option value="USERS">👥 యూజర్లు (Users)</option>
+          <option value="POSTS">🌾 పనులు &amp; కూలీలు (Posts)</option>
+          <option value="BOOKINGS">🚜 బుకింగ్స్ (Bookings)</option>
+          <option value="WALLET">💰 వాలెట్ లావాదేవీలు (Wallet)</option>
+          <option value="SPOTS">🚨 స్పాట్ అలర్ట్‌లు (Spot Alerts)</option>
+        </select>
+      </div>
 
       <!-- Separate Pill Tabs -->
       <div class="tabs">
@@ -129,11 +130,10 @@
         <button type="button" class="tab-btn" id="tab-TICKETS" onclick="AdminHub.switchTab('TICKETS', this)">🎫 Tickets (<span id="cnt-TICKETS">0</span>)</button>
         <button type="button" class="tab-btn" id="tab-FEEDBACKS" onclick="AdminHub.switchTab('FEEDBACKS', this)">💬 Feedbacks (<span id="cnt-FEEDBACKS">0</span>)</button>
         <button type="button" class="tab-btn" id="tab-ITEMS" onclick="AdminHub.switchTab('ITEMS', this)">🚜 Items (<span id="cnt-ITEMS">0</span>)</button>
-<button type="button" class="tab-btn" onclick="AdminHub.switchTab('WALLET', this)">💰 వాలెట్ (<span id="cnt-WALLET">0</span>)</button>
-        <button type="button" class="tab-btn" id="tab-POSTS" onclick="AdminHub.switchTab('POSTS', this)">🌾 పనులు & కూలీలు (<span id="cnt-POSTS">0</span>)</button>
+        <button type="button" class="tab-btn" onclick="AdminHub.switchTab('WALLET', this)">💰 వాలెట్ (<span id="cnt-WALLET">0</span>)</button>
+        <button type="button" class="tab-btn" id="tab-POSTS" onclick="AdminHub.switchTab('POSTS', this)">🌾 పనులు &amp; కూలీలు (<span id="cnt-POSTS">0</span>)</button>
         <button type="button" class="tab-btn" id="tab-BOOKINGS" onclick="AdminHub.switchTab('BOOKINGS', this)">📋 బుకింగ్స్ (<span id="cnt-BOOKINGS">0</span>)</button>
         <button type="button" class="tab-btn" id="tab-SPOTS" onclick="AdminHub.switchTab('SPOTS', this)">🚨 స్పాట్ అలర్ట్‌లు (<span id="cnt-SPOTS">0</span>)</button>
-
       </div>
 
       <!-- Search & Filters Row -->
@@ -171,11 +171,11 @@
   </div>
 
   <!-- Firebase SDK + Core Config + Modular Admin Controller -->
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
   <script src="../firebase-config.js"></script>
   <script src="../firebase-db.js"></script>
-<script src="app-control.js"></script>
+  <script src="app-control.js"></script>
   <script src="admin-hub.js"></script>
 </body>
 </html>
