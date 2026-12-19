@@ -7,22 +7,20 @@
     basePath = url.pathname.substring(0, url.pathname.lastIndexOf('/') + 1);
   }
 
-  const versionTag = window.__AGRI_ASSET_VERSION__ || '1.2';
-
   // 1. Inject menu.css
   if (!document.getElementById('agri-menu-base-css')) {
     const link = document.createElement('link');
     link.id = 'agri-menu-base-css';
     link.rel = 'stylesheet';
-    link.href = `${basePath}menu.css?v=${versionTag}`;
+    link.href = `${basePath}menu.css`;
     document.head.appendChild(link);
   }
 
   // 2. Fetch & Mount menu.html + Hamburger Button
   async function mountMenu() {
     try {
-      const res = await fetch(`${basePath}menu.html?v=${versionTag}`);
-      if (!res.ok) throw new Error("menu.html fetch failed at " + basePath);
+      const res = await fetch(`${basePath}menu.html`);
+      if (!res.ok) throw new Error('menu.html fetch failed at ' + basePath);
 
       const html = await res.text();
       if (!document.getElementById('agri-menu-mount-slot')) {
@@ -50,12 +48,12 @@
 
       window.dispatchEvent(new CustomEvent('agri:menu-mounted'));
     } catch (err) {
-      console.error("Menu loading error:", err);
+      console.error('Menu loading error:', err);
     }
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", mountMenu);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountMenu);
   } else {
     mountMenu();
   }
