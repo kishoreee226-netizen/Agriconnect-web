@@ -271,6 +271,10 @@
       font-size: 15px; font-weight: 800; cursor: pointer;
       box-shadow: 0 4px 14px rgba(22, 163, 74, 0.35);
     }
+    .agri-force-update-btn:disabled {
+      opacity: 0.75;
+      cursor: wait;
+    }
     #agri-ticket-toast {
       position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%);
       background: #14532d; color: #fff; padding: 11px 16px; border-radius: 12px;
@@ -363,22 +367,33 @@
 
   let latestServerVersion = "";
   window.forceAgriAppReload = async function () {
+    const btn = document.querySelector(".agri-force-update-btn");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "⏳ Update అవుతోంది...";
+    }
+
     if (latestServerVersion) {
       localStorage.setItem(LOCAL_APP_VERSION_KEY, latestServerVersion);
     }
+
     if ("caches" in window) {
       try {
         const keys = await caches.keys();
         await Promise.all(keys.map((k) => caches.delete(k)));
       } catch (e) {}
     }
+
     if ("serviceWorker" in navigator) {
       try {
         const regs = await navigator.serviceWorker.getRegistrations();
         await Promise.all(regs.map((r) => r.unregister()));
       } catch (e) {}
     }
-    window.location.reload();
+
+    const url = new URL(window.location.href);
+    url.searchParams.set("_v", Date.now().toString());
+    window.location.replace(url.toString());
   };
 
   // 🔔 మెనూ బార్ లోని గంట బటన్ క్లిక్ చేసినప్పుడు మొబైల్ నోటిఫికేషన్లు ఆన్ చేయడం
