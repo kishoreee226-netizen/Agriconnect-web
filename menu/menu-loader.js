@@ -1,4 +1,4 @@
-// menu/menu-loader.js
+// menu/menu-loader.js - CSS & HTML Mount Only (menu.js is loaded in index.html)
 (function initAgriMenuBridge() {
   const currentScript = document.currentScript;
   let basePath = 'menu/';
@@ -7,31 +7,34 @@
     basePath = url.pathname.substring(0, url.pathname.lastIndexOf('/') + 1);
   }
 
+  const versionTag = window.__AGRI_ASSET_VERSION__ || '1.2';
+
   // 1. Inject menu.css
   if (!document.getElementById('agri-menu-base-css')) {
     const link = document.createElement('link');
     link.id = 'agri-menu-base-css';
     link.rel = 'stylesheet';
-    link.href = `${basePath}menu.css?v=${Date.now()}`;
+    link.href = `${basePath}menu.css?v=${versionTag}`;
     document.head.appendChild(link);
   }
 
-  // 2. Fetch & Mount menu components
+  // 2. Fetch & Mount menu.html + Hamburger Button
   async function mountMenu() {
     try {
-      const res = await fetch(`${basePath}menu.html?v=${Date.now()}`);
+      const res = await fetch(`${basePath}menu.html?v=${versionTag}`);
       if (!res.ok) throw new Error("menu.html fetch failed at " + basePath);
 
       const html = await res.text();
-      const container = document.createElement('div');
-      container.id = 'agri-menu-mount-slot';
-      container.innerHTML = html;
-      document.body.appendChild(container);
+      if (!document.getElementById('agri-menu-mount-slot')) {
+        const container = document.createElement('div');
+        container.id = 'agri-menu-mount-slot';
+        container.innerHTML = html;
+        document.body.appendChild(container);
+      }
 
-      // 3. Inject Hamburger Button directly into existing Header
-      const targetHeader = document.querySelector('header') || 
-                           document.querySelector('.header') || 
-                           document.querySelector('#app-header') ||
+      const targetHeader = document.querySelector('#appMainHeader') ||
+                           document.querySelector('header') ||
+                           document.querySelector('.header') ||
                            document.querySelector('.container');
 
       if (targetHeader && !document.getElementById('agriMenuTriggerBtn')) {
@@ -41,18 +44,11 @@
         btn.className = 'header-menu-btn';
         btn.setAttribute('onclick', 'openAgriMenu()');
         btn.setAttribute('aria-label', 'Open Menu');
-        btn.innerHTML = '☰';
-        
-        // Header lopala right side ki button ni append chesthundi
+        btn.textContent = '☰';
         targetHeader.appendChild(btn);
       }
 
-      // 4. Load menu.js logic
-      const script = document.createElement('script');
-      script.src = `${basePath}menu.js?v=${Date.now()}`;
-      document.body.appendChild(script);
-
-      console.log("✅ AgriConnect Hamburger Button & Drawer Auto-Mounted successfully.");
+      window.dispatchEvent(new CustomEvent('agri:menu-mounted'));
     } catch (err) {
       console.error("Menu loading error:", err);
     }
