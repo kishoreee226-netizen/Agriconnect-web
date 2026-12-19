@@ -5,59 +5,64 @@
 /* --- Header & Branding Styles --- */
 header,
 .app-header-container {
-  background-color: #1b5e20 !important;
-  color: #ffffff !important;
-  padding: 6px 14px !important;
-  display: flex !important;
-  justify-content: space-between !important;
-  align-items: center !important;
-  position: sticky !important;
-  top: 0 !important;
-  z-index: 1000 !important;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15) !important;
+  background-color: #1b5e20;
+  color: #ffffff;
+  padding: 6px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+  box-sizing: border-box;
 }
 
 .header-brand {
-  display: flex !important;
-  align-items: center !important;
-  gap: 12px !important;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   cursor: pointer;
+  min-width: 0;
 }
 
 .header-logo {
-  width: 48px !important;
-  height: 48px !important;
-  max-width: 48px !important;
-  max-height: 48px !important;
-  border-radius: 50% !important;
-  background: #ffffff !important;
-  padding: 2px !important;
-  object-fit: contain !important;
-  flex-shrink: 0 !important;
+  width: 48px;
+  height: 48px;
+  max-width: 48px;
+  max-height: 48px;
+  border-radius: 50%;
+  background: #ffffff;
+  padding: 2px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .brand-text {
-  display: flex !important;
-  flex-direction: column !important;
-  justify-content: center !important;
-  text-align: left !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: left;
+  min-width: 0;
 }
 
 .brand-text h1 {
-  margin: 0 !important;
-  font-size: 20px !important;
-  font-weight: 700 !important;
-  color: #ffffff !important;
-  line-height: 1.1 !important;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
 }
 
 #header-tagline {
-  margin: 2px 0 0 0 !important;
-  font-size: 12.5px !important;
-  color: #ffd54f !important;
-  font-style: italic !important;
-  font-weight: 700 !important;
-  line-height: 1.1 !important;
+  margin: 2px 0 0 0;
+  font-size: 12.5px;
+  color: #ffd54f;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 
 /* App Footer (Compact Full-Width Black Theme) */
@@ -69,13 +74,13 @@ header,
   border-radius: 0;
   border-top: none;
   text-align: center;
-  padding: 12px 10px 14px 10px;
+  padding: 12px 10px calc(14px + env(safe-area-inset-bottom, 0px)) 10px;
   line-height: 1.35;
   box-sizing: border-box;
 }
 
 .footer-company-name {
-  color: #4caf50 !important;
+  color: #4caf50;
   font-size: 13px;
   font-weight: 700;
   margin: 0 0 2px 0;
@@ -85,23 +90,40 @@ header,
 .footer-udyam-text {
   margin: 2px 0;
   font-size: 10.5px;
-  color: #e0e0e0 !important;
+  color: #e0e0e0;
   font-weight: 500;
 }
 
 .footer-udyam-val {
-  color: #ffd54f !important;
+  color: #ffd54f;
   font-weight: 700;
 }
 
 .footer-address-text {
   margin: 2px 0;
   font-size: 10.5px;
-  color: #cfd8dc !important;
+  color: #cfd8dc;
 }
 
 .footer-copy-text {
   margin-top: 4px;
-  color: #90a4ae !important;
+  color: #90a4ae;
   font-size: 9.5px;
+}
+
+@media (max-width: 420px) {
+  .header-logo {
+    width: 40px;
+    height: 40px;
+    max-width: 40px;
+    max-height: 40px;
+  }
+
+  .brand-text h1 {
+    font-size: 17px;
+  }
+
+  #header-tagline {
+    font-size: 11.5px;
+  }
 }
