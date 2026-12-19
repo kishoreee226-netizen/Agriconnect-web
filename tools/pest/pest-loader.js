@@ -1,17 +1,22 @@
 // tools/pest/pest-loader.js
 (async function initPestSubModule() {
+  if (window.__AGRI_PEST_LOADER_RUNNING__) return;
+  window.__AGRI_PEST_LOADER_RUNNING__ = true;
+
   const dir = 'tools/pest/';
 
-  if (!document.getElementById('pest-style')) {
-    const link = document.createElement('link');
-    link.id = 'pest-style';
-    link.rel = 'stylesheet';
-    link.href = `${dir}pest.css?v=${Date.now()}`;
-    document.head.appendChild(link);
-  }
-
   try {
-    const res = await fetch(`${dir}pest.html?v=${Date.now()}`);
+    // 1. Load CSS without hardcoded/timestamp ?v= query
+    if (!document.getElementById('pest-style') && !document.querySelector('link[href*="pest/pest.css"]')) {
+      const link = document.createElement('link');
+      link.id = 'pest-style';
+      link.rel = 'stylesheet';
+      link.href = `${dir}pest.css`;
+      (document.head || document.documentElement).appendChild(link);
+    }
+
+    // 2. Fetch template with SW-friendly no-cache
+    const res = await fetch(`${dir}pest.html`, { cache: 'no-cache' });
     if (res.ok) {
       const htmlText = await res.text();
       const tempDiv = document.createElement('div');
@@ -30,12 +35,25 @@
         modalSlot.innerHTML = '';
         modalSlot.appendChild(panelContent);
       }
+    }
 
+    // 3. Load pest.js once
+    if (!document.getElementById('pest-script')) {
       const script = document.createElement('script');
-      script.src = `${dir}pest.js?v=${Date.now()}`;
-      document.body.appendChild(script);
+      script.id = 'pest-script';
+      script.src = `${dir}pest.js`;
+      script.onload = () => {
+        const select = document.getElementById('pestCropSelect');
+        const cardsList = document.getElementById('pestCardsList');
+        if (cardsList && cardsList.children.length === 0 && typeof window.filterPestDetails === 'function') {
+          window.filterPestDetails(select?.value || 'chilli', false);
+        }
+      };
+      (document.body || document.documentElement).appendChild(script);
     }
   } catch (err) {
     console.error('Pest tool component load failed:', err);
+  } finally {
+    window.__AGRI_PEST_LOADER_RUNNING__ = false;
   }
 })();
