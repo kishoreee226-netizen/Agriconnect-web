@@ -1,4 +1,4 @@
-// control/app-control.js - Complete Zero-Touch Global Control, Role-Targeted Notice, Mobile Push Bar, Pro Expiry, Verified Badge, Branded Center Force Update, Ticket Alert & Live Presence & Global Branded Alert & Smart Toast Engine
+// control/app-control.js - Complete Zero-Touch Global Control, Role-Targeted Notice, Mobile Push Bar, Pro Expiry, Verified Badge, Branded Center Update, Ticket Alert & Live Presence & Global Branded Alert & Smart Toast Engine
 
 // ==================== GLOBAL 3-COLOUR BRANDED ALERT, TOAST, PROMPT & CONFIRM ENGINE ====================
 (function () {
@@ -76,7 +76,6 @@
     }, 3200);
   };
 
-  // Alias for modules expecting showToast
   if (typeof window.showToast !== "function") {
     window.showToast = window.showAgriToast;
   }
@@ -144,7 +143,7 @@
     window.showAgriAlert(text, "AgriConnect", null);
   };
 
-  // 4. AgriConnect 3-Colour Branded Prompt (ఇన్‌పుట్ బాక్స్‌తో)
+  // 4. AgriConnect 3-Colour Branded Prompt
   window.showAgriPrompt = function (message, defaultValue = "", inputType = "text", placeholder = "", variant = null) {
     return new Promise((resolve) => {
       const old = document.getElementById("agri-custom-dialog");
@@ -194,7 +193,7 @@
     });
   };
 
-  // 5. AgriConnect 3-Colour Branded Confirm (అవును / కాదు)
+  // 5. AgriConnect 3-Colour Branded Confirm
   window.showAgriConfirm = function (message, variant = null) {
     return new Promise((resolve) => {
       const old = document.getElementById("agri-custom-dialog");
@@ -236,9 +235,39 @@
   };
 })();
 
-// ==================== Zero-Touch Global Control, Role-Targeted Notice, Mobile Push Bar, Pro Expiry, Verified Badge, Branded Center Force Update, Ticket Alert & Live Presence Engine ====================
+// ==================== Zero-Touch Global Control, Role-Targeted Notice, Mobile Push Bar, Pro Expiry, Verified Badge, Branded Center Update, Ticket Alert & Live Presence Engine ====================
 (function initAgriControlEngine() {
   const LOCAL_APP_VERSION_KEY = "agri_client_app_version";
+  const DISMISSED_PUSH_KEY = "agri_dismissed_update_push_id";
+
+  // Semver/numeric comparison: serverVer > localVer అయితేనే true
+  function parseVersionParts(ver) {
+    const cleaned = String(ver || "")
+      .trim()
+      .replace(/^v/i, "")
+      .split("-")[0];
+    if (!cleaned) return [];
+    return cleaned.split(".").map((n) => {
+      const num = parseInt(n.replace(/\D/g, ""), 10);
+      return Number.isFinite(num) ? num : 0;
+    });
+  }
+
+  function isNewerVersion(serverVer, localVer) {
+    const sParts = parseVersionParts(serverVer);
+    const lParts = parseVersionParts(localVer);
+    if (!sParts.length) return false;
+    if (!lParts.length) return true;
+
+    const maxLen = Math.max(sParts.length, lParts.length);
+    for (let i = 0; i < maxLen; i++) {
+      const s = sParts[i] || 0;
+      const l = lParts[i] || 0;
+      if (s > l) return true;
+      if (s < l) return false;
+    }
+    return false;
+  }
 
   // 1. UI Styles ఇంజెక్ట్ చేయడం
   const style = document.createElement("style");
@@ -256,19 +285,34 @@
       display: none; align-items: center; justify-content: center; padding: 20px;
     }
     .agri-force-update-card {
+      position: relative;
       background: #ffffff; width: 100%; max-width: 350px; border-radius: 22px;
       border-top: 6px solid #16a34a; padding: 24px 20px; text-align: center;
       box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
       animation: agriPopScale 0.25s ease-out;
+    }
+    .agri-update-close-btn {
+      position: absolute; top: 12px; right: 12px; width: 32px; height: 32px;
+      border-radius: 50%; border: 1px solid #e2e8f0; background: #f8fafc;
+      color: #475569; font-size: 16px; font-weight: 800; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .agri-update-btn-row {
+      display: flex; gap: 10px; align-items: center;
+    }
+    .agri-later-update-btn {
+      flex: 1; padding: 12px 10px; border: 1px solid #cbd5e1; border-radius: 14px;
+      background: #f8fafc; color: #334155; font-size: 14px; font-weight: 700;
+      cursor: pointer;
     }
     @keyframes agriPopScale {
       from { transform: scale(0.9); opacity: 0; }
       to { transform: scale(1); opacity: 1; }
     }
     .agri-force-update-btn {
-      width: 100%; padding: 13px; border: none; border-radius: 14px;
+      flex: 1.5; padding: 13px 12px; border: none; border-radius: 14px;
       background: linear-gradient(135deg, #16a34a, #15803d); color: #ffffff;
-      font-size: 15px; font-weight: 800; cursor: pointer;
+      font-size: 14.5px; font-weight: 800; cursor: pointer;
       box-shadow: 0 4px 14px rgba(22, 163, 74, 0.35);
     }
     .agri-force-update-btn:disabled {
@@ -306,26 +350,44 @@
   `;
   document.head.appendChild(style);
 
+  let latestServerVersion = "";
+  let latestPushId = "";
+
+  window.dismissAgriUpdateModal = function () {
+    const updateOverlay = document.getElementById("agri-force-update-overlay");
+    if (updateOverlay) updateOverlay.style.display = "none";
+    const keyToSave = latestPushId || latestServerVersion;
+    if (keyToSave) {
+      sessionStorage.setItem(DISMISSED_PUSH_KEY, keyToSave);
+    }
+  };
+
   // 2. DOM Elements జతచేయడం
   function ensureControlElements() {
     if (!document.getElementById("agri-force-update-overlay")) {
       const updateOverlay = document.createElement("div");
       updateOverlay.id = "agri-force-update-overlay";
       updateOverlay.innerHTML = `
-        <div class="agri-force-update-card">
+        <div class="agri-force-update-card" role="dialog" aria-modal="true" aria-labelledby="agri-update-modal-title">
+          <button type="button" class="agri-update-close-btn" aria-label="మూసివేయండి" onclick="window.dismissAgriUpdateModal()">✕</button>
           <img src="logo.png" alt="AgriConnect" style="width:68px;height:68px;border-radius:16px;object-fit:cover;margin:0 auto 12px;border:3px solid #dcfce7;display:block;box-shadow:0 4px 12px rgba(22,163,74,0.2);" onerror="this.style.display='none'">
           <div style="display:inline-block;background:#dcfce7;color:#15803d;font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:20px;margin-bottom:8px;">
             🆕 కొత్త వెర్షన్ <span id="agri-update-ver-badge"></span>
           </div>
-          <h3 style="margin:0 0 8px;font-size:18px;font-weight:800;color:#14532d;">
+          <h3 id="agri-update-modal-title" style="margin:0 0 8px;font-size:18px;font-weight:800;color:#14532d;">
             AgriConnect యాప్ అప్‌డేట్
           </h3>
           <p style="margin:0 0 20px;font-size:14px;color:#475569;line-height:1.55;">
-            మెరుగైన వేగం మరియు కొత్త ఫీచర్ల కోసం దయచేసి యాప్‌ను ఇప్పుడే అప్‌డేట్ చేయండి.
+            మెరుగైన వేగం మరియు కొత్త ఫీచర్ల కోసం దయచేసి యాప్‌ను అప్‌డేట్ చేయండి.
           </p>
-          <button type="button" class="agri-force-update-btn" onclick="window.forceAgriAppReload()">
-            🔄 ఇప్పుడే Update చేయండి
-          </button>
+          <div class="agri-update-btn-row">
+            <button type="button" class="agri-later-update-btn" onclick="window.dismissAgriUpdateModal()">
+              తర్వాత
+            </button>
+            <button type="button" class="agri-force-update-btn" onclick="window.forceAgriAppReload()">
+              🔄 ఇప్పుడే Update
+            </button>
+          </div>
         </div>
       `;
       document.body.appendChild(updateOverlay);
@@ -365,7 +427,6 @@
     }
   }
 
-  let latestServerVersion = "";
   window.forceAgriAppReload = async function () {
     const btn = document.querySelector(".agri-force-update-btn");
     if (btn) {
@@ -376,7 +437,11 @@
     if (latestServerVersion) {
       localStorage.setItem(LOCAL_APP_VERSION_KEY, latestServerVersion);
     }
+    if (latestPushId || latestServerVersion) {
+      sessionStorage.setItem(DISMISSED_PUSH_KEY, latestPushId || latestServerVersion);
+    }
 
+    // Old caches తొలగించి SW update trigger చేయడం (unregister చేయకుండా PWA ని నిలుపుకుంటూ)
     if ("caches" in window) {
       try {
         const keys = await caches.keys();
@@ -386,14 +451,17 @@
 
     if ("serviceWorker" in navigator) {
       try {
-        const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map((r) => r.unregister()));
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg) {
+          await reg.update().catch(() => {});
+          if (reg.waiting) {
+            reg.waiting.postMessage({ type: "SKIP_WAITING" });
+          }
+        }
       } catch (e) {}
     }
 
-    const url = new URL(window.location.href);
-    url.searchParams.set("_v", Date.now().toString());
-    window.location.replace(url.toString());
+    window.location.reload();
   };
 
   // 🔔 మెనూ బార్ లోని గంట బటన్ క్లిక్ చేసినప్పుడు మొబైల్ నోటిఫికేషన్లు ఆన్ చేయడం
@@ -417,7 +485,6 @@
     }
   };
 
-  // మొబైల్ నోటిఫికేషన్ బార్‌లో అలర్ట్ చూపించడం
   async function showMobileSystemNotification(title, bodyText, tagName = "agriconnect-notice") {
     if (!("Notification" in window) || Notification.permission !== "granted") return;
     try {
@@ -523,23 +590,33 @@
         // Role-Targeted Global Notice + Mobile Push
         applyGlobalNoticeBanner();
 
-        // Force App Update Version Check (Center Branded Modal with Logo)
-        if (cfg.appVersion) {
-          latestServerVersion = String(cfg.appVersion).trim();
+        // App Update Version Check (Semver guard + Later/Close + PushId loop guard)
+        const rawServerVer = cfg.appVersion || cfg.version || cfg.latestVersion || "";
+        if (rawServerVer) {
+          latestServerVersion = String(rawServerVer).trim();
+          latestPushId = String(cfg.updatePushId || cfg.lastUpdatePushedAt || latestServerVersion).trim();
           const savedVersion = localStorage.getItem(LOCAL_APP_VERSION_KEY);
+
           if (!savedVersion) {
             localStorage.setItem(LOCAL_APP_VERSION_KEY, latestServerVersion);
-          } else if (savedVersion !== latestServerVersion) {
-            const updateOverlay = document.getElementById("agri-force-update-overlay");
-            const verBadge = document.getElementById("agri-update-ver-badge");
-            if (verBadge) verBadge.textContent = latestServerVersion;
-            if (updateOverlay) updateOverlay.style.display = "flex";
+          } else if (isNewerVersion(latestServerVersion, savedVersion)) {
+            const dismissedId = sessionStorage.getItem(DISMISSED_PUSH_KEY);
+            if (dismissedId !== latestPushId) {
+              const updateOverlay = document.getElementById("agri-force-update-overlay");
+              const verBadge = document.getElementById("agri-update-ver-badge");
+              if (verBadge) verBadge.textContent = latestServerVersion;
+              if (updateOverlay) updateOverlay.style.display = "flex";
 
-            showMobileSystemNotification(
-              `🆕 AgriConnect అప్‌డేట్ (${latestServerVersion})`,
-              "కొత్త ఫీచర్లు సిద్ధంగా ఉన్నాయి! యాప్ ఓపెన్ చేసి Update నొక్కండి.",
-              "agriconnect-app-update"
-            );
+              showMobileSystemNotification(
+                `🆕 AgriConnect అప్‌డేట్ (${latestServerVersion})`,
+                "కొత్త ఫీచర్లు సిద్ధంగా ఉన్నాయి! యాప్ ఓపెన్ చేసి Update నొక్కండి.",
+                "agriconnect-app-update"
+              );
+            }
+          } else {
+            // సర్వర్ వెర్షన్ పాతదైతే (ఉదా: V1.2 downgrade test) లోకల్ వెర్షన్‌ను అప్‌డేట్ చేయకుండా పాప్‌అప్ దాచడం
+            const updateOverlay = document.getElementById("agri-force-update-overlay");
+            if (updateOverlay) updateOverlay.style.display = "none";
           }
         }
       }, (err) => console.warn("Global control listener:", err));
