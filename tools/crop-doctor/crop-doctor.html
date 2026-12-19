@@ -1,21 +1,21 @@
 <!-- 1. గ్రిడ్ కార్డ్ -->
-<div class="crop-doctor-card-content tool-card" onclick="showToolModal('crop_doctor')">
+<div class="crop-doctor-card-content tool-card" role="button" tabindex="0" onclick="showToolModal('crop-doctor')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showToolModal('crop-doctor');}">
   <div class="tool-card-top">
     <div class="tool-icon-box">🩺</div>
     <span class="badge-tag badge-blue">AI స్కాన్</span>
   </div>
   <div class="tool-title">క్రాప్ డాక్టర్ (పంట తెగుళ్లు)</div>
-  <div class="tool-sub-primary clr-green">ఫోటో స్కాన్ & నివారణ</div>
-  <div class="tool-sub-desc">కెమెరా పరీక్ష, మందులు & దేశీ కషాయాలు</div>
+  <div class="tool-sub-primary clr-green">ఫోటో స్కాన్ &amp; నివారణ</div>
+  <div class="tool-sub-desc">కెమెరా పరీక్ష, మందులు &amp; దేశీ కషాయాలు</div>
 </div>
 
 <!-- 2. మోడల్ ప్యానెల్ -->
 <div class="crop-doctor-modal-panel">
-  <div class="hub-tabs mb-12">
-    <button type="button" class="hub-tab active" onclick="switchCropDocTab('camera')">
+  <div class="hub-tabs mb-12" role="tablist" aria-label="క్రాప్ డాక్టర్ ఎంపికలు">
+    <button type="button" role="tab" class="hub-tab active" onclick="switchCropDocTab('camera')">
       📷 కెమెరా స్కాన్
     </button>
-    <button type="button" class="hub-tab" onclick="switchCropDocTab('manual')">
+    <button type="button" role="tab" class="hub-tab" onclick="switchCropDocTab('manual')">
       📋 లక్షణాల ఎంపిక
     </button>
   </div>
@@ -25,13 +25,13 @@
     <div class="modal-subtitle">పంట తెగులు/ఆకు ఫోటో తీసి అప్‌లోడ్ చేయండి:</div>
 
     <div class="crop-upload-box">
-      <input type="file" id="cropPhotoInput" accept="image/*" capture="environment" style="display:none;" onchange="handleCropPhotoSelect(event)">
+      <input type="file" id="cropPhotoInput" accept="image/*" capture="environment" aria-label="పంట ఫోటో ఎంచుకోండి" style="display:none;" onchange="handleCropPhotoSelect(event)">
       <div class="crop-upload-icon">📷</div>
       <button type="button" class="action-btn btn-save-labor btn-upload-trigger" onclick="document.getElementById('cropPhotoInput').click()">
         ఫోటో తీయండి / అప్‌లోడ్ చేయండి
       </button>
       <div class="stat-lbl mt-4">స్పష్టమైన కెమెరా ఫోటో క్యాప్చర్ మంచి ఫలితాలనిస్తుంది</div>
-      <img id="cropPhotoPreview" class="crop-preview-img" alt="Crop preview" style="display:none;" />
+      <img id="cropPhotoPreview" class="crop-preview-img" alt="పంట ఫోటో ప్రివ్యూ" style="display:none;" />
     </div>
 
     <button type="button" id="btnScanPhoto" class="action-btn btn-save-labor" style="display:none; margin-top:12px;" onclick="analyzeCropPhoto()">
@@ -46,14 +46,14 @@
   <!-- Tab 2: Manual Select -->
   <div id="subtab-crop-manual" class="crop-doc-pane" style="display:none;">
     <div class="demo-card-item mb-8">
-      <label class="stat-lbl">పంట రకం:</label>
+      <label for="docCropSelect" class="stat-lbl">పంట రకం:</label>
       <select id="docCropSelect" class="action-input mb-8" onchange="onCropSelectChange()">
         <option value="chilli">మిరప (Chilli)</option>
         <option value="cotton">పత్తి (Cotton)</option>
         <option value="paddy">వరి (Paddy)</option>
       </select>
 
-      <label class="stat-lbl">కనిపిస్తున్న సమస్య / లక్షణం:</label>
+      <label for="docIssueSelect" class="stat-lbl">కనిపిస్తున్న సమస్య / లక్షణం:</label>
       <select id="docIssueSelect" class="action-input mb-8" onchange="diagnoseCropIssue()">
       </select>
 
