@@ -3,7 +3,7 @@ window.WalletModule = {
   // మీ వ్యాపార UPI వివరాలు (ఇక్కడ మీ అసలు UPI ID రాయండి)
   BUSINESS_UPI_ID: "9848815564@ybl",
   BUSINESS_NAME: "AgriConnect Technologies",
-MIN_WALLET_RESERVE: 500, // సబ్‌స్క్రిప్షన్ కోసం కనీస వాలెట్ నిల్వ (₹)
+  MIN_WALLET_RESERVE: 500, // సబ్‌స్క్రిప్షన్ కోసం కనీస వాలెట్ నిల్వ (₹)
   _depositListenerPhone: null,
 
   getDB: function() {
@@ -41,7 +41,7 @@ MIN_WALLET_RESERVE: 500, // సబ్‌స్క్రిప్షన్ కో
     }
 
     const defaultUserWallet = {
-      farmerBalance: 0, // నిజమైన నగదు కోసం ప్రారంభ నిల్వ ₹0
+      farmerBalance: 0,
       labourBalance: 0,
       providerBalance: 0,
       lockedEscrow: [],
@@ -61,7 +61,9 @@ MIN_WALLET_RESERVE: 500, // సబ్‌స్క్రిప్షన్ కో
       console.warn("Wallet read error:", e);
     }
 
-    localStorage.setItem(storageKey, JSON.stringify(defaultUserWallet));
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(defaultUserWallet));
+    } catch (e) {}
     return defaultUserWallet;
   },
 
@@ -78,7 +80,7 @@ MIN_WALLET_RESERVE: 500, // సబ్‌స్క్రిప్షన్ కో
     }
   },
 
-    // అడ్మిన్ Approve చేసిన డిపాజిట్లు & Reject అయిన విత్‌డ్రాయల్స్ లైవ్ సింక్
+  // అడ్మిన్ Approve చేసిన డిపాజిట్లు & Reject అయిన విత్‌డ్రాయల్స్ లైవ్ సింక్
   syncApprovedDeposits: function() {
     const storageKey = this.getWalletStorageKey();
     if (!storageKey) return;
@@ -103,7 +105,6 @@ MIN_WALLET_RESERVE: 500, // సబ్‌స్క్రిప్షన్ కో
           const bKey = req.role === "LABOUR" ? "labourBalance" : (req.role === "PROVIDER" ? "providerBalance" : "farmerBalance");
           const rLabel = req.role === "LABOUR" ? "కూలీ" : (req.role === "PROVIDER" ? "ప్రొవైడర్" : "రైతు");
 
-          // 1. డిపాజిట్ APPROVED అయితే డబ్బు జమ చేయడం
           if (req.type === "DEPOSIT" && req.status === "APPROVED") {
             const alreadyCredited = (wallet.history || []).some(h => h.reqId === doc.id);
             if (!alreadyCredited) {
@@ -122,7 +123,6 @@ MIN_WALLET_RESERVE: 500, // సబ్‌స్క్రిప్షన్ కో
             }
           }
 
-          // 2. విత్‌డ్రాయల్ REJECTED అయితే మాత్రమే డబ్బు వెనక్కి (Refund) ఇవ్వడం
           if (req.type === "WITHDRAW" && req.status === "REJECTED") {
             const alreadyRefunded = (wallet.history || []).some(h => h.reqId === doc.id + "_REFUND");
             if (!alreadyRefunded) {
@@ -169,13 +169,11 @@ MIN_WALLET_RESERVE: 500, // సబ్‌స్క్రిప్షన్ కో
     mount.replaceChildren();
     const card = tpl.content.cloneNode(true);
 
-    // బ్యాలెన్స్ అప్‌డేట్
     card.querySelector(".balance-val-farmer").textContent = `₹${walletData.farmerBalance || 0}`;
     card.querySelector(".balance-val-locked").textContent = `₹${lockedTotal}`;
     card.querySelector(".balance-val-labour").textContent = `₹${walletData.labourBalance || 0}`;
     card.querySelector(".balance-val-provider").textContent = `₹${walletData.providerBalance || 0}`;
 
-    // యాక్టివ్ రోల్ ఆధారంగా కార్డుల ప్రదర్శన
     const farmerCard = card.querySelector("#wallet-card-farmer-box");
     const labourCard = card.querySelector("#wallet-card-labour-box");
     const providerCard = card.querySelector("#wallet-card-provider-box");
@@ -198,7 +196,6 @@ MIN_WALLET_RESERVE: 500, // సబ్‌స్క్రిప్షన్ కో
       if (actionsCard) actionsCard.style.display = "flex";
     }
 
-    // ఎస్క్రో లిస్ట్ రెండరింగ్
     const listContainer = card.querySelector("#escrow-items-list");
     const itemTpl = document.getElementById("escrow-item-template");
 
@@ -214,7 +211,12 @@ MIN_WALLET_RESERVE: 500, // సబ్‌స్క్రిప్షన్ కో
         const isLocked = esc.status === "Locked";
 
         itemCard.classList.add(isLocked ? "is-locked" : "is-released");
-        itemCard.querySelector(".escrow-item-title").innerHTML = `<b>${esc.jobTitle}</b> (${esc.labourName || 'సర్వీస్'})`;
+        const titleEl = itemCard.querySelector(".escrow-item-title");
+        titleEl.textContent = "";
+        const strongEl = document.createElement("b");
+        strongEl.textContent = esc.jobTitle || "సర్వీస్";
+        titleEl.appendChild(strongEl);
+        titleEl.appendChild(document.createTextNode(` (${esc.labourName || "సర్వీస్"})`));
 
         const amtEl = itemCard.querySelector(".escrow-amount");
         amtEl.textContent = `₹${esc.amount}`;
@@ -238,7 +240,6 @@ MIN_WALLET_RESERVE: 500, // సబ్‌స్క్రిప్షన్ కో
     mount.appendChild(card);
   },
 
-    // 0% ఛార్జ్ UPI Direct Pay + UTR సబ్మిషన్ (AgriConnect Branded Prompt & Confirm తో)
   handleAddMoney: async function() {
     const storageKey = this.getWalletStorageKey();
     if (!storageKey) {
@@ -282,11 +283,9 @@ MIN_WALLET_RESERVE: 500, // సబ్‌స్క్రిప్షన్ కో
     );
     if (!proceedPay) return;
 
-    // 1. PhonePe / GPay / UPI యాప్ ఓపెన్ చేయడం
     const upiUrl = `upi://pay?pa=${encodeURIComponent(this.BUSINESS_UPI_ID)}&pn=${encodeURIComponent(this.BUSINESS_NAME)}&am=${amt}&cu=INR&tn=${encodeURIComponent("AgriWallet-" + phone)}`;
     window.location.href = upiUrl;
 
-    // 2. చెల్లింపు పూర్తయ్యాక 12-అంకెల UTR నంబర్ తీసుకోవడం
     setTimeout(async () => {
       const utr = await promptFn(
         `📲 మీ UPI యాప్ ద్వారా ₹${amt} చెల్లించిన తర్వాత,\nపేమెంట్ రసీదులో ఉన్న 12-అంకెల UTR / Transaction ID నమోదు చేయండి:\n\n(UPI ID: ${this.BUSINESS_UPI_ID})`,
@@ -327,7 +326,6 @@ MIN_WALLET_RESERVE: 500, // సబ్‌స్క్రిప్షన్ కో
     this.handleAddMoney();
   },
 
-  // 👑 Agri Wallet నుండి Pro Subscription చెల్లింపు
   paySubscription: async function(planType, amount) {
     if (!this.getWalletStorageKey()) {
       alert("⚠️ సబ్‌స్క్రిప్షన్ పొందడానికి ముందుగా మీ ఖాతాలోకి PIN తో లాగిన్ అవ్వండి!");
@@ -356,8 +354,12 @@ MIN_WALLET_RESERVE: 500, // సబ్‌స్క్రిప్షన్ కో
     const days = planType === "yearly" ? 365 : 30;
     const planLabel = planType === "yearly" ? "వార్షిక ప్రో ప్లాన్ (365 రోజులు)" : "నెలవారీ ప్రో ప్లాన్ (30 రోజులు)";
 
+    const confirmFn = typeof window.showAgriConfirm === "function"
+      ? window.showAgriConfirm
+      : (msg) => Promise.resolve(window.confirm(msg));
+
     if (currentBalance < amt) {
-      const addNow = confirm(
+      const addNow = await confirmFn(
         `⚠️ మీ ${roleLabel} వాలెట్‌లో సరిపడా నిల్వ లేదు!\n\nకావలసిన మొత్తం: ₹${amt}\nప్రస్తుత నిల్వ: ₹${currentBalance}\n\nఇప్పుడే UPI ద్వారా వాలెట్‌లో డబ్బు జమ (Add Money) చేయాలనుకుంటున్నారా?`
       );
       if (addNow) {
@@ -366,9 +368,10 @@ MIN_WALLET_RESERVE: 500, // సబ్‌స్క్రిప్షన్ కో
       return;
     }
 
-    if (!confirm(`మీ ${roleLabel} వాలెట్ (నిల్వ: ₹${currentBalance}) నుండి ₹${amt} కట్ చేసి "${planLabel}" యాక్టివేట్ చేయమంటారా?`)) {
-      return;
-    }
+    const ok = await confirmFn(
+      `మీ ${roleLabel} వాలెట్ (నిల్వ: ₹${currentBalance}) నుండి ₹${amt} కట్ చేసి "${planLabel}" యాక్టివేట్ చేయమంటారా?`
+    );
+    if (!ok) return;
 
     wallet[balanceKey] = currentBalance - amt;
     if (!Array.isArray(wallet.history)) wallet.history = [];
@@ -459,7 +462,6 @@ MIN_WALLET_RESERVE: 500, // సబ్‌స్క్రిప్షన్ కో
     alert(`🎉 అభినందనలు! ₹${amt} మీ ${roleLabel} వాలెట్ నుండి చెల్లించబడింది.\n\n👑 మీ "${planLabel}" విజయవంతంగా యాక్టివేట్ అయింది!\nమిగిలిన వాలెట్ నిల్వ: ₹${wallet[balanceKey]}`);
   },
 
-  // ట్రాన్సాక్షన్ హిస్టరీ ప్రివ్యూ
   showTransactionHistory: function() {
     const wallet = this.getWalletData();
     const history = wallet.history || [];
@@ -482,7 +484,6 @@ MIN_WALLET_RESERVE: 500, // సబ్‌స్క్రిప్షన్ కో
     alert(msg);
   },
 
-  // కూలీ పనిని ఎస్క్రోలో లాక్ చేయడం
   lockJobToEscrow: function(job, labourName) {
     if (!job) return;
     const wallet = this.getWalletData();
@@ -514,7 +515,6 @@ MIN_WALLET_RESERVE: 500, // సబ్‌స్క్రిప్షన్ కో
     return true;
   },
 
-  // పరికరాలు / వాహనాల బుకింగ్ కోసం ఎస్క్రో లాక్
   lockBookingEscrow: function(bookingId, amount, itemName) {
     const wallet = this.getWalletData();
     const currentBalance = Number(wallet.farmerBalance || 0);
@@ -560,11 +560,13 @@ MIN_WALLET_RESERVE: 500, // సబ్‌స్క్రిప్షన్ కో
     return true;
   },
 
-  // ఎస్క్రో నిధులను కూలీకి లేదా ప్రొవైడర్‌కు విడుదల చేయడం
-  handleReleasePayment: function(escrowId) {
-    if (!confirm("పని/సేవ పూర్తిగా పూర్తయిందా? డబ్బును ఎదుటివారి వాలెట్‌కు విడుదల చేయమంటారా?")) {
-      return;
-    }
+  handleReleasePayment: async function(escrowId) {
+    const confirmFn = typeof window.showAgriConfirm === "function"
+      ? window.showAgriConfirm
+      : (msg) => Promise.resolve(window.confirm(msg));
+
+    const ok = await confirmFn("పని/సేవ పూర్తిగా పూర్తయిందా? డబ్బును ఎదుటివారి వాలెట్‌కు విడుదల చేయమంటారా?");
+    if (!ok) return;
 
     const wallet = this.getWalletData();
     const item = wallet.lockedEscrow.find(e => e.id === escrowId);
@@ -587,7 +589,6 @@ MIN_WALLET_RESERVE: 500, // సబ్‌స్క్రిప్షన్ కో
     }
   },
 
-      // UPI విత్‌డ్రాయల్ రిక్వెస్ట్ (AgriConnect 3-Colour Branded Prompt & Confirm తో)
   handleWithdrawUPI: async function(roleType = 'labour') {
     const storageKey = this.getWalletStorageKey();
     if (!storageKey) {
@@ -659,7 +660,6 @@ MIN_WALLET_RESERVE: 500, // సబ్‌స్క్రిప్షన్ కో
 
     const upiId = await promptFn(
       "💸 విత్‌డ్రా డబ్బులు పంపాల్సిన మీ UPI ID నమోదు చేయండి (ఉదా: 9876543210@ybl):",
-
       "",
       "text",
       "ఉదా: 9876543210@ybl"
@@ -678,7 +678,6 @@ MIN_WALLET_RESERVE: 500, // సబ్‌స్క్రిప్షన్ కో
       const db = this.getDB();
       if (!db) throw new Error("Database connection not ready");
 
-      // 1. ప్రత్యేకమైన ID తో Firestore లో రిక్వెస్ట్ సేవ్ చేయడం
       const reqId = `WTH-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
       await db.collection("wallet_requests").doc(reqId).set({
         type: "WITHDRAW",
@@ -692,7 +691,6 @@ MIN_WALLET_RESERVE: 500, // సబ్‌స్క్రిప్షన్ కో
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
 
-      // 2. సర్వర్‌లో సేవ్ అయిన తర్వాతే వాలెట్ బ్యాలెన్స్ కట్ చేయడం
       wallet[balanceKey] = currentBalance - withdrawAmount;
       if (!Array.isArray(wallet.history)) wallet.history = [];
       wallet.history.unshift({
