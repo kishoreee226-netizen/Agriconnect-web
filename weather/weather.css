@@ -771,97 +771,78 @@ body.monsoon-dark-sky {
   }
 }
 
-/* పాత Depth + Clean 2-Column Weather Card */
-#weatherMainCard.weather-card {
-  position: relative;
-  border-radius: 22px;
-  padding: clamp(14px, 4vw, 20px);
-  margin: 12px auto;
-  max-width: 480px;
-  overflow: hidden;
-  box-sizing: border-box;
-}
-
-#weatherMainCard.weather-day-theme {
-  background: linear-gradient(160deg, #ffffff 0%, #f0f9ff 55%, #ecfdf5 100%);
-  border: 1px solid rgba(2, 132, 199, 0.16);
-  box-shadow:
-    0 14px 30px -12px rgba(15, 23, 42, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-
-#weatherMainCard.weather-night-theme {
-  background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.16), transparent 45%),
-              linear-gradient(170deg, #0b1324 0%, #111c33 55%, #0f172a 100%);
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  color: #f8fafc;
-  box-shadow:
-    0 18px 36px -14px rgba(2, 6, 23, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-
-#weatherMainCard .weather-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding-bottom: 12px;
-  margin-bottom: 14px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
-}
-
+/* 1. Boxed look తీసేసి Clean 2-Column Hero Layout */
 #weatherMainCard .weather-main-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.28fr);
   gap: 12px;
-  align-items: stretch;
+  align-items: center;
   margin-bottom: 14px;
 }
 
-#weatherMainCard .weather-temp-block {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 12px;
-  border-radius: 16px;
+#weatherMainCard .weather-temp-block,
+#weatherMainCard .weather-stats-list {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 2px 0 !important;
   min-width: 0;
-  background: rgba(255, 255, 255, 0.65);
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
 
-#weatherMainCard.weather-night-theme .weather-temp-block {
-  background: rgba(15, 23, 42, 0.58);
-  border-color: rgba(148, 163, 184, 0.16);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-}
-
+/* 2. కుడివైపు 5 Stats: Label & Value మధ్య గ్యాప్ + Clean Right Align */
 #weatherMainCard .weather-stats-list {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 5px;
-  padding: 12px;
-  border-radius: 16px;
-  min-width: 0;
-  font-size: clamp(11px, 2.9vw, 12.5px);
-  line-height: 1.45;
+  gap: 7px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+#weatherMainCard .weather-stats-list > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
   text-align: right;
-  background: rgba(255, 255, 255, 0.65);
-  border: 1px solid rgba(148, 163, 184, 0.18);
 }
 
-#weatherMainCard.weather-night-theme .weather-stats-list {
-  background: rgba(15, 23, 42, 0.58);
-  border-color: rgba(148, 163, 184, 0.16);
-  color: #e2e8f0;
+#weatherMainCard .weather-stats-list strong {
+  white-space: nowrap;
+  font-weight: 700;
 }
 
+/* 3. Bulletin Voice Button (📢) Clipping Fix */
+#weatherMainCard .bulletin-voice-circle {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  padding: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  line-height: 1;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+#weatherMainCard .agri-bulletin-header-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* చాలా ఇరుకైన స్క్రీన్లలో (359px కంటే తక్కువ) */
 @media (max-width: 359px) {
   #weatherMainCard .weather-main-row {
     grid-template-columns: 1fr;
+    align-items: start;
   }
-  #weatherMainCard .weather-stats-list {
+  #weatherMainCard .weather-stats-list > div {
+    justify-content: flex-start;
+    gap: 6px;
     text-align: left;
   }
 }
