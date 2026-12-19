@@ -1,19 +1,41 @@
 // menu/menu.js
 
+function agriMenuToast(message, type = "info") {
+  if (typeof window.showAgriToast === "function") {
+    window.showAgriToast(message, type);
+  }
+}
+
+function agriMenuAlert(message, title = "AgriConnect", variant = null) {
+  if (typeof window.showAgriAlert === "function") {
+    window.showAgriAlert(message, title, variant);
+    return;
+  }
+  alert(message);
+}
+
+async function agriMenuConfirm(message, variant = "warning") {
+  if (typeof window.showAgriConfirm === "function") {
+    return await window.showAgriConfirm(message, variant);
+  }
+  return confirm(message);
+}
+
 // 1. Drawer open & close handlers
-//1.1 open drawer agri menu 
 window.openAgriMenu = function() {
   const overlay = document.getElementById('agriMenuOverlay');
   const panel = document.getElementById('agriDrawerPanel');
 
-  // లాగిన్ స్టేటస్ ఆధారంగా Logout ఆప్షన్ చూపించడం / దాచడం
   const logoutItem = document.getElementById('drawerLogoutNavItem');
   const isLoggedIn = Boolean(window.AppState?.isLoggedIn || localStorage.getItem('agri_user_profile'));
   if (logoutItem) {
     logoutItem.classList.toggle('is-hidden', !isLoggedIn);
   }
 
-  // మెనూ ఓపెన్ చేసిన ప్రతిసారీ నోటిఫికేషన్ స్టేటస్ అప్‌డేట్ చేయడం
+  if (window.AgriSettings && typeof window.AgriSettings.syncMenuVisibility === 'function') {
+    window.AgriSettings.syncMenuVisibility();
+  }
+
   if (typeof window.updateDrawerNotificationStatus === 'function') {
     window.updateDrawerNotificationStatus();
   }
@@ -26,7 +48,6 @@ window.openAgriMenu = function() {
   }
 };
 
-//1.2 close drawer agri menu 
 window.closeAgriMenu = function() {
   const overlay = document.getElementById('agriMenuOverlay');
   const panel = document.getElementById('agriDrawerPanel');
@@ -101,7 +122,6 @@ const bottomSheetData = {
       </div>
     `
   },
-
   subscription: {
     title: "👑 AgriConnect Pro ప్లాన్స్",
     html: `
@@ -109,7 +129,6 @@ const bottomSheetData = {
       <h5>🌾 రైతులకు ప్రత్యేక ప్రీమియం సేవలు</h5>
       <p>మీ సాగు మరియు వ్యాపారాన్ని మరింత వేగంగా విస్తరించడానికి మీకు నచ్చిన ప్లాన్‌ను ఎంచుకోండి:</p>
 
-      <!-- 1. Free Plan -->
       <div style="border:1.5px solid #cbd5e1; border-radius:12px; padding:12px; margin-bottom:12px; background:#f8fafc;">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <b style="font-size:15px; color:#1e293b;">🌱 ఉచిత ప్లాన్ (Free)</b>
@@ -122,7 +141,6 @@ const bottomSheetData = {
         </ul>
       </div>
 
-      <!-- 2. Monthly Pro Plan -->
       <div style="border:1.5px solid #16a34a; border-radius:12px; padding:13px; margin-bottom:12px; background:#f0fdf4;">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <b style="font-size:15.5px; color:#166534;">🌿 నెలవారీ ప్రో ప్లాన్ (Monthly)</b>
@@ -141,7 +159,6 @@ const bottomSheetData = {
         </a>
       </div>
 
-      <!-- 3. Yearly Pro Plan (Best Value) -->
       <div style="border:2px solid #f59e0b; border-radius:12px; padding:14px; background:linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); position:relative;">
         <div style="display:inline-block; background:#d97706; color:#fff; font-size:11px; font-weight:800; padding:2px 8px; border-radius:6px; margin-bottom:6px;">
           ⭐ అత్యధిక ఆదా (BEST VALUE - 58% OFF)
@@ -167,7 +184,6 @@ const bottomSheetData = {
       </div>
     `
   },
-
   feedback: {
     title: "💬 Feedback (మీ అభిప్రాయం)",
     html: `
@@ -193,7 +209,6 @@ const bottomSheetData = {
       </div>
     `
   },
-
   ticket: {
     title: "🎫 Raise Ticket (సమస్య తెలపండి)",
     html: `
@@ -234,7 +249,6 @@ window.openMenuBottomPopup = function(key) {
   titleEl.innerText = data.title;
   bodyEl.innerHTML = data.html;
 
-  // Subscription ఓపెన్ చేసినప్పుడు లాగిన్ అయితేనే వాలెట్ నిల్వ & Pro స్టేటస్ చూపించడం
   if (key === 'subscription') {
     const statusBanner = document.getElementById('proActiveStatusBanner');
     let user = window.AppState?.userProfile;
@@ -267,7 +281,6 @@ window.openMenuBottomPopup = function(key) {
     }
   }
 
-  // Raise Ticket ఓపెన్ చేసినప్పుడు లాగిన్ అయిన యూజర్ వివరాలు ఆటోమేటిక్‌గా నింపడం
   if (key === 'ticket') {
     let user = window.AppState?.userProfile;
     if (!user) {
@@ -288,7 +301,7 @@ window.openMenuBottomPopup = function(key) {
   document.body.classList.add('modal-open-freeze');
 };
 
-window.closeMenuBottomPopup = function(e) {
+window.closeMenuBottomPopup = function() {
   const overlay = document.getElementById('agriBottomPopupOverlay');
   if (overlay) {
     overlay.classList.remove('active');
@@ -296,7 +309,7 @@ window.closeMenuBottomPopup = function(e) {
   }
 };
 
-// 4. Share App Handler (Native Share / WhatsApp Fallback)
+// 4. Share App Handler
 window.shareAgriConnectApp = async function() {
   window.closeAgriMenu();
   const shareUrl = window.location.origin + window.location.pathname;
@@ -321,7 +334,7 @@ window.shareAgriConnectApp = async function() {
 };
 
 // 5. Logout Handler from Side Menu
-window.handleDrawerLogout = function() {
+window.handleDrawerLogout = async function() {
   window.closeAgriMenu();
 
   if (window.AuthModule && typeof window.AuthModule.logout === 'function') {
@@ -329,7 +342,8 @@ window.handleDrawerLogout = function() {
     return;
   }
 
-  if (!confirm("ఖచ్చితంగా లాగౌట్ అవ్వాలనుకుంటున్నారా?")) return;
+  const confirmed = await agriMenuConfirm("ఖచ్చితంగా లాగౌట్ అవ్వాలనుకుంటున్నారా?", "warning");
+  if (!confirmed) return;
 
   try {
     localStorage.removeItem("agri_user_profile");
@@ -343,6 +357,8 @@ window.handleDrawerLogout = function() {
     window.AppState.currentRole = null;
   }
 
+  agriMenuToast("👋 మీరు లాగౌట్ అయ్యారు.", "info");
+
   if (window.RoleController && typeof window.RoleController.applyUserRoleView === 'function') {
     window.RoleController.applyUserRoleView();
   } else {
@@ -350,7 +366,7 @@ window.handleDrawerLogout = function() {
   }
 };
 
-// 6. Generic Fullscreen App View (Fixed for Farmer, Labour & Provider Dashboards)
+// 6. Generic Fullscreen App View
 window.openDirectAppView = function(containerId, title, icon, requiresAuth = false, roleType = 'FARMER') {
   if (requiresAuth && window.AuthModule && !window.AuthModule.isLoggedIn()) {
     window.closeAgriMenu();
@@ -422,7 +438,7 @@ window.closeDirectAppView = function(containerId) {
   }
 };
 
-// 7. Submit Feedback to Firebase Firestore (With User Phone & Role)
+// 7. Submit Feedback
 window.submitAgriFeedback = async function() {
   const rating = document.getElementById('fbRatingSelect')?.value || '5';
   const activeUser = (window.AppState && window.AppState.userProfile) ? window.AppState.userProfile : null;
@@ -439,7 +455,7 @@ window.submitAgriFeedback = async function() {
   const btn = document.getElementById('fbSubmitBtn');
 
   if (!message) {
-    alert("దయచేసి మీ అభిప్రాయం లేదా సూచనను రాయండి.");
+    agriMenuAlert("దయచేసి మీ అభిప్రాయం లేదా సూచనను రాయండి.", "AgriConnect", "warning");
     return;
   }
 
@@ -459,11 +475,11 @@ window.submitAgriFeedback = async function() {
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
     }
-    alert("ధన్యవాదాలు! మీ అభిప్రాయం విజయవంతంగా నమోదైంది.");
     window.closeMenuBottomPopup();
+    agriMenuToast("🙏 ధన్యవాదాలు! మీ అభిప్రాయం నమోదైంది.", "success");
   } catch (err) {
     console.error("Feedback submit error:", err);
-    alert("క్షమించండి, పంపడంలో సమస్య వచ్చింది. మళ్ళీ ప్రయత్నించండి.");
+    agriMenuAlert("క్షమించండి, పంపడంలో సమస్య వచ్చింది. మళ్ళీ ప్రయత్నించండి.", "AgriConnect", "error");
     if (btn) {
       btn.disabled = false;
       btn.innerText = "📤 అభిప్రాయం పంపండి (Submit)";
@@ -471,7 +487,7 @@ window.submitAgriFeedback = async function() {
   }
 };
 
-// 8. Submit Support Ticket to Firebase Firestore (support_tickets)
+// 8. Submit Support Ticket
 window.submitAgriTicket = async function() {
   const category = document.getElementById('tktCategorySelect')?.value || 'General';
   const nameInput = document.getElementById('tktUserName')?.value.trim();
@@ -492,11 +508,11 @@ window.submitAgriTicket = async function() {
   const finalRole = rawRole.includes('LABOUR') ? 'LABOUR' : (rawRole.includes('PROVIDER') ? 'PROVIDER' : 'FARMER');
 
   if (!finalPhone || finalPhone.length !== 10 || !/^[0-9]{10}$/.test(finalPhone)) {
-    alert("దయచేసి సరైన 10 అంకెల మొబైల్ నంబర్ నమోదు చేయండి.");
+    agriMenuAlert("దయచేసి సరైన 10 అంకెల మొబైల్ నంబర్ నమోదు చేయండి.", "AgriConnect", "warning");
     return;
   }
   if (!message) {
-    alert("దయచేసి మీ సమస్య వివరాలను రాయండి.");
+    agriMenuAlert("దయచేసి మీ సమస్య వివరాలను రాయండి.", "AgriConnect", "warning");
     return;
   }
 
@@ -517,11 +533,11 @@ window.submitAgriTicket = async function() {
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
     }
-    alert("✅ మీ టికెట్ విజయవంతంగా నమోదైంది! అడ్మిన్ త్వరలో పరిష్కరిస్తారు.");
     window.closeMenuBottomPopup();
+    agriMenuToast("✅ మీ టికెట్ నమోదైంది! అడ్మిన్ త్వరలో పరిష్కరిస్తారు.", "success");
   } catch (err) {
     console.error("Ticket submit error:", err);
-    alert("క్షమించండి, టికెట్ పంపడంలో సమస్య వచ్చింది. మళ్ళీ ప్రయత్నించండి.");
+    agriMenuAlert("క్షమించండి, టికెట్ పంపడంలో సమస్య వచ్చింది. మళ్ళీ ప్రయత్నించండి.", "AgriConnect", "error");
     if (btn) {
       btn.disabled = false;
       btn.innerText = "🎫 టికెట్ పంపండి (Submit Ticket)";
@@ -529,7 +545,7 @@ window.submitAgriTicket = async function() {
   }
 };
 
-// 9. notifications baton function 
+// 9. Notifications status
 window.updateDrawerNotificationStatus = function () {
   const iconEl = document.getElementById("drawer-notif-icon");
   const subEl = document.getElementById("drawer-notif-sub");
@@ -555,16 +571,13 @@ window.handleDrawerNotificationClick = async function () {
   window.updateDrawerNotificationStatus();
 };
 
-setTimeout(window.updateDrawerNotificationStatus, 1000);
-
-// 10. ==================== ACCOUNT SETTINGS (Synced with auth.js & AppState) ====================
+// 10. ACCOUNT SETTINGS (Synced with auth.js & AppState)
 (function () {
   "use strict";
 
   const AgriSettings = {
     pendingPhotoBase64: null,
 
-    // 1. auth.js లోని AppState & agri_user_profile నుండి అసలు యూజర్ తీసుకోవడం
     getCurrentUser() {
       if (window.AppState && window.AppState.isLoggedIn && window.AppState.userProfile) {
         return window.AppState.userProfile;
@@ -579,7 +592,6 @@ setTimeout(window.updateDrawerNotificationStatus, 1000);
       return null;
     },
 
-    // లాగిన్ అయితేనే మెనూలో Settings చూపించడం
     syncMenuVisibility() {
       const settingsItem = document.getElementById("drawerSettingsNavItem");
       if (!settingsItem) return;
@@ -587,13 +599,12 @@ setTimeout(window.updateDrawerNotificationStatus, 1000);
       settingsItem.style.setProperty("display", loggedIn ? "flex" : "none", "important");
     },
 
-    // 2. సెట్టింగ్స్ బాటమ్ పాప్-అప్ తెరవడం
     async open() {
       if (typeof window.closeAgriMenu === "function") window.closeAgriMenu();
 
       const localUser = this.getCurrentUser();
       if (!localUser || !localUser.phone) {
-        alert("🔒 సెట్టింగ్స్ తెరవడానికి ముందుగా మీ ఖాతాలోకి లాగిన్ అవ్వండి.");
+        agriMenuAlert("🔒 సెట్టింగ్స్ తెరవడానికి ముందుగా మీ ఖాతాలోకి లాగిన్ అవ్వండి.", "AgriConnect", "warning");
         return;
       }
 
@@ -633,7 +644,6 @@ setTimeout(window.updateDrawerNotificationStatus, 1000);
 
       bodyEl.innerHTML = `
         <div style="display:flex;flex-direction:column;gap:14px;padding-bottom:10px;">
-          <!-- 1. PROFILE SETTINGS -->
           <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:14px;">
             <div style="font-size:14px;font-weight:800;color:#1b5e20;margin-bottom:10px;">👤 ప్రొఫైల్ వివరాలు (${roleLabel})</div>
 
@@ -662,7 +672,6 @@ setTimeout(window.updateDrawerNotificationStatus, 1000);
             </button>
           </div>
 
-          <!-- 2. PIN CHANGE -->
           <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:14px;">
             <div style="font-size:14px;font-weight:800;color:#0369a1;margin-bottom:10px;">🔐 4-డిజిట్ లాగిన్ PIN మార్పు</div>
 
@@ -682,7 +691,6 @@ setTimeout(window.updateDrawerNotificationStatus, 1000);
       `;
     },
 
-    // 3. ఫోటో కంప్రెస్ చేయడం
     handlePhotoSelect(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
@@ -717,11 +725,9 @@ setTimeout(window.updateDrawerNotificationStatus, 1000);
       reader.readAsDataURL(file);
     },
 
-    // 4. డ్యాష్‌బోర్డ్ ప్రొఫైల్ కార్డ్‌లోని నీలిరంగు 👤 సర్కిల్‌లో ఫోటో వేయడం
     applyAvatarPhoto(photo) {
       if (!photo) return;
 
-      // తెలిసిన IDs / Classes
       document.querySelectorAll("#profileAvatar, #userAvatar, #userAvatarImg, #loggedUserPhoto, #profileAvatarPlaceholder, .profile-avatar, .user-avatar")
         .forEach((el) => {
           if (el.tagName === "IMG") {
@@ -734,7 +740,6 @@ setTimeout(window.updateDrawerNotificationStatus, 1000);
           }
         });
 
-      // "లాగౌట్" బటన్ ఉన్న ప్రొఫైల్ కార్డ్ లోని నీలిరంగు సర్కిల్ అవతార్‌ను పట్టుకుని ఫోటో వేయడం
       const logoutBtn = Array.from(document.querySelectorAll("button")).find((b) => /లాగౌట్|logout/i.test(b.textContent));
       if (logoutBtn) {
         let card = logoutBtn.parentElement;
@@ -761,18 +766,17 @@ setTimeout(window.updateDrawerNotificationStatus, 1000);
       }
     },
 
-    // 5. ప్రొఫైల్ సేవ్ చేయడం (AppState + localStorage + Firestore + Live UI)
     async saveProfile(phone) {
       const name = (document.getElementById("setNameInput")?.value || "").trim();
       const village = (document.getElementById("setVillageInput")?.value || "").trim();
       const btn = document.getElementById("btnSaveProfileSet");
 
       if (!name) {
-        alert("⚠️ దయచేసి మీ పేరు నమోదు చేయండి.");
+        agriMenuAlert("⚠️ దయచేసి మీ పేరు నమోదు చేయండి.", "AgriConnect", "warning");
         return;
       }
       if (!village) {
-        alert("⚠️ దయచేసి మీ గ్రామం పేరు నమోదు చేయండి.");
+        agriMenuAlert("⚠️ దయచేసి మీ గ్రామం పేరు నమోదు చేయండి.", "AgriConnect", "warning");
         return;
       }
 
@@ -791,38 +795,33 @@ setTimeout(window.updateDrawerNotificationStatus, 1000);
           updatedProfile.photoUrl = this.pendingPhotoBase64;
         }
 
-        // A. Firestore 'users/{phone}' లో సేవ్ చేయడం
         if (window.AgriDB && typeof window.AgriDB.saveRecord === "function") {
           await window.AgriDB.saveRecord("users", updatedProfile, String(phone));
         } else if (window.db && window.db.collection) {
           await window.db.collection("users").doc(String(phone)).set(updatedProfile, { merge: true });
         }
 
-        // B. auth.js లోని AppState & localStorage అప్‌డేట్ చేయడం
         if (window.AppState) {
           window.AppState.userProfile = updatedProfile;
         }
         localStorage.setItem("agri_user_profile", JSON.stringify(updatedProfile));
         localStorage.setItem("agri_last_user", JSON.stringify(updatedProfile));
 
-        // C. డ్యాష్‌బోర్డ్ కార్డ్ & ఫారమ్ రీఫ్రెష్ చేయడం + ఫోటో అప్లై చేయడం
         if (typeof window.applyUserRoleView === "function") {
           window.applyUserRoleView();
         }
         setTimeout(() => this.applyAvatarPhoto(updatedProfile.photo), 120);
 
-        if (typeof window.closeMenuBottomPopup === "function") window.closeMenuBottomPopup(null);
-        if (window.showAgriToast) window.showAgriToast("✅ ప్రొఫైల్ వివరాలు & ఫోటో విజయవంతంగా అప్‌డేట్ అయ్యాయి!");
-        else alert("✅ ప్రొఫైల్ వివరాలు విజయవంతంగా అప్‌డేట్ అయ్యాయి!");
+        if (typeof window.closeMenuBottomPopup === "function") window.closeMenuBottomPopup();
+        agriMenuToast("✅ ప్రొఫైల్ వివరాలు & ఫోటో విజయవంతంగా అప్‌డేట్ అయ్యాయి!", "success");
       } catch (err) {
         console.error("Save profile error:", err);
-        alert("❌ సేవ్ చేయడంలో లోపం జరిగింది: " + err.message);
+        agriMenuAlert("❌ సేవ్ చేయడంలో లోపం జరిగింది: " + err.message, "AgriConnect", "error");
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = "✅ ప్రొఫైల్ సేవ్ చేయండి"; }
       }
     },
 
-    // 6. 4-డిజిట్ PIN మార్చడం
     async changePin(phone) {
       const oldPin = (document.getElementById("setOldPinInput")?.value || "").trim();
       const newPin = (document.getElementById("setNewPinInput")?.value || "").trim();
@@ -830,15 +829,15 @@ setTimeout(window.updateDrawerNotificationStatus, 1000);
       const btn = document.getElementById("btnSavePinSet");
 
       if (!/^\d{4}$/.test(oldPin) || !/^\d{4}$/.test(newPin)) {
-        alert("⚠️ పాత మరియు కొత్త PIN రెండూ 4 అంకెలు (0-9) ఉండాలి.");
+        agriMenuAlert("⚠️ పాత మరియు కొత్త PIN రెండూ 4 అంకెలు (0-9) ఉండాలి.", "AgriConnect", "warning");
         return;
       }
       if (newPin !== confirmPin) {
-        alert("⚠️ కొత్త PIN మరియు నిర్ధారణ PIN ఒకేలా లేవు!");
+        agriMenuAlert("⚠️ కొత్త PIN మరియు నిర్ధారణ PIN ఒకేలా లేవు!", "AgriConnect", "warning");
         return;
       }
       if (oldPin === newPin) {
-        alert("⚠️ పాత PIN మరియు కొత్త PIN వేర్వేరుగా ఉండాలి.");
+        agriMenuAlert("⚠️ పాత PIN మరియు కొత్త PIN వేర్వేరుగా ఉండాలి.", "AgriConnect", "warning");
         return;
       }
 
@@ -848,12 +847,12 @@ setTimeout(window.updateDrawerNotificationStatus, 1000);
         const docRef = window.db.collection("users").doc(String(phone));
         const snap = await docRef.get();
         if (!snap.exists) {
-          alert("❌ యూజర్ ఖాతా కనుగొనబడలేదు.");
+          agriMenuAlert("❌ యూజర్ ఖాతా కనుగొనబడలేదు.", "AgriConnect", "error");
           return;
         }
 
         if (String(snap.data().pin || "") !== oldPin) {
-          alert("❌ మీరు నమోదు చేసిన పాత PIN తప్పు!");
+          agriMenuAlert("❌ మీరు నమోదు చేసిన పాత PIN తప్పు!", "AgriConnect", "error");
           return;
         }
 
@@ -862,7 +861,6 @@ setTimeout(window.updateDrawerNotificationStatus, 1000);
           updatedAt: new Date().toISOString(),
         });
 
-        // AppState & localStorage లో కూడా కొత్త PIN అప్‌డేట్ చేయడం
         const cur = this.getCurrentUser();
         if (cur) {
           cur.pin = newPin;
@@ -875,12 +873,11 @@ setTimeout(window.updateDrawerNotificationStatus, 1000);
         document.getElementById("setNewPinInput").value = "";
         document.getElementById("setConfirmPinInput").value = "";
 
-        if (typeof window.closeMenuBottomPopup === "function") window.closeMenuBottomPopup(null);
-        if (window.showAgriToast) window.showAgriToast("🔑 కొత్త 4-డిజిట్ PIN విజయవంతంగా మార్చబడింది!");
-        else alert("🔑 కొత్త 4-డిజిట్ PIN విజయవంతంగా మార్చబడింది!");
+        if (typeof window.closeMenuBottomPopup === "function") window.closeMenuBottomPopup();
+        agriMenuToast("🔑 కొత్త 4-డిజిట్ PIN విజయవంతంగా మార్చబడింది!", "success");
       } catch (err) {
         console.error("Change PIN error:", err);
-        alert("❌ PIN మార్చడంలో లోపం జరిగింది: " + err.message);
+        agriMenuAlert("❌ PIN మార్చడంలో లోపం జరిగింది: " + err.message, "AgriConnect", "error");
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = "🔑 కొత్త PIN మార్చండి"; }
       }
@@ -889,16 +886,15 @@ setTimeout(window.updateDrawerNotificationStatus, 1000);
 
   window.AgriSettings = AgriSettings;
 
-  // పేజీ లోడ్/రీఫ్రెష్ అయిన ప్రతిసారీ సేవ్ అయిన ఫోటోను డ్యాష్‌బోర్డ్ కార్డ్ పై ఉంచడం
   function initSettingsHooks() {
     AgriSettings.syncMenuVisibility();
+    window.updateDrawerNotificationStatus();
 
     const u = AgriSettings.getCurrentUser();
     if (u && (u.photo || u.photoUrl)) {
       AgriSettings.applyAvatarPhoto(u.photo || u.photoUrl);
     }
 
-    // applyUserRoleView రన్ అయిన ప్రతిసారీ ఫోటో రీ-అప్లై చేయడం
     if (typeof window.applyUserRoleView === "function" && !window.applyUserRoleView._photoWrapped) {
       const origFn = window.applyUserRoleView;
       window.applyUserRoleView = function (...args) {
@@ -912,13 +908,13 @@ setTimeout(window.updateDrawerNotificationStatus, 1000);
       };
       window.applyUserRoleView._photoWrapped = true;
     }
-
-    setInterval(() => AgriSettings.syncMenuVisibility(), 800);
   }
 
+  window.addEventListener("agri:menu-mounted", initSettingsHooks);
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(initSettingsHooks, 300));
+    document.addEventListener("DOMContentLoaded", () => setTimeout(initSettingsHooks, 200));
   } else {
-    setTimeout(initSettingsHooks, 300);
+    setTimeout(initSettingsHooks, 200);
   }
 })();
