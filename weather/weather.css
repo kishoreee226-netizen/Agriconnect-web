@@ -772,7 +772,7 @@ body.monsoon-dark-sky {
 }
 
 /* patch of weather vertical*/
-..weather-main-row {
+.weather-main-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
   gap: 12px;
