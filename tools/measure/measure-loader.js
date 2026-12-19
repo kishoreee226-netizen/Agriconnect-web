@@ -1,17 +1,22 @@
 // tools/measure/measure-loader.js
 (async function initMeasureSubModule() {
+  if (window.__AGRI_MEASURE_LOADER_RUNNING__) return;
+  window.__AGRI_MEASURE_LOADER_RUNNING__ = true;
+
   const dir = 'tools/measure/';
 
-  if (!document.getElementById('measure-style')) {
-    const link = document.createElement('link');
-    link.id = 'measure-style';
-    link.rel = 'stylesheet';
-    link.href = `${dir}measure.css?v=${Date.now()}`;
-    document.head.appendChild(link);
-  }
-
   try {
-    const res = await fetch(`${dir}measure.html?v=${Date.now()}`);
+    // 1. Load CSS without hardcoded/timestamp ?v= query
+    if (!document.getElementById('measure-style') && !document.querySelector('link[href*="measure/measure.css"]')) {
+      const link = document.createElement('link');
+      link.id = 'measure-style';
+      link.rel = 'stylesheet';
+      link.href = `${dir}measure.css`;
+      (document.head || document.documentElement).appendChild(link);
+    }
+
+    // 2. Fetch template with SW-friendly no-cache
+    const res = await fetch(`${dir}measure.html`, { cache: 'no-cache' });
     if (res.ok) {
       const htmlText = await res.text();
       const tempDiv = document.createElement('div');
@@ -30,12 +35,29 @@
         modalSlot.innerHTML = '';
         modalSlot.appendChild(panelContent);
       }
+    }
 
+    // 3. Load measure.js once
+    if (!document.getElementById('measure-script')) {
       const script = document.createElement('script');
-      script.src = `${dir}measure.js?v=${Date.now()}`;
-      document.body.appendChild(script);
+      script.id = 'measure-script';
+      script.src = `${dir}measure.js`;
+      script.onload = () => {
+        if (!window.__AGRI_MEASURE_CLOSE_HOOK__) {
+          window.__AGRI_MEASURE_CLOSE_HOOK__ = true;
+          document.addEventListener('visibilitychange', () => {
+            if (document.hidden && window.gpsWatchId && navigator.geolocation) {
+              navigator.geolocation.clearWatch(window.gpsWatchId);
+              window.gpsWatchId = null;
+            }
+          });
+        }
+      };
+      (document.body || document.documentElement).appendChild(script);
     }
   } catch (err) {
     console.error('Measure tool component load failed:', err);
+  } finally {
+    window.__AGRI_MEASURE_LOADER_RUNNING__ = false;
   }
 })();
