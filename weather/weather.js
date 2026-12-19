@@ -1,11 +1,21 @@
 // weather/weather.js - Modular Weather Logic (Micro-Accurate GPS, Global Timezone Arc & Rain Mode)
 
+function setElText(id, text) {
+  const el = document.getElementById(id);
+  if (el) el.innerText = text;
+}
+
+function setElHtml(id, html) {
+  const el = document.getElementById(id);
+  if (el) el.innerHTML = html;
+}
+
 function getDynamicWindDir(deg) {
   const dirs = [
     "ఉత్తరం (N)", "ఈశాన్యం (NE)", "తూర్పు (E)", "ఆగ్నేయం (SE)",
     "దక్షిణం (S)", "నైరుతి (SW)", "పడమర (W)", "వాయవ్యం (NW)"
   ];
-  return dirs[Math.round(deg / 45) % 8];
+  return dirs[Math.round((Number(deg) || 0) / 45) % 8];
 }
 
 function getDynamicMoonPhase(date) {
@@ -17,14 +27,14 @@ function getDynamicMoonPhase(date) {
     year--;
     month += 12;
   }
-  let a = Math.floor(year / 100);
-  let b = Math.floor(a / 4);
-  let c = 2 - a + b;
-  let e = Math.floor(365.25 * (year + 4716));
-  let f = Math.floor(30.6001 * (month + 1));
-  let jd = c + day + e + f - 1524.5;
-  let cycles = (jd - 2451549.5) / 29.53058770576;
-  let phase = cycles - Math.floor(cycles);
+  const a = Math.floor(year / 100);
+  const b = Math.floor(a / 4);
+  const c = 2 - a + b;
+  const e = Math.floor(365.25 * (year + 4716));
+  const f = Math.floor(30.6001 * (month + 1));
+  const jd = c + day + e + f - 1524.5;
+  const cycles = (jd - 2451549.5) / 29.53058770576;
+  const phase = cycles - Math.floor(cycles);
 
   if (phase < 0.03 || phase > 0.97) return { icon: "🌑", name: "అమావాస్య" };
   if (phase < 0.22) return { icon: "🌒", name: "శుక్ల పాడ్యమి / చంద్రకళ" };
@@ -72,14 +82,24 @@ function getAccuratePhoneGPS() {
   });
 }
 
+async function fetchWithTimeout(url, timeoutMs = 7000) {
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    return await fetch(url, controller ? { signal: controller.signal } : undefined);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 async function fetchAccurateAreaName(lat, lon) {
   try {
     const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&accept-language=te,en`;
-    const res = await fetch(url);
-    if (res.ok) {
+    const res = await fetchWithTimeout(url, 6000);
+    if (res && res.ok) {
       const d = await res.json();
       const rawParts = (d.display_name || "").split(",").map(s => s.trim()).filter(Boolean);
-      let cleanParts = [];
+      const cleanParts = [];
       for (const part of rawParts) {
         const lower = part.toLowerCase();
         if (
@@ -105,7 +125,7 @@ async function fetchAccurateAreaName(lat, lon) {
 
 window.renderWeatherWidget = async function() {
   const mainCard = document.getElementById("weatherMainCard");
-  if (!mainCard) return; // Template ఇంకా లోడ్ కాకపోతే loader కాల్ చేస్తుంది
+  if (!mainCard) return;
 
   const loadingBox = document.getElementById("weatherLoadingBox");
   const errorBox = document.getElementById("weatherErrorBox");
@@ -136,38 +156,35 @@ window.renderWeatherWidget = async function() {
     const apiUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=${currentVars}&daily=${dailyVars}&timezone=auto`;
 
     const [weatherRes, placeDisplay] = await Promise.all([
-      fetch(apiUrl),
+      fetchWithTimeout(apiUrl, 9000),
       fetchAccurateAreaName(lat, lon)
     ]);
 
-    if (!weatherRes.ok) throw new Error("సర్వర్ నుంచి వాతావరణ సమాచారం రాలేదు.");
+    if (!weatherRes || !weatherRes.ok) throw new Error("సర్వర్ నుంచి వాతావరణ సమాచారం రాలేదు.");
     const data = await weatherRes.json();
 
-    const c = data.current;
-    const d = data.daily;
+    const c = data.current || {};
+    const d = data.daily || {};
     const isDay = c.is_day === 1;
 
-    // Live Rain Detection
     if (Number(c.rain || 0) > 0.1) {
       window.startLiveRainEffect(40);
     } else {
       window.stopLiveRainEffect();
     }
 
-    // Theme Switch
-    mainCard.className = `weather-card ${isDay ? 'weather-day-theme' : 'weather-night-theme'}`;
+    mainCard.className = `weather-card ${isDay ? "weather-day-theme" : "weather-night-theme"}`;
 
-    // Digital Time & Moon
     const now = new Date();
     const targetTz = data.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const liveClock = now.toLocaleTimeString('en-US', {
-      timeZone: targetTz, hour: 'numeric', minute: '2-digit', hour12: true
+    const liveClock = now.toLocaleTimeString("en-US", {
+      timeZone: targetTz, hour: "numeric", minute: "2-digit", hour12: true
     });
 
     const moon = getDynamicMoonPhase(now);
     const weatherCond = parseDynamicWMO(c.weather_code, isDay);
-    const temp = Math.round(c.temperature_2m);
-    const humidity = Math.round(c.relative_humidity_2m);
+    const temp = Math.round(c.temperature_2m ?? 0);
+    const humidity = Math.round(c.relative_humidity_2m ?? 0);
     const windSpeed = Number(c.wind_speed_10m || 0).toFixed(1);
     const windGusts = Number(c.wind_gusts_10m || c.wind_speed_10m || 0).toFixed(1);
     const windDir = getDynamicWindDir(c.wind_direction_10m || 0);
@@ -180,28 +197,26 @@ window.renderWeatherWidget = async function() {
     const et0 = c.et0_fao_evapotranspiration != null ? Number(c.et0_fao_evapotranspiration).toFixed(1) : "0.0";
     const vpd = c.vapour_pressure_deficit != null ? Number(c.vapour_pressure_deficit).toFixed(2) : "0.00";
     const solarPow = Math.round(c.shortwave_radiation_instant || 0);
-    const rainProb = (d && d.precipitation_probability_max) ? d.precipitation_probability_max[0] : 0;
+    const rainProb = d.precipitation_probability_max ? (d.precipitation_probability_max[0] ?? 0) : 0;
     const currentRainRate = Number(c.precipitation || c.rain || 0).toFixed(1);
     const uvDesc = (c.uv_index || 0) >= 8 ? "చాలా ఎక్కువ" : ((c.uv_index || 0) >= 5 ? "మధ్యస్థం" : "తక్కువ");
 
-    // Populate Header & Main Stats
-    document.getElementById("wTempVal").innerText = `${temp}°C`;
-    document.getElementById("wDigitalClock").innerText = `🕒 ${liveClock}`;
-    document.getElementById("wStatusSub").innerText = weatherCond.text;
-    document.getElementById("wMainWmoIcon").innerText = weatherCond.icon;
-    document.getElementById("wMoonIcon").innerText = moon.icon;
-    document.getElementById("wMoonName").innerText = moon.name;
+    setElText("wTempVal", `${temp}°C`);
+    setElText("wDigitalClock", `🕒 ${liveClock}`);
+    setElText("wStatusSub", weatherCond.text);
+    setElText("wMainWmoIcon", weatherCond.icon);
+    setElText("wMoonIcon", moon.icon);
+    setElText("wMoonName", moon.name);
 
-    document.getElementById("wWindSpeed").innerText = `${windSpeed} km/h`;
-    document.getElementById("wWindDir").innerText = windDir;
-    document.getElementById("wHumidity").innerText = `${humidity}%`;
-    document.getElementById("wRainProb").innerText = `${rainProb}% (${currentRainRate} mm)`;
-    document.getElementById("wUvIndex").innerText = `${c.uv_index || 0} (${uvDesc})`;
-    document.getElementById("wFooterLoc").innerText = placeDisplay;
+    setElText("wWindSpeed", `${windSpeed} km/h`);
+    setElText("wWindDir", windDir);
+    setElText("wHumidity", `${humidity}%`);
+    setElText("wRainProb", `${rainProb}% (${currentRainRate} mm)`);
+    setElText("wUvIndex", `${c.uv_index || 0} (${uvDesc})`);
+    setElText("wFooterLoc", placeDisplay);
 
-    // Populate Agri Bulletins
-    let agriBulletins = [];
-    if (Number(currentRainRate) > 0 || c.weather_code >= 51 || rainProb >= 60) {
+    const agriBulletins = [];
+    if (Number(currentRainRate) > 0 || (c.weather_code || 0) >= 51 || rainProb >= 60) {
       agriBulletins.push(`⚠️ <b>స్ప్రేయింగ్:</b> వర్షం పడే అవకాశం ఉంది (${rainProb}% - ${currentRainRate} mm). పిచికారీ వెంటనే ఆపండి.`);
     } else if (Number(windSpeed) > 18 || Number(windGusts) > 25) {
       agriBulletins.push(`⚠️ <b>స్ప్రేయింగ్:</b> ఈదురుగాలులు అధికంగా ఉన్నాయి (${windGusts} km/h). పిచికారీ కాసేపు ఆపండి!`);
@@ -223,45 +238,37 @@ window.renderWeatherWidget = async function() {
       agriBulletins.push(`💧 <b>నీటిపారుదల:</b> నేలలో తేమ సాధారణ సమతుల్యంగా ఉంది.`);
     }
 
-    if (c.relative_humidity_2m > 80) {
+    if ((c.relative_humidity_2m || 0) > 80) {
       agriBulletins.push(`🔬 <b>తెగుళ్ల ముప్పు:</b> గాలిలో తేమ శాతం ఎక్కువ (${c.relative_humidity_2m}%). బూజు, శిలీంధ్ర తెగుళ్లు ఆశించే అవకాశం ఉంది.`);
     } else {
       agriBulletins.push(`🔬 <b>తెగుళ్ల ముప్పు:</b> వాతావరణంలో తెగుళ్ల ప్రభావం సాధారణ స్థాయిలోనే ఉంది.`);
     }
 
-    const bulletinList = document.getElementById("wAgriBulletinList");
-    if (bulletinList) {
-      bulletinList.innerHTML = agriBulletins.map(b => `<li class="agri-bulletin-row">${b}</li>`).join("");
-    }
+    setElHtml("wAgriBulletinList", agriBulletins.map(b => `<li class="agri-bulletin-row">${b}</li>`).join(""));
 
-    // Populate Drawer Soil Cards
-    document.getElementById("wSoilTop").innerText = `${sMoistTop}%`;
-    document.getElementById("wSoilRoot").innerText = `${sMoistRoot}%`;
-    const soilBadgeEl = document.getElementById("wSoilBadge");
-    if (soilBadgeEl) {
-      if (sMoistRoot >= 60) soilBadgeEl.innerHTML = `<span class="badge badge-success">💧 తడి పుష్కలం</span>`;
-      else if (sMoistRoot >= 35) soilBadgeEl.innerHTML = `<span class="badge badge-neutral">🌱 తేమ సాధారణం</span>`;
-      else soilBadgeEl.innerHTML = `<span class="badge badge-danger">⚠️ నేల ఆరిపోయింది</span>`;
-    }
-    document.getElementById("wSoilSub").innerText = `${sMoistSub}%`;
-    document.getElementById("wSoilTemp").innerText = `${soilTemp}°C`;
-    document.getElementById("wEt0").innerText = `${et0} mm/రోజు`;
-    document.getElementById("wSolarPow").innerText = `${solarPow} W/m²`;
-    document.getElementById("wVpd").innerText = `${vpd} kPa`;
-    document.getElementById("wWindGusts").innerText = `${windGusts} km/h`;
+    setElText("wSoilTop", `${sMoistTop}%`);
+    setElText("wSoilRoot", `${sMoistRoot}%`);
+    if (sMoistRoot >= 60) setElHtml("wSoilBadge", `<span class="badge badge-success">💧 తడి పుష్కలం</span>`);
+    else if (sMoistRoot >= 35) setElHtml("wSoilBadge", `<span class="badge badge-neutral">🌱 తేమ సాధారణం</span>`);
+    else setElHtml("wSoilBadge", `<span class="badge badge-danger">⚠️ నేల ఆరిపోయింది</span>`);
+    setElText("wSoilSub", `${sMoistSub}%`);
+    setElText("wSoilTemp", `${soilTemp}°C`);
+    setElText("wEt0", `${et0} mm/రోజు`);
+    setElText("wSolarPow", `${solarPow} W/m²`);
+    setElText("wVpd", `${vpd} kPa`);
+    setElText("wWindGusts", `${windGusts} km/h`);
 
-    // 4 Days Forecast
     const teluguDays = ["ఆది", "సోమ", "మంగళ", "బుధ", "గురు", "శుక్ర", "శని"];
     let forecastHtml = "";
-    if (d && d.time) {
+    if (Array.isArray(d.time)) {
       for (let i = 1; i <= 4; i++) {
         if (!d.time[i]) break;
         const targetDate = new Date(d.time[i]);
         const dayTitle = i === 1 ? "రేపు" : (i === 2 ? "ఎల్లుండి" : teluguDays[targetDate.getDay()]);
-        const maxT = Math.round(d.temperature_2m_max[i] != null ? d.temperature_2m_max[i] : temp);
-        const minT = Math.round(d.temperature_2m_min[i] != null ? d.temperature_2m_min[i] : (temp - 5));
-        const pMax = d.precipitation_probability_max[i] || 0;
-        const dayWmo = parseDynamicWMO(d.weather_code[i] || 0, true);
+        const maxT = Math.round(d.temperature_2m_max?.[i] != null ? d.temperature_2m_max[i] : temp);
+        const minT = Math.round(d.temperature_2m_min?.[i] != null ? d.temperature_2m_min[i] : (temp - 5));
+        const pMax = d.precipitation_probability_max?.[i] || 0;
+        const dayWmo = parseDynamicWMO(d.weather_code?.[i] || 0, true);
 
         forecastHtml += `
           <div class="forecast-day-card">
@@ -273,33 +280,29 @@ window.renderWeatherWidget = async function() {
         `;
       }
     }
-    const forecastRow = document.getElementById("wForecastRow");
-    if (forecastRow) forecastRow.innerHTML = forecastHtml;
+    setElHtml("wForecastRow", forecastHtml);
 
-    // Main Weather Sun Tracker
-    if (d && d.sunrise && d.sunset) {
+    if (d.sunrise && d.sunset) {
       const formatTime = (isoStr) => {
         if (!isoStr) return "--";
         const dt = new Date(isoStr);
         let h = dt.getHours();
-        const m = dt.getMinutes().toString().padStart(2, '0');
-        const ampm = h >= 12 ? 'PM' : 'AM';
+        const m = dt.getMinutes().toString().padStart(2, "0");
+        const ampm = h >= 12 ? "PM" : "AM";
         h = h % 12 || 12;
         return `${h}:${m} ${ampm}`;
       };
 
       const riseTime = new Date(d.sunrise[0]).getTime();
       const setTime = new Date(d.sunset[0]).getTime();
-      const curTime = new Date().getTime();
+      const curTime = Date.now();
 
-      const riseElem = document.getElementById("main_sunrise");
-      const setElem = document.getElementById("main_sunset");
+      setElText("main_sunrise", `🌅 ${formatTime(d.sunrise[0])}`);
+      setElText("main_sunset", `🌇 ${formatTime(d.sunset[0])}`);
+
       const barElem = document.getElementById("main_sun_bar");
       const cursorElem = document.getElementById("main_sun_cursor");
       const statusElem = document.getElementById("main_sun_status");
-
-      if (riseElem) riseElem.innerText = `🌅 ${formatTime(d.sunrise[0])}`;
-      if (setElem) setElem.innerText = `🌇 ${formatTime(d.sunset[0])}`;
 
       let percent = 0;
       if (curTime < riseTime) {
@@ -320,16 +323,14 @@ window.renderWeatherWidget = async function() {
       if (cursorElem) cursorElem.style.left = `${percent}%`;
     }
 
-    // Show Card & Hide Loaders
     if (loadingBox) loadingBox.style.display = "none";
     if (errorBox) errorBox.style.display = "none";
     mainCard.style.display = "block";
-
   } catch (err) {
     if (loadingBox) loadingBox.style.display = "none";
     mainCard.style.display = "none";
     if (errorBox) {
-      document.getElementById("weatherErrorMsg").innerText = `⚠️ ${err.message}`;
+      setElText("weatherErrorMsg", `⚠️ ${err.message}`);
       errorBox.style.display = "block";
     }
   } finally {
@@ -352,11 +353,12 @@ window.openFarmMapModal = function() {
   modal.style.display = "flex";
 
   setTimeout(() => {
+    if (typeof L === "undefined") return;
     if (!farmMap) {
       farmMap = L.map("leafletMapContainer").setView([17.9689, 79.5941], 13);
-      L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+      L.tileLayer("https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}", {
         maxZoom: 20,
-        subdomains: ['mt0', 'mt1', 'mt2', 'mt3']
+        subdomains: ["mt0", "mt1", "mt2", "mt3"]
       }).addTo(farmMap);
 
       farmMap.on("click", function(e) {
@@ -372,10 +374,12 @@ function setFarmPin(lat, lon) {
   selectedFarmLat = lat;
   selectedFarmLon = lon;
 
-  if (farmMarker) {
-    farmMarker.setLatLng([lat, lon]);
-  } else {
-    farmMarker = L.marker([lat, lon]).addTo(farmMap);
+  if (farmMap && typeof L !== "undefined") {
+    if (farmMarker) {
+      farmMarker.setLatLng([lat, lon]);
+    } else {
+      farmMarker = L.marker([lat, lon]).addTo(farmMap);
+    }
   }
 
   const notice = document.getElementById("selectedPinNotice");
@@ -401,12 +405,15 @@ window.searchVillageOnMap = async function() {
   }
 
   try {
-    const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=1&language=te&format=json`);
+    const res = await fetchWithTimeout(
+      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=1&language=te&format=json`,
+      7000
+    );
     const data = await res.json();
 
     if (data.results && data.results.length > 0) {
       const place = data.results[0];
-      farmMap.setView([place.latitude, place.longitude], 14);
+      if (farmMap) farmMap.setView([place.latitude, place.longitude], 14);
       setFarmPin(place.latitude, place.longitude);
     } else {
       alert("ఆ ప్రాంతం వివరాలు లభించలేదు. దయచేసి సరైన పేరు నమోదు చేయండి.");
@@ -431,86 +438,74 @@ window.applySelectedFarmLocation = async function() {
   fetchAreaNameForFarm(selectedFarmLat, selectedFarmLon);
 
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${selectedFarmLat}&longitude=${selectedFarmLon}` +
+    const url =
+      `https://api.open-meteo.com/v1/forecast?latitude=${selectedFarmLat}&longitude=${selectedFarmLon}` +
       `&current=temperature_2m,relative_humidity_2m,precipitation,rain,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,cape,soil_temperature_0cm,soil_moisture_0_to_1cm,soil_moisture_3_to_9cm,soil_moisture_9_to_27cm,et0_fao_evapotranspiration,vapour_pressure_deficit,dew_point_2m,weather_code` +
       `&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code` +
       `&daily=shortwave_radiation_sum,sunrise,sunset,precipitation_probability_max,precipitation_sum,temperature_2m_max,temperature_2m_min,snowfall_sum` +
       `&past_days=1&timezone=auto`;
 
-    const res = await fetch(url);
+    const res = await fetchWithTimeout(url, 9000);
     const d = await res.json();
 
-    // Farm live rain effect
-    const fc = d.current;
-    const isFarmRainingNow = (fc.rain > 0.1) || (fc.precipitation > 0.1) ||
-                             [51, 53, 55, 61, 63, 65, 80, 81, 82, 95].includes(fc.weather_code);
+    const fc = d.current || {};
+    const isFarmRainingNow =
+      Number(fc.rain || 0) > 0.1 ||
+      Number(fc.precipitation || 0) > 0.1 ||
+      [51, 53, 55, 61, 63, 65, 80, 81, 82, 95].includes(fc.weather_code);
     if (isFarmRainingNow) {
       window.startLiveRainEffect(40);
     } else {
       window.stopLiveRainEffect();
     }
 
-    // DUAL CYCLE & CENTER DATA CONTROLLER (GLOBAL TIMEZONE SUPPORT)
-    if (d && d.daily && d.daily.sunrise && d.daily.sunset) {
+    if (d.daily && d.daily.sunrise && d.daily.sunset) {
       const formatLocalIsoTime = (isoStr) => {
-        if (!isoStr || !isoStr.includes('T')) return "--";
-        const timePart = isoStr.split('T')[1];
-        let [h, m] = timePart.split(':').map(Number);
-        const ampm = h >= 12 ? 'PM' : 'AM';
-        h = h % 12 || 12;
-        return `${h}:${m.toString().padStart(2, '0')} ${ampm}`;
+        if (!isoStr || !isoStr.includes("T")) return "--";
+        const timePart = isoStr.split("T")[1];
+        const [hRaw, mRaw] = timePart.split(":").map(Number);
+        const ampm = hRaw >= 12 ? "PM" : "AM";
+        const h = hRaw % 12 || 12;
+        return `${h}:${String(mRaw || 0).padStart(2, "0")} ${ampm}`;
       };
 
-      const sunriseElem = document.getElementById("farm_sunrise");
-      const sunsetElem = document.getElementById("farm_sunset");
-      if (sunriseElem) sunriseElem.innerText = formatLocalIsoTime(d.daily.sunrise[0]);
-      if (sunsetElem) sunsetElem.innerText = formatLocalIsoTime(d.daily.sunset[0]);
+      setElText("farm_sunrise", formatLocalIsoTime(d.daily.sunrise[0]));
+      setElText("farm_sunset", formatLocalIsoTime(d.daily.sunset[0]));
 
       const locTimezone = d.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
       const now = new Date();
       let locHours = now.getHours(), locMins = now.getMinutes(), locDay = now.getDate(), locMonthIndex = now.getMonth(), locYear = now.getFullYear();
 
       try {
-        const parts = new Intl.DateTimeFormat('en-US', {
-          timeZone: locTimezone, year: 'numeric', month: 'numeric', day: 'numeric',
-          hour: 'numeric', minute: 'numeric', hour12: false
+        const parts = new Intl.DateTimeFormat("en-US", {
+          timeZone: locTimezone, year: "numeric", month: "numeric", day: "numeric",
+          hour: "numeric", minute: "numeric", hour12: false
         }).formatToParts(now);
 
         const getPart = (type) => Number(parts.find(p => p.type === type)?.value || 0);
-        locYear = getPart('year');
-        locMonthIndex = getPart('month') - 1;
-        locDay = getPart('day');
-        locHours = getPart('hour') % 24;
-        locMins = getPart('minute');
+        locYear = getPart("year");
+        locMonthIndex = getPart("month") - 1;
+        locDay = getPart("day");
+        locHours = getPart("hour") % 24;
+        locMins = getPart("minute");
       } catch (e) {}
 
-      const centerTimeEl = document.getElementById("dstCenterTime");
-      const centerTempEl = document.getElementById("dstCenterTemp");
-      const centerDateEl = document.getElementById("dstCenterDate");
+      const campm = locHours >= 12 ? "PM" : "AM";
+      const ch = locHours % 12 || 12;
+      setElText("dstCenterTime", `${ch}:${String(locMins).padStart(2, "0")} ${campm}`);
+      setElText("dstCenterTemp", fc.temperature_2m !== undefined ? `${Math.round(fc.temperature_2m)}°C` : "--°C");
+      const monthsTelugu = ["జన", "ఫిబ్ర", "మార్చి", "ఏప్రి", "మే", "జూన్", "జూలై", "ఆగ", "సెప్టెం", "అక్టో", "నవం", "డిసెం"];
+      setElText("dstCenterDate", `📅 ${locDay} ${monthsTelugu[locMonthIndex]}, ${locYear}`);
 
-      if (centerTimeEl) {
-        const campm = locHours >= 12 ? 'PM' : 'AM';
-        const ch = locHours % 12 || 12;
-        centerTimeEl.innerText = `${ch}:${locMins.toString().padStart(2, '0')} ${campm}`;
-      }
-      if (centerTempEl) {
-        centerTempEl.innerText = (d && d.current && d.current.temperature_2m !== undefined)
-          ? `${Math.round(d.current.temperature_2m)}°C` : "--°C";
-      }
-      if (centerDateEl) {
-        const monthsTelugu = ["జన", "ఫిబ్ర", "మార్చి", "ఏప్రి", "మే", "జూన్", "జూలై", "ఆగ", "సెప్టెం", "అక్టో", "నవం", "డిసెం"];
-        centerDateEl.innerText = `📅 ${locDay} ${monthsTelugu[locMonthIndex]}, ${locYear}`;
-      }
-
-      const sunIcon = document.getElementById('dstSunIcon');
-      const arcEl = document.getElementById('dstProgressArc');
-      const badgeEl = document.getElementById('dstDayNightBadge');
-      const statusEl = document.getElementById('dstStatusText');
+      const sunIcon = document.getElementById("dstSunIcon");
+      const arcEl = document.getElementById("dstProgressArc");
+      const badgeEl = document.getElementById("dstDayNightBadge");
+      const statusEl = document.getElementById("dstStatusText");
 
       if (sunIcon && arcEl) {
         const parseIsoMins = (isoStr) => {
-          if (!isoStr || !isoStr.includes('T')) return 0;
-          const [h, m] = isoStr.split('T')[1].split(':').map(Number);
+          if (!isoStr || !isoStr.includes("T")) return 0;
+          const [h, m] = isoStr.split("T")[1].split(":").map(Number);
           return h * 60 + m;
         };
 
@@ -521,25 +516,25 @@ window.applySelectedFarmLocation = async function() {
         const pathLength = 260;
 
         if (currentMins >= riseMins && currentMins <= setMins) {
-          const totalDaylight = setMins - riseMins;
+          const totalDaylight = Math.max(1, setMins - riseMins);
           ratio = Math.min(Math.max((currentMins - riseMins) / totalDaylight, 0), 1);
           sunIcon.innerText = "☀️";
           arcEl.setAttribute("stroke", "#f59e0b");
-          arcEl.style.strokeDashoffset = pathLength - (pathLength * ratio);
+          arcEl.style.strokeDashoffset = pathLength - pathLength * ratio;
           if (badgeEl) badgeEl.innerText = "పగలు";
           const minsLeft = setMins - currentMins;
           if (statusEl) {
             statusEl.innerText = minsLeft > 0
-              ? `అస్తమయానికి ${minsLeft > 60 ? Math.floor(minsLeft / 60) + 'గం ' : ''}${minsLeft % 60}ని॥`
+              ? `అస్తమయానికి ${minsLeft > 60 ? Math.floor(minsLeft / 60) + "గం " : ""}${minsLeft % 60}ని॥`
               : "సూర్యాస్తమయం";
           }
         } else {
-          const totalNightMinutes = (24 * 60 - setMins) + riseMins;
+          const totalNightMinutes = Math.max(1, (24 * 60 - setMins) + riseMins);
           const elapsedNight = currentMins > setMins ? currentMins - setMins : (24 * 60 - setMins) + currentMins;
           ratio = Math.min(Math.max(elapsedNight / totalNightMinutes, 0), 1);
           sunIcon.innerText = "🌙";
           arcEl.setAttribute("stroke", "#818cf8");
-          arcEl.style.strokeDashoffset = pathLength - (pathLength * ratio);
+          arcEl.style.strokeDashoffset = pathLength - pathLength * ratio;
           if (badgeEl) badgeEl.innerText = "రాత్రి";
           const minsToRise = currentMins < riseMins ? riseMins - currentMins : (24 * 60 - currentMins) + riseMins;
           if (statusEl) {
@@ -555,9 +550,8 @@ window.applySelectedFarmLocation = async function() {
       }
     }
 
-    // 3-Day Rain Forecast
     const rainContainer = document.getElementById("farm_3day_rain");
-    if (rainContainer && d.daily && d.daily.time) {
+    if (rainContainer && d.daily && Array.isArray(d.daily.time)) {
       const daysTelugu = ["ఆది", "సోమ", "మంగళ", "బుధ", "గురు", "శుక్ర", "శని"];
       let rainHtml = "";
       for (let i = 1; i <= 3; i++) {
@@ -582,10 +576,9 @@ window.applySelectedFarmLocation = async function() {
       rainContainer.innerHTML = rainHtml;
     }
 
-    // 28 Farm Metrics & 24-Hr Slider
-    if (d && d.hourly) {
+    if (d.hourly) {
       const h = d.hourly;
-      const cur = d.current || {};
+      const cur = fc;
       const idx = new Date().getHours();
 
       const sm0_1 = cur.soil_moisture_0_to_1cm !== undefined ? Math.round(cur.soil_moisture_0_to_1cm * 200) : "--";
@@ -595,34 +588,33 @@ window.applySelectedFarmLocation = async function() {
       const et0 = cur.et0_fao_evapotranspiration !== undefined ? Number(cur.et0_fao_evapotranspiration).toFixed(1) : "--";
       const vpd = cur.vapour_pressure_deficit !== undefined ? Number(cur.vapour_pressure_deficit).toFixed(2) : "--";
       const gusts = cur.wind_gusts_10m !== undefined ? Math.round(cur.wind_gusts_10m) : "--";
-      const solar = d.daily && d.daily.shortwave_radiation_sum ? Math.round(d.daily.shortwave_radiation_sum[0] / 3.6) : "410";
+      const solar = d.daily?.shortwave_radiation_sum ? Math.round(d.daily.shortwave_radiation_sum[0] / 3.6) : "410";
 
-      document.getElementById("farm_soil_0_1").innerText = `${sm0_1}%`;
-      document.getElementById("farm_soil_3_9").innerText = `${sm3_9}%`;
-      document.getElementById("farm_soil_9_27").innerText = `${sm9_27}%`;
-      document.getElementById("farm_soil_temp").innerText = `${sTemp}°C`;
-      document.getElementById("farm_et0").innerText = `${et0} mm/రోజు`;
-      document.getElementById("farm_vpd").innerText = `${vpd} kPa`;
-      document.getElementById("farm_gusts").innerText = `${gusts} km/h`;
-      document.getElementById("farm_solar").innerText = `${solar} W/m²`;
+      setElText("farm_soil_0_1", `${sm0_1}%`);
+      setElText("farm_soil_3_9", `${sm3_9}%`);
+      setElText("farm_soil_9_27", `${sm9_27}%`);
+      setElText("farm_soil_temp", `${sTemp}°C`);
+      setElText("farm_et0", `${et0} mm/రోజు`);
+      setElText("farm_vpd", `${vpd} kPa`);
+      setElText("farm_gusts", `${gusts} km/h`);
+      setElText("farm_solar", `${solar} W/m²`);
 
       const currentHour = new Date().getHours();
       const isPwr = (currentHour >= 6 && currentHour < 12) || (currentHour >= 20 || currentHour < 2);
-      const pwrEl = document.getElementById('drawerPwrStatus');
+      const pwrEl = document.getElementById("drawerPwrStatus");
       if (pwrEl) {
-        pwrEl.innerText = isPwr ? '🟢 3-ఫేస్ ఆన్' : '🔴 పవర్ ఆఫ్';
-        pwrEl.className = isPwr ? 'agri-metric-value text-green' : 'agri-metric-value text-red';
+        pwrEl.innerText = isPwr ? "🟢 3-ఫేస్ ఆన్" : "🔴 పవర్ ఆఫ్";
+        pwrEl.className = isPwr ? "agri-metric-value text-green" : "agri-metric-value text-red";
       }
 
-      const gwEl = document.getElementById('drawerWaterTableVal');
+      const gwEl = document.getElementById("drawerWaterTableVal");
       if (gwEl) {
-        gwEl.innerText = (sm9_27 && sm9_27 !== '--' && sm9_27 > 50) ? '45-60 అడుగులు' : '65-80 అడుగులు';
+        gwEl.innerText = (sm9_27 && sm9_27 !== "--" && sm9_27 > 50) ? "45-60 అడుగులు" : "65-80 అడుగులు";
       }
 
-      const rainProb = h.precipitation_probability ? h.precipitation_probability[idx] : 0;
-      const rainMm = h.precipitation ? h.precipitation[idx] : 0;
-      const rainProbElem = document.getElementById("farm_rain_prob");
-      if (rainProbElem) rainProbElem.innerText = `${rainProb}% (${rainMm.toFixed(1)} mm)`;
+      const rainProb = h.precipitation_probability ? (h.precipitation_probability[idx] ?? 0) : 0;
+      const rainMm = h.precipitation ? (h.precipitation[idx] ?? 0) : 0;
+      setElText("farm_rain_prob", `${rainProb}% (${Number(rainMm).toFixed(1)} mm)`);
 
       const liveRain = cur.precipitation || cur.rain || 0;
       const rainStatusElem = document.getElementById("farm_rain_status");
@@ -634,21 +626,21 @@ window.applySelectedFarmLocation = async function() {
       }
 
       const airTemp = cur.temperature_2m !== undefined ? Math.round(cur.temperature_2m) : "--";
-      document.getElementById("farm_air_temp").innerText = `${airTemp}°C`;
+      setElText("farm_air_temp", `${airTemp}°C`);
 
       const airHum = cur.relative_humidity_2m !== undefined ? Math.round(cur.relative_humidity_2m) : "--";
-      document.getElementById("farm_air_humidity").innerText = `${airHum}%`;
+      setElText("farm_air_humidity", `${airHum}%`);
 
       const wSpeed = cur.wind_speed_10m !== undefined ? Math.round(cur.wind_speed_10m) : 0;
       const wDirText = getDynamicWindDir(cur.wind_direction_10m || 0);
-      document.getElementById("farm_wind_speed").innerText = `${wSpeed} km/h (${wDirText})`;
+      setElText("farm_wind_speed", `${wSpeed} km/h (${wDirText})`);
 
       const dewPt = cur.dew_point_2m !== undefined ? Math.round(cur.dew_point_2m) : "--";
-      document.getElementById("farm_dew_point").innerText = `${dewPt}°C`;
+      setElText("farm_dew_point", `${dewPt}°C`);
 
       const uvIdx = cur.uv_index !== undefined ? Math.round(cur.uv_index) : 0;
-      let uvLabel = uvIdx >= 8 ? "చాలా ఎక్కువ" : (uvIdx >= 6 ? "ఎక్కువ" : (uvIdx >= 3 ? "మధ్యస్థం" : "తక్కువ"));
-      document.getElementById("farm_uv_index").innerText = `${uvIdx} (${uvLabel})`;
+      const uvLabel = uvIdx >= 8 ? "చాలా ఎక్కువ" : (uvIdx >= 6 ? "ఎక్కువ" : (uvIdx >= 3 ? "మధ్యస్థం" : "తక్కువ"));
+      setElText("farm_uv_index", `${uvIdx} (${uvLabel})`);
 
       const sprayElem = document.getElementById("farm_spray_advice");
       if (sprayElem) {
@@ -700,36 +692,44 @@ window.applySelectedFarmLocation = async function() {
         else { capeVal.innerText = "సురక్షితం"; capeVal.style.color = "#22c55e"; if (capeSub) capeSub.innerText = "ప్రమాదం లేదు"; }
       }
 
-      const pastRain = (d.daily && d.daily.precipitation_sum) ? d.daily.precipitation_sum[0] : 0;
-      document.getElementById("farm_past_rain_val").innerText = `${pastRain} mm`;
-      document.getElementById("farm_past_rain_sub").innerText = pastRain > 5 ? "వర్షపాతం నమోదైంది" : "పొడి వాతావరణం";
+      const pastRain = d.daily?.precipitation_sum ? (d.daily.precipitation_sum[0] ?? 0) : 0;
+      setElText("farm_past_rain_val", `${pastRain} mm`);
+      setElText("farm_past_rain_sub", pastRain > 5 ? "వర్షపాతం నమోదైంది" : "పొడి వాతావరణం");
 
-      let wScore = sm0_1 > 40 ? 25 : (sm0_1 > 30 ? 60 : 90);
+      const wScore = sm0_1 > 40 ? 25 : (sm0_1 > 30 ? 60 : 90);
       const workVal = document.getElementById("farm_work_val");
-      workVal.innerText = `${wScore}%`;
-      workVal.style.color = wScore > 70 ? "#22c55e" : (wScore > 40 ? "#f59e0b" : "#ef4444");
-      document.getElementById("farm_work_sub").innerText = wScore > 70 ? "దుక్కికి అనుకూలం" : "బురదగా ఉంది";
+      if (workVal) {
+        workVal.innerText = `${wScore}%`;
+        workVal.style.color = wScore > 70 ? "#22c55e" : (wScore > 40 ? "#f59e0b" : "#ef4444");
+      }
+      setElText("farm_work_sub", wScore > 70 ? "దుక్కికి అనుకూలం" : "బురదగా ఉంది");
 
       const pumpVal = document.getElementById("farm_pump_val");
       const pumpSub = document.getElementById("farm_pump_sub");
-      if (sm3_9 !== "--" && sm3_9 < 22) { pumpVal.innerText = "1 గం. 30 నిమి"; pumpVal.style.color = "#ef4444"; pumpSub.innerText = "సాయంత్రం తడి ఇవ్వండి"; }
-      else if (sm3_9 !== "--" && sm3_9 < 35) { pumpVal.innerText = "45 నిమి"; pumpVal.style.color = "#f59e0b"; pumpSub.innerText = "తేలికపాటి తడి చాలు"; }
-      else { pumpVal.innerText = "0 నిమి"; pumpVal.style.color = "#22c55e"; pumpSub.innerText = "తడి అవసరం లేదు"; }
+      if (pumpVal) {
+        if (sm3_9 !== "--" && sm3_9 < 22) { pumpVal.innerText = "1 గం. 30 నిమి"; pumpVal.style.color = "#ef4444"; if (pumpSub) pumpSub.innerText = "సాయంత్రం తడి ఇవ్వండి"; }
+        else if (sm3_9 !== "--" && sm3_9 < 35) { pumpVal.innerText = "45 నిమి"; pumpVal.style.color = "#f59e0b"; if (pumpSub) pumpSub.innerText = "తేలికపాటి తడి చాలు"; }
+        else { pumpVal.innerText = "0 నిమి"; pumpVal.style.color = "#22c55e"; if (pumpSub) pumpSub.innerText = "తడి అవసరం లేదు"; }
+      }
 
       const sprayVal = document.getElementById("farm_spray_val");
       const spraySub = document.getElementById("farm_spray_sub");
-      if (wSpeed > 15 || liveRain > 0) { sprayVal.innerText = "అనుకూలం కాదు"; sprayVal.style.color = "#ef4444"; spraySub.innerText = wSpeed > 15 ? "గాలి వేగం ఎక్కువ" : "వర్షం పడుతోంది"; }
-      else if (wSpeed >= 5 && wSpeed <= 12) { sprayVal.innerText = "చాలా అనుకూలం"; sprayVal.style.color = "#22c55e"; spraySub.innerText = "సరైన గాలి వేగం"; }
-      else { sprayVal.innerText = "మధ్యస్థం"; sprayVal.style.color = "#f59e0b"; spraySub.innerText = "ఉదయం/సాయంత్రం మేలు"; }
+      if (sprayVal) {
+        if (wSpeed > 15 || liveRain > 0) { sprayVal.innerText = "అనుకూలం కాదు"; sprayVal.style.color = "#ef4444"; if (spraySub) spraySub.innerText = wSpeed > 15 ? "గాలి వేగం ఎక్కువ" : "వర్షం పడుతోంది"; }
+        else if (wSpeed >= 5 && wSpeed <= 12) { sprayVal.innerText = "చాలా అనుకూలం"; sprayVal.style.color = "#22c55e"; if (spraySub) spraySub.innerText = "సరైన గాలి వేగం"; }
+        else { sprayVal.innerText = "మధ్యస్థం"; sprayVal.style.color = "#f59e0b"; if (spraySub) spraySub.innerText = "ఉదయం/సాయంత్రం మేలు"; }
+      }
 
       const fungVal = document.getElementById("farm_fungus_val");
       const fungSub = document.getElementById("farm_fungus_sub");
-      if (airHum !== "--" && airHum >= 75) { fungVal.innerText = "తీవ్ర ముప్పు"; fungVal.style.color = "#ef4444"; fungSub.innerText = "అధిక తేమ వల్ల బూజు"; }
-      else if (airHum !== "--" && airHum >= 60) { fungVal.innerText = "మధ్యస్థం"; fungVal.style.color = "#eab308"; fungSub.innerText = "తేలికపాటి జాగ్రత్తలు"; }
-      else { fungVal.innerText = "తక్కువ"; fungVal.style.color = "#22c55e"; fungSub.innerText = "వాతావరణం పొడిగా ఉంది"; }
+      if (fungVal) {
+        if (airHum !== "--" && airHum >= 75) { fungVal.innerText = "తీవ్ర ముప్పు"; fungVal.style.color = "#ef4444"; if (fungSub) fungSub.innerText = "అధిక తేమ వల్ల బూజు"; }
+        else if (airHum !== "--" && airHum >= 60) { fungVal.innerText = "మధ్యస్థం"; fungVal.style.color = "#eab308"; if (fungSub) fungSub.innerText = "తేలికపాటి జాగ్రత్తలు"; }
+        else { fungVal.innerText = "తక్కువ"; fungVal.style.color = "#22c55e"; if (fungSub) fungSub.innerText = "వాతావరణం పొడిగా ఉంది"; }
+      }
 
-      const tMin = (d.daily && d.daily.temperature_2m_min) ? Math.round(d.daily.temperature_2m_min[0]) : 20;
-      const snowSum = (d.daily && d.daily.snowfall_sum) ? d.daily.snowfall_sum[0] : 0;
+      const tMin = d.daily?.temperature_2m_min ? Math.round(d.daily.temperature_2m_min[0]) : 20;
+      const snowSum = d.daily?.snowfall_sum ? (d.daily.snowfall_sum[0] ?? 0) : 0;
       let coldTitle = "🌿 సాధారణం", coldDesc = "చలి లేదా మంచు ప్రభావం లేదు", coldClr = "#22c55e";
       if (snowSum > 0) { coldTitle = `❄️ హిమపాతం (${snowSum}cm)`; coldDesc = "మంచు కురుస్తుంది - పంటలకు రక్షణ చర్యలు అవసరం"; coldClr = "#0284c7"; }
       else if (tMin <= 3) { coldTitle = "🧊 తుషారం (Frost Alert)"; coldDesc = `${tMin}°C కనిష్టం - గడ్డకట్టే చలి ముప్పు`; coldClr = "#ef4444"; }
@@ -737,32 +737,29 @@ window.applySelectedFarmLocation = async function() {
       else if (tMin <= 16) { coldTitle = "🧥 మితమైన చలి"; coldDesc = `${tMin}°C కనిష్టం - సాధారణ శీతాకాల వాతావరణం`; coldClr = "#0284c7"; }
 
       const cValElem = document.getElementById("farm_cold_val");
-      cValElem.innerText = coldTitle;
-      cValElem.style.color = coldClr;
-      document.getElementById("farm_cold_sub").innerText = coldDesc;
+      if (cValElem) { cValElem.innerText = coldTitle; cValElem.style.color = coldClr; }
+      setElText("farm_cold_sub", coldDesc);
 
-      const tMax = (d.daily && d.daily.temperature_2m_max) ? Math.round(d.daily.temperature_2m_max[0]) : 30;
+      const tMax = d.daily?.temperature_2m_max ? Math.round(d.daily.temperature_2m_max[0]) : 30;
       const gddUnits = Math.max(0, Math.round((((tMax + tMin) / 2) - 10) * 10) / 10);
       let gddTitle = `🌱 ${gddUnits} GDD`, gddDesc = "సమతుల్య పంట ఎదుగుదల", gddClr = "#22c55e";
       if (gddUnits >= 15) { gddTitle = `⚡ ${gddUnits} GDD (వేగవంతం)`; gddDesc = "అధిక ఉష్ణోగ్రత - మొగ్గ, పూత దశ వేగంగా సాగుతుంది"; gddClr = "#0284c7"; }
       else if (gddUnits < 8) { gddTitle = `⏳ ${gddUnits} GDD (మందగమనం)`; gddDesc = "చల్లటి వాతావరణం వల్ల నెమ్మది ఎదుగుదల"; gddClr = "#ea580c"; }
 
       const gValElem = document.getElementById("farm_gdd_val");
-      gValElem.innerText = gddTitle;
-      gValElem.style.color = gddClr;
-      document.getElementById("farm_gdd_sub").innerText = gddDesc;
+      if (gValElem) { gValElem.innerText = gddTitle; gValElem.style.color = gddClr; }
+      setElText("farm_gdd_sub", gddDesc);
 
-      // 24-Hour Slider
       const hourlySlider = document.getElementById("farm_hourly_slider");
-      if (hourlySlider && h.time) {
+      if (hourlySlider && Array.isArray(h.time)) {
         let hHtml = "";
-        for (let i = 0; i < 24; i++) {
+        for (let i = 0; i < Math.min(24, h.time.length); i++) {
           const dt = new Date(h.time[i]);
           let hr = dt.getHours();
           const ampm = hr >= 12 ? "PM" : "AM";
           hr = hr % 12 || 12;
-          const tempVal = Math.round(h.temperature_2m[i]);
-          const prob = h.precipitation_probability ? h.precipitation_probability[i] : 0;
+          const tempVal = Math.round(h.temperature_2m?.[i] ?? temp);
+          const prob = h.precipitation_probability ? (h.precipitation_probability[i] ?? 0) : 0;
           const icon = prob > 40 ? "🌧️" : (dt.getHours() >= 6 && dt.getHours() <= 18 ? "☀️" : "🌙");
 
           hHtml += `
@@ -787,8 +784,11 @@ async function fetchAreaNameForFarm(lat, lon) {
   if (lbl) lbl.innerText = `లొకేషన్: ${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E సమాచారం లోడ్ అవుతోంది...`;
 
   try {
-    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&addressdetails=1&accept-language=te,en`);
-    if (res.ok) {
+    const res = await fetchWithTimeout(
+      `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&addressdetails=1&accept-language=te,en`,
+      6000
+    );
+    if (res && res.ok) {
       const d = await res.json();
       const a = d.address || {};
       const nameParts = [a.village || a.suburb || a.hamlet || "", a.county || a.town || a.city || "", a.state_district || a.district || ""].filter(Boolean);
@@ -815,7 +815,7 @@ window.clearSelectedFarm = function() {
 };
 
 window.speakFarmAdvisory = function(type) {
-  if (!('speechSynthesis' in window)) {
+  if (!("speechSynthesis" in window)) {
     alert("మీ బ్రౌజర్ ఆడియోను సపోర్ట్ చేయడం లేదు.");
     return;
   }
@@ -825,11 +825,11 @@ window.speakFarmAdvisory = function(type) {
   }
 
   let textToRead = "";
-  if (type === 'bulletin') {
-    const items = document.querySelectorAll('.agri-bulletin-items-box li');
+  if (type === "bulletin") {
+    const items = document.querySelectorAll(".agri-bulletin-items-box li");
     if (!items || items.length === 0) return;
     textToRead = "ఈ రోజు వ్యవసాయ బులెటిన్ మరియు సలహాలు. ";
-    items.forEach(item => { textToRead += item.innerText.replace(/[\n\r]+/g, ' ') + ". "; });
+    items.forEach(item => { textToRead += item.innerText.replace(/[\n\r]+/g, " ") + ". "; });
   } else {
     const locName = document.getElementById("selectedFarmLocationName")?.innerText || "పొలం";
     const rainStatus = document.getElementById("farm_rain_status")?.innerText || "";
@@ -857,49 +857,59 @@ window.shareFarmToWhatsApp = function() {
   window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`, "_blank");
 };
 
-window.saveCurrentFarmLocation = function() {
+window.saveCurrentFarmLocation = async function() {
   if (!selectedFarmLat || !selectedFarmLon) {
     alert("మొదట మ్యాప్‌లో పొలాన్ని ఎంచుకోండి.");
     return;
   }
   const defName = document.getElementById("selectedFarmLocationName")?.innerText.replace("📍 ", "") || "నా పొలం";
-  const farmCustomName = prompt("ఈ పొలానికి ఒక పేరు ఇవ్వండి (ఉదా: బావి దగ్గర పొలం):", defName);
+  const promptFn = typeof window.showAgriPrompt === "function"
+    ? window.showAgriPrompt
+    : (msg, def) => Promise.resolve(window.prompt(msg, def));
+
+  const farmCustomName = await promptFn("ఈ పొలానికి ఒక పేరు ఇవ్వండి (ఉదా: బావి దగ్గర పొలం):", defName);
   if (!farmCustomName) return;
 
   const savedFarms = JSON.parse(localStorage.getItem("agriSavedFarms") || "[]");
-  savedFarms.push({ name: farmCustomName, lat: selectedFarmLat, lon: selectedFarmLon, time: new Date().toLocaleDateString('te-IN') });
+  savedFarms.push({ name: farmCustomName, lat: selectedFarmLat, lon: selectedFarmLon, time: new Date().toLocaleDateString("te-IN") });
   localStorage.setItem("agriSavedFarms", JSON.stringify(savedFarms));
   alert(`✅ "${farmCustomName}" విజయవంతంగా సేవ్ అయింది!`);
 };
 
 // Live Rain Display Functions
 window.startLiveRainEffect = function(dropCount = 40) {
-  document.body.classList.add('monsoon-dark-sky');
-  let container = document.getElementById('liveRainContainer');
+  document.body.classList.add("monsoon-dark-sky");
+  let container = document.getElementById("liveRainContainer");
   if (!container) {
-    container = document.createElement('div');
-    container.id = 'liveRainContainer';
-    container.className = 'rain-container';
+    container = document.createElement("div");
+    container.id = "liveRainContainer";
+    container.className = "rain-container";
     document.body.appendChild(container);
   }
-  container.innerHTML = '';
-  container.style.display = 'block';
+  if (container.dataset.activeCount === String(dropCount) && container.childElementCount === dropCount) {
+    container.style.display = "block";
+    return;
+  }
+  container.innerHTML = "";
+  container.dataset.activeCount = String(dropCount);
+  container.style.display = "block";
 
   for (let i = 0; i < dropCount; i++) {
-    const drop = document.createElement('div');
-    drop.className = 'raindrop';
-    drop.style.left = Math.random() * 100 + '%';
-    drop.style.animationDuration = (0.55 + Math.random() * 0.45) + 's';
-    drop.style.animationDelay = (Math.random() * 2) + 's';
+    const drop = document.createElement("div");
+    drop.className = "raindrop";
+    drop.style.left = Math.random() * 100 + "%";
+    drop.style.animationDuration = (0.55 + Math.random() * 0.45) + "s";
+    drop.style.animationDelay = (Math.random() * 2) + "s";
     container.appendChild(drop);
   }
 };
 
 window.stopLiveRainEffect = function() {
-  document.body.classList.remove('monsoon-dark-sky');
-  const container = document.getElementById('liveRainContainer');
+  document.body.classList.remove("monsoon-dark-sky");
+  const container = document.getElementById("liveRainContainer");
   if (container) {
-    container.innerHTML = '';
-    container.style.display = 'none';
+    container.innerHTML = "";
+    container.dataset.activeCount = "0";
+    container.style.display = "none";
   }
 };
