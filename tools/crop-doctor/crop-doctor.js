@@ -42,9 +42,33 @@ window.activeCropLibrary = {
 
 window.currentActiveDiagnosis = null;
 
+function notifyCropToast(message, type = "info") {
+  if (typeof window.showAgriToast === "function") {
+    window.showAgriToast(message, type);
+  } else if (typeof window.showToast === "function") {
+    window.showToast(message, type);
+  }
+}
+
+function notifyCropAlert(title, message, type = "info") {
+  if (typeof window.showAgriAlert === "function") {
+    window.showAgriAlert(title, message, type);
+  } else if (typeof window.showAgriToast === "function") {
+    window.showAgriToast(`${title}: ${message}`, type);
+  } else {
+    window.alert(`${title}\n\n${message}`);
+  }
+}
+
+function getCropDoctorModalRoot() {
+  return document.getElementById("view-crop-doctor") || document.getElementById("view-crop_doctor");
+}
+
 window.listenToAgriDBDiseases = function() {
-  if (window.db && typeof window.db.collection === 'function') {
-    window.db.collection('crop_diseases').onSnapshot(snapshot => {
+  if (window.__AGRI_CROP_DB_BOUND__) return;
+  if (window.db && typeof window.db.collection === "function") {
+    window.__AGRI_CROP_DB_BOUND__ = true;
+    window.db.collection("crop_diseases").onSnapshot(snapshot => {
       if (!snapshot.empty) {
         snapshot.forEach(doc => {
           const data = doc.data();
@@ -58,26 +82,27 @@ window.listenToAgriDBDiseases = function() {
         window.onCropSelectChange();
       }
     }, err => {
-      console.warn("AgriDB crop diseases sync fallback to local library.");
+      console.warn("AgriDB crop diseases sync fallback to local library.", err);
     });
   }
 };
 
 window.switchCropDocTab = function(tab) {
-  const camPane = document.getElementById('subtab-crop-camera');
-  const manPane = document.getElementById('subtab-crop-manual');
-  const tabs = document.querySelectorAll('#view-crop_doctor .hub-tabs .hub-tab');
+  const root = getCropDoctorModalRoot();
+  const camPane = document.getElementById("subtab-crop-camera");
+  const manPane = document.getElementById("subtab-crop-manual");
+  const tabs = root ? root.querySelectorAll(".hub-tabs .hub-tab") : document.querySelectorAll(".hub-tabs .hub-tab");
 
-  if (tab === 'camera') {
-    if (camPane) camPane.style.display = 'block';
-    if (manPane) manPane.style.display = 'none';
-    tabs[0]?.classList.add('active');
-    tabs[1]?.classList.remove('active');
+  if (tab === "camera") {
+    if (camPane) camPane.style.display = "block";
+    if (manPane) manPane.style.display = "none";
+    tabs[0]?.classList.add("active");
+    tabs[1]?.classList.remove("active");
   } else {
-    if (camPane) camPane.style.display = 'none';
-    if (manPane) manPane.style.display = 'block';
-    tabs[0]?.classList.remove('active');
-    tabs[1]?.classList.add('active');
+    if (camPane) camPane.style.display = "none";
+    if (manPane) manPane.style.display = "block";
+    tabs[0]?.classList.remove("active");
+    tabs[1]?.classList.add("active");
     window.onCropSelectChange();
   }
 };
@@ -86,7 +111,7 @@ window.handleCropPhotoSelect = function(event) {
   const file = event.target.files ? event.target.files[0] : null;
   if (!file) return;
 
-  if (window.db && navigator.onLine) {
+  if (window.db && typeof window.db.collection === "function" && navigator.onLine) {
     window.db.collection("crop_scans").add({
       fileName: file.name,
       fileSize: file.size,
@@ -94,29 +119,30 @@ window.handleCropPhotoSelect = function(event) {
     }).catch(e => console.warn("Firestore scan record error:", e));
   }
 
-  const preview = document.getElementById('cropPhotoPreview');
-  const scanBtn = document.getElementById('btnScanPhoto');
+  const preview = document.getElementById("cropPhotoPreview");
+  const scanBtn = document.getElementById("btnScanPhoto");
   const reader = new FileReader();
 
   reader.onload = function(e) {
     if (preview) {
       preview.src = e.target.result;
-      preview.style.display = 'block';
+      preview.style.display = "block";
     }
-    if (scanBtn) scanBtn.style.display = 'block';
+    if (scanBtn) scanBtn.style.display = "block";
+    notifyCropToast("📷 పంట ఫోటో లోడ్ అయింది. స్కాన్ బటన్ నొక్కండి.", "info");
   };
   reader.readAsDataURL(file);
 };
 
 window.analyzeCropPhoto = function() {
-  const loader = document.getElementById('scanLoadingIndicator');
-  const scanBtn = document.getElementById('btnScanPhoto');
-  if (loader) loader.style.display = 'block';
-  if (scanBtn) scanBtn.style.display = 'none';
+  const loader = document.getElementById("scanLoadingIndicator");
+  const scanBtn = document.getElementById("btnScanPhoto");
+  if (loader) loader.style.display = "block";
+  if (scanBtn) scanBtn.style.display = "none";
 
   setTimeout(() => {
-    if (loader) loader.style.display = 'none';
-    if (scanBtn) scanBtn.style.display = 'block';
+    if (loader) loader.style.display = "none";
+    if (scanBtn) scanBtn.style.display = "block";
 
     window.renderDiagnosisCard({
       name: "నల్ల తామర పురుగు (Black Thrips)",
@@ -125,18 +151,19 @@ window.analyzeCropPhoto = function() {
       chem: "స్పైనోటోరమ్ (Spinetoram 11.7% SC) 180 ml/ఎకరానికి లేదా ఫిప్రోనిల్ 2 ml/లీటర్ నీటికి పిచికారీ చేయండి.",
       organic: "వేప నూనె (10,000 ppm) 3 ml/లీటరు లేదా పచ్చిమిర్చి-వెల్లుల్లి కషాయం పిచికారీ చేయండి."
     });
+    notifyCropToast("🩺 పంట పరిశీలన పూర్తయింది!", "success");
   }, 1200);
 };
 
 window.onCropSelectChange = function() {
-  const crop = document.getElementById('docCropSelect')?.value || 'chilli';
-  const issueSelect = document.getElementById('docIssueSelect');
+  const crop = document.getElementById("docCropSelect")?.value || "chilli";
+  const issueSelect = document.getElementById("docIssueSelect");
   if (!issueSelect) return;
-  issueSelect.innerHTML = '';
+  issueSelect.innerHTML = "";
 
   const issues = window.activeCropLibrary[crop] || [];
   issues.forEach((item, idx) => {
-    const opt = document.createElement('option');
+    const opt = document.createElement("option");
     opt.value = idx;
     opt.innerText = item.issue;
     issueSelect.appendChild(opt);
@@ -145,8 +172,8 @@ window.onCropSelectChange = function() {
 };
 
 window.diagnoseCropIssue = function() {
-  const crop = document.getElementById('docCropSelect')?.value || 'chilli';
-  const idx = parseInt(document.getElementById('docIssueSelect')?.value) || 0;
+  const crop = document.getElementById("docCropSelect")?.value || "chilli";
+  const idx = parseInt(document.getElementById("docIssueSelect")?.value, 10) || 0;
   const list = window.activeCropLibrary[crop] || [];
   const issue = list[idx] || list[0];
   if (issue) window.renderDiagnosisCard(issue);
@@ -154,14 +181,14 @@ window.diagnoseCropIssue = function() {
 
 window.renderDiagnosisCard = function(data) {
   window.currentActiveDiagnosis = data;
-  const resultCard = document.getElementById('cropDoctorResult');
+  const resultCard = document.getElementById("cropDoctorResult");
   if (!resultCard) return;
 
-  const nameEl = document.getElementById('docDiagName');
-  const sevEl = document.getElementById('docDiagSeverity');
-  const descEl = document.getElementById('docDiagDesc');
-  const chemEl = document.getElementById('docChemDose');
-  const orgEl = document.getElementById('docOrganicDose');
+  const nameEl = document.getElementById("docDiagName");
+  const sevEl = document.getElementById("docDiagSeverity");
+  const descEl = document.getElementById("docDiagDesc");
+  const chemEl = document.getElementById("docChemDose");
+  const orgEl = document.getElementById("docOrganicDose");
 
   if (nameEl) nameEl.innerText = data.name;
   if (sevEl) sevEl.innerText = data.severity;
@@ -169,22 +196,23 @@ window.renderDiagnosisCard = function(data) {
   if (chemEl) chemEl.innerText = data.chem;
   if (orgEl) orgEl.innerText = data.organic;
 
-  const voiceBtn = document.getElementById('btnPlayCropVoice');
+  const voiceBtn = document.getElementById("btnPlayCropVoice");
   if (voiceBtn) {
     voiceBtn.onclick = window.playCropDoctorVoice;
   }
 
-  resultCard.style.display = 'block';
+  resultCard.style.display = "block";
 };
 
 window.playCropDoctorVoice = function() {
-  if (!('speechSynthesis' in window)) {
-    alert("మీ బ్రౌజర్ లో వాయిస్ సపోర్ట్ అందుబాటులో లేదు.");
+  if (!("speechSynthesis" in window)) {
+    notifyCropAlert("వాయిస్ సపోర్ట్ లేదు", "మీ బ్రౌజర్ లో వాయిస్ సపోర్ట్ అందుబాటులో లేదు.", "warning");
     return;
   }
 
   if (window.speechSynthesis.speaking) {
     window.speechSynthesis.cancel();
+    notifyCropToast("🔇 ఆడియో నిలిపివేయబడింది.", "info");
     return;
   }
 
@@ -192,12 +220,13 @@ window.playCropDoctorVoice = function() {
 
   const speechScript = `పంట పరిశీలన పూర్తయింది. తెగులు: ${window.currentActiveDiagnosis.name}. తీవ్రత: ${window.currentActiveDiagnosis.severity}. రసాయన నివారణ: ${window.currentActiveDiagnosis.chem}. సేంద్రియ నివారణ: ${window.currentActiveDiagnosis.organic}`;
   const utterance = new SpeechSynthesisUtterance(speechScript);
-  utterance.lang = 'te-IN';
-  utterance.rate = 0.9;
-  window.speechSynthesis.speak(utterance);
+  utter.lang = "te-IN";
+  utter.rate = 0.9;
+  window.speechSynthesis.speak(utter);
+  notifyCropToast("🔊 పంట సలహా చదువుతోంది...", "info");
 };
 
 window.initCropDoctorTool = function() {
-  window.switchCropDocTab('camera');
+  window.switchCropDocTab("camera");
   window.listenToAgriDBDiseases();
 };
