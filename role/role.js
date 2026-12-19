@@ -1,6 +1,8 @@
 // role/role.js - Pure Role Switcher & View Orchestrator
 
 window.RoleController = {
+  _landingRetryCount: 0,
+
   getFarmerContainer: function() {
     return document.getElementById("farmer-post-container");
   },
@@ -13,7 +15,6 @@ window.RoleController = {
     return document.getElementById("provider-hub-container") || document.getElementById("provider-container");
   },
 
-  // అసలు లాగిన్ అయిన ప్రొఫైల్ రోల్ గుర్తించడం (LABOUR లేదా PROVIDER అయితే true వస్తుంది)
   getPrimaryRegisteredRole: function() {
     const state = window.AppState || {};
     let savedProfile = {};
@@ -48,7 +49,6 @@ window.RoleController = {
     );
   },
 
-  // ఏకైక బాధ్యత: ఏది ఆన్ ఉండాలో, ఏది ఆఫ్ ఉండాలో నిర్ణయించడం
   applyUserRoleView: function() {
     const state = window.AppState;
     const farmerBox = this.getFarmerContainer();
@@ -68,22 +68,23 @@ window.RoleController = {
       const pSwitch = document.getElementById("persistent-role-switch-bar");
       if (pSwitch) pSwitch.style.display = "none";
 
-      // 🌾 రైతు ల్యాండింగ్ కార్డ్
       if (farmerBox) {
         farmerBox.classList.remove("is-hidden");
         farmerBox.style.display = "block";
 
+        this._landingRetryCount = 0;
         const tryRenderFarmer = () => {
+          if (window.AppState && window.AppState.isLoggedIn) return;
           if (typeof window.renderFarmerLandingCard === "function") {
             window.renderFarmerLandingCard();
-          } else {
-            setTimeout(tryRenderFarmer, 100);
+          } else if (this._landingRetryCount < 30) {
+            this._landingRetryCount += 1;
+            setTimeout(tryRenderFarmer, 120);
           }
         };
         tryRenderFarmer();
       }
 
-      // 👷 కూలీ ల్యాండింగ్ కార్డ్
       if (labourBox) {
         labourBox.classList.remove("is-hidden");
         labourBox.style.display = "block";
@@ -92,7 +93,6 @@ window.RoleController = {
         }
       }
 
-      // 🤝 యజమాని ల్యాండింగ్ కార్డ్
       if (providerBox) {
         providerBox.classList.remove("is-hidden");
         providerBox.style.display = "block";
@@ -120,7 +120,6 @@ window.RoleController = {
       } catch (e) {}
     }
 
-    // ప్రొఫైల్ బ్యానర్ & బ్యాడ్జ్ అప్‌డేట్
     this.renderUserProfileBanner();
 
     const badgeEl = document.querySelector(".profile-banner-badge") || document.querySelector(".badge-role") || document.getElementById("profile-badge");
@@ -155,7 +154,6 @@ window.RoleController = {
       if (updatedPSwitch) updatedPSwitch.style.display = "flex";
     }
 
-    // A. కూలీ మోడ్ (LABOUR)
     if (state.currentRole === "LABOUR") {
       if (farmerBox) farmerBox.style.display = "none";
       if (providerBox) providerBox.style.display = "none";
@@ -170,10 +168,7 @@ window.RoleController = {
       if (weatherBox) weatherBox.style.display = "none";
       if (toolsBox) toolsBox.style.display = "none";
       if (utilsBox) utilsBox.style.display = "none";
-    }
-
-    // B. యజమాని మోడ్ (PROVIDER)
-    else if (state.currentRole === "PROVIDER") {
+    } else if (state.currentRole === "PROVIDER") {
       if (farmerBox) farmerBox.style.display = "none";
       if (labourBox) labourBox.style.display = "none";
       if (providerBox) {
@@ -189,10 +184,7 @@ window.RoleController = {
       if (weatherBox) weatherBox.style.display = "none";
       if (toolsBox) toolsBox.style.display = "none";
       if (utilsBox) utilsBox.style.display = "none";
-    }
-
-    // C. రైతు మోడ్ (FARMER)
-    else {
+    } else {
       if (labourBox) labourBox.style.display = "none";
       if (providerBox) providerBox.style.display = "none";
       if (farmerBox) {
@@ -212,7 +204,6 @@ window.RoleController = {
       window.WalletModule.render();
     }
 
-    // 🌾 రైతు ఇతర మోడ్‌లలోకి వెళ్ళినప్పుడు బ్యాక్ బటన్ విజిబిలిటీ లాజిక్
     const isRealFarmer = !isNonFarmer;
     const lBack = document.getElementById("labour-back-to-farmer-bar");
     const pBack = document.getElementById("provider-back-to-farmer-bar");
@@ -259,7 +250,15 @@ window.RoleController = {
     const phoneEl = banner.querySelector(".user-phone-text");
     const villageEl = banner.querySelector(".user-village-text");
 
-    if (nameEl) nameEl.textContent = user.name || "వినియోగదారుడు";
+    if (nameEl) {
+      const existingTag = nameEl.querySelector(".agri-pro-dynamic-tag");
+      nameEl.firstChild
+        ? (nameEl.firstChild.nodeType === 3 ? (nameEl.firstChild.textContent = user.name || "వినియోగదారుడు") : (nameEl.textContent = user.name || "వినియోగదారుడు"))
+        : (nameEl.textContent = user.name || "వినియోగదారుడు");
+      if (existingTag && !nameEl.contains(existingTag)) {
+        nameEl.appendChild(existingTag);
+      }
+    }
     if (badgeEl) badgeEl.textContent = roleText;
     if (phoneEl) phoneEl.textContent = user.phone || "";
     if (villageEl) villageEl.textContent = user.village || "";
@@ -282,7 +281,7 @@ window.RoleController = {
     if (!tpl) return;
 
     if (!switchContainer) {
-      const fragment = tpl.content.cloneNode(true);
+      const fragment = tpl.content.content ? tpl.content.cloneNode(true) : tpl.content.cloneNode(true);
       switchContainer = fragment.querySelector(".role-switch-container");
       switchContainer.id = "role-switch-container";
 
@@ -320,13 +319,14 @@ window.RoleController = {
   },
 
   switchRoleMode: function(targetRole) {
-    // Direct Labour లేదా Provider యూజర్లకు మోడ్ స్విచింగ్ పూర్తిగా నిరోధించబడుతుంది
     if (this.isDedicatedNonFarmer()) return;
 
     if (!window.AppState) window.AppState = {};
     window.AppState.currentRole = targetRole;
 
-    localStorage.setItem("agri_current_active_role", targetRole);
+    try {
+      localStorage.setItem("agri_current_active_role", targetRole);
+    } catch (e) {}
     this.applyUserRoleView();
 
     if (typeof window.updateFarmerSwitchBarActiveState === "function") {
@@ -339,9 +339,11 @@ window.RoleController = {
     window.AppState.isLoggedIn = false;
     window.AppState.userProfile = null;
     window.AppState.currentRole = "GUEST";
-    localStorage.removeItem("agri_user_profile");
-    localStorage.removeItem("agri_current_active_role");
-    localStorage.removeItem("agri_user_role");
+    try {
+      localStorage.removeItem("agri_user_profile");
+      localStorage.removeItem("agri_current_active_role");
+      localStorage.removeItem("agri_user_role");
+    } catch (e) {}
     this.applyUserRoleView();
   }
 };
