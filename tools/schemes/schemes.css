@@ -3,13 +3,22 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   margin-bottom: 4px;
+  box-sizing: border-box;
 }
 
 .scheme-card-title {
   color: #166534;
   font-size: 14px;
   font-weight: 700;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.scheme-card-header .badge-tag {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .scheme-desc-text {
@@ -17,6 +26,8 @@
   color: #374151;
   margin-bottom: 6px;
   line-height: 1.4;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
 }
 
 .scheme-status-lbl {
@@ -30,4 +41,14 @@
   margin-top: 8px;
   text-align: center;
   font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 380px) {
+  .scheme-card-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
 }
