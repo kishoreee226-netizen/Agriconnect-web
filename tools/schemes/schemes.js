@@ -1,4 +1,6 @@
 // tools/schemes/schemes.js
+let schemesUnsubscribe = null;
+
 const fallbackSchemes = [
   {
     title: "రైతు భరోసా (తెలంగాణ)",
@@ -23,6 +25,23 @@ const fallbackSchemes = [
   }
 ];
 
+function escapeSchemeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function notifySchemesToast(message, type = 'info') {
+  if (typeof window.showAgriToast === 'function') {
+    window.showAgriToast(message, type);
+  } else if (typeof window.showToast === 'function') {
+    window.showToast(message, type);
+  }
+}
+
 window.initSchemesTool = function() {
   window.listenToRealtimeSchemes();
   window.calcSubsidyEstimate();
@@ -37,12 +56,16 @@ window.switchSchemesSubTab = function(tab) {
     if (alertsPane) alertsPane.style.display = 'block';
     if (calcPane) calcPane.style.display = 'none';
     tabs[0]?.classList.add('active');
+    tabs[0]?.setAttribute('aria-selected', 'true');
     tabs[1]?.classList.remove('active');
+    tabs[1]?.setAttribute('aria-selected', 'false');
   } else {
     if (alertsPane) alertsPane.style.display = 'none';
     if (calcPane) calcPane.style.display = 'block';
     tabs[0]?.classList.remove('active');
+    tabs[0]?.setAttribute('aria-selected', 'false');
     tabs[1]?.classList.add('active');
+    tabs[1]?.setAttribute('aria-selected', 'true');
     window.calcSubsidyEstimate();
   }
 };
@@ -51,42 +74,61 @@ window.listenToRealtimeSchemes = function() {
   const container = document.getElementById('schemesListContainer');
   if (!container) return;
 
+  if (typeof schemesUnsubscribe === 'function') {
+    try { schemesUnsubscribe(); } catch (_) {}
+    schemesUnsubscribe = null;
+  }
+
   if (window.db && typeof window.db.collection === 'function') {
-    window.db.collection('govt_schemes')
-      .orderBy('timestamp', 'desc')
-      .onSnapshot(snapshot => {
-        if (!snapshot.empty) {
-          const liveList = [];
-          snapshot.forEach(doc => liveList.push(doc.data()));
-          renderSchemesCards(liveList);
-        } else {
-          renderSchemesCards(fallbackSchemes);
-        }
-      }, err => {
-        console.warn("AgriDB schemes live stream offline, showing verified guidelines:", err);
-        renderSchemesCards(fallbackSchemes);
-      });
+    try {
+      schemesUnsubscribe = window.db.collection('govt_schemes')
+        .orderBy('timestamp', 'desc')
+        .onSnapshot(snapshot => {
+          if (!snapshot.empty) {
+            const liveList = [];
+            snapshot.forEach(doc => liveList.push(doc.data() || {}));
+            renderSchemesCards(liveList, true);
+          } else {
+            renderSchemesCards(fallbackSchemes, false);
+          }
+        }, err => {
+          console.warn('AgriDB schemes live stream offline, showing verified guidelines:', err);
+          renderSchemesCards(fallbackSchemes, false);
+        });
+    } catch (err) {
+      console.warn('AgriDB schemes listener failed:', err);
+      renderSchemesCards(fallbackSchemes, false);
+    }
   } else {
-    renderSchemesCards(fallbackSchemes);
+    renderSchemesCards(fallbackSchemes, false);
   }
 };
 
-function renderSchemesCards(list) {
+function renderSchemesCards(list, isLive = false) {
   const container = document.getElementById('schemesListContainer');
   if (!container) return;
   container.innerHTML = '';
 
-  list.forEach(item => {
+  const safeList = Array.isArray(list) && list.length > 0 ? list : fallbackSchemes;
+
+  safeList.forEach(item => {
     const card = document.createElement('div');
     card.className = 'demo-card-item mb-8';
+
+    const title = escapeSchemeHtml(item.title || 'ప్రభుత్వ పథకం');
+    const badge = escapeSchemeHtml(item.badge || 'పథకం');
+    const desc = escapeSchemeHtml(item.desc || '');
+    const docReq = escapeSchemeHtml(item.docReq || 'ఆధార్, పట్టాదారు పాస్ బుక్');
+    const statusText = escapeSchemeHtml(item.status || (isLive ? 'యాక్టివ్' : 'మార్గదర్శకం / ఆఫ్‌లైన్'));
+
     card.innerHTML = `
       <div class="scheme-card-header">
-        <b class="scheme-card-title">${item.title}</b>
-        <span class="badge-tag badge-purple">${item.badge || 'పథకం'}</span>
+        <b class="scheme-card-title">${title}</b>
+        <span class="badge-tag badge-purple">${badge}</span>
       </div>
-      <div class="scheme-desc-text">${item.desc}</div>
-      <div class="card-location-text">📄 కావలసినవి: <b>${item.docReq || 'ఆధార్, పట్టాదారు పాస్ బుక్'}</b></div>
-      <div class="scheme-status-lbl">స్థితి: ${item.status || 'యాక్టివ్'}</div>
+      <div class="scheme-desc-text">${desc}</div>
+      <div class="card-location-text">📄 కావలసినవి: <b>${docReq}</b></div>
+      <div class="scheme-status-lbl">స్థితి: ${statusText}</div>
     `;
     container.appendChild(card);
   });
@@ -95,7 +137,8 @@ function renderSchemesCards(list) {
 window.calcSubsidyEstimate = function() {
   const cat = document.getElementById('subFarmerCat')?.value || 'small';
   const equip = document.getElementById('subEquipType')?.value || 'drip';
-  const acres = parseFloat(document.getElementById('subAcres')?.value) || 1;
+  const rawAcres = parseFloat(document.getElementById('subAcres')?.value);
+  const acres = Number.isFinite(rawAcres) && rawAcres > 0 ? rawAcres : 0;
 
   let unitCost = 55000;
   if (equip === 'sprinkler') unitCost = 25000;
@@ -112,7 +155,7 @@ window.calcSubsidyEstimate = function() {
   }
 
   const govtShare = totalCost * subsidyRate;
-  const farmerShare = totalCost - govtShare;
+  const farmerShare = Math.max(0, totalCost - govtShare);
 
   const totalEl = document.getElementById('subTotalCost');
   const govtEl = document.getElementById('subGovtShare');
@@ -125,6 +168,15 @@ window.calcSubsidyEstimate = function() {
 
   if (badgeEl) {
     const pct = Math.round(subsidyRate * 100);
-    badgeEl.innerHTML = `ప్రభుత్వ సబ్సిడీ: <b>${pct}%</b> | రైతు వాటా: <b>${100 - pct}%</b>`;
+    badgeEl.textContent = '';
+    const b1 = document.createElement('b');
+    b1.textContent = `${pct}%`;
+    const b2 = document.createElement('b');
+    b2.textContent = `${100 - pct}%`;
+    badgeEl.append('ప్రభుత్వ సబ్సిడీ: ', b1, ' | రైతు వాటా: ', b2);
+  }
+
+  if (acres === 0 && document.getElementById('subAcres')?.value) {
+    notifySchemesToast('సరైన ఎకరాల సంఖ్య నమోదు చేయండి.', 'warning');
   }
 };
