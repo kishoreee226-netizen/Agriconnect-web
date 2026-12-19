@@ -58,15 +58,45 @@ const pestDatabase = {
   ]
 };
 
-window.filterPestDetails = function(crop = 'chilli') {
+function notifyPestToast(message, type = 'info') {
+  if (typeof window.showAgriToast === 'function') {
+    window.showAgriToast(message, type);
+  } else if (typeof window.showToast === 'function') {
+    window.showToast(message, type);
+  }
+}
+
+function syncPestActiveButton(crop) {
+  const buttons = document.querySelectorAll('#view-pest [data-pest-crop], #view-pest .hub-tab');
+  buttons.forEach(btn => {
+    const btnCrop = btn.getAttribute('data-pest-crop');
+    if (btnCrop) {
+      const isMatch = btnCrop === crop;
+      btn.classList.toggle('active', isMatch);
+      btn.setAttribute('aria-pressed', String(isMatch));
+    }
+  });
+}
+
+window.filterPestDetails = function(crop = 'chilli', isUserAction = false) {
   const cardsContainer = document.getElementById('pestCardsList');
   if (!cardsContainer) return;
+
+  const normalizedCrop = Object.prototype.hasOwnProperty.call(pestDatabase, crop) ? crop : 'chilli';
+  syncPestActiveButton(normalizedCrop);
 
   while (cardsContainer.firstChild) {
     cardsContainer.removeChild(cardsContainer.firstChild);
   }
 
-  const data = pestDatabase[crop] || pestDatabase['chilli'];
+  const data = pestDatabase[normalizedCrop] || [];
+  if (data.length === 0) {
+    const emptyMsg = document.createElement('div');
+    emptyMsg.className = 'modal-subtitle text-center mt-12';
+    emptyMsg.innerText = 'ఈ పంటకు సంబంధించిన తెగుళ్ల వివరాలు త్వరలో చేర్చబడతాయి.';
+    cardsContainer.appendChild(emptyMsg);
+    return;
+  }
 
   data.forEach(item => {
     const card = document.createElement('div');
@@ -100,4 +130,9 @@ window.filterPestDetails = function(crop = 'chilli') {
     card.appendChild(chem);
     cardsContainer.appendChild(card);
   });
+
+  if (isUserAction) {
+    const cropLabel = data[0]?.cropTag || normalizedCrop;
+    notifyPestToast(`🐛 ${cropLabel} తెగుళ్ల వివరాలు లోడ్ అయ్యాయి.`, 'info');
+  }
 };
