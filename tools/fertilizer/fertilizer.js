@@ -1,4 +1,19 @@
 // tools/fertilizer/fertilizer.js
+function notifyFertToast(message, type = 'info') {
+  if (typeof window.showAgriToast === 'function') {
+    window.showAgriToast(message, type);
+  } else if (typeof window.showToast === 'function') {
+    window.showToast(message, type);
+  }
+}
+
+function parsePositiveNumber(id, fallback = 0) {
+  const raw = document.getElementById(id)?.value;
+  const val = parseFloat(raw);
+  if (!Number.isFinite(val) || val < 0) return fallback;
+  return val;
+}
+
 window.switchFertSubTab = function(subTab) {
   const panes = document.querySelectorAll('.fert-subtab-pane');
   panes.forEach(p => {
@@ -29,7 +44,7 @@ window.switchFertSubTab = function(subTab) {
 
 window.runFertilizerCalc = function() {
   const crop = document.getElementById('calcCropSelect')?.value || 'paddy';
-  const acres = parseFloat(document.getElementById('calcAcresInput')?.value || 1);
+  const acres = parsePositiveNumber('calcAcresInput', 0);
   const dapEl = document.getElementById('dapVal');
   const ureaEl = document.getElementById('ureaVal');
   const potashEl = document.getElementById('potashVal');
@@ -67,14 +82,21 @@ window.runFertilizerCalc = function() {
     if (s2Desc) s2Desc.innerText = 'రెండవ విడత యూరియా వేయాలి.';
   }
 
+  if (acres <= 0) {
+    dapEl.innerText = '0.0';
+    if (ureaEl) ureaEl.innerText = '0.0';
+    if (potashEl) potashEl.innerText = '0.0';
+    return;
+  }
+
   dapEl.innerText = (dap * acres).toFixed(1);
-  ureaEl.innerText = (urea * acres).toFixed(1);
-  potashEl.innerText = (potash * acres).toFixed(1);
+  if (ureaEl) ureaEl.innerText = (urea * acres).toFixed(1);
+  if (potashEl) potashEl.innerText = (potash * acres).toFixed(1);
 };
 
 window.runSeedCalc = function() {
   const crop = document.getElementById('seedCropSelect')?.value || 'paddy';
-  const acres = parseFloat(document.getElementById('seedAcresInput')?.value || 1);
+  const acres = parsePositiveNumber('seedAcresInput', 0);
   const resVal = document.getElementById('seedResultVal');
   const resDesc = document.getElementById('seedResultDesc');
   if (!resVal) return;
@@ -92,7 +114,7 @@ window.runSeedCalc = function() {
     amount = `${(acres * 25).toFixed(1)} - ${(acres * 30).toFixed(1)} కేజీలు`;
     note = 'వరి: సన్న రకాలు 20-25 kg, లావు రకాలు 25-30 kg/ఎకరానికి';
   } else if (crop === 'cotton') {
-    const pkts = Math.round(acres * 2);
+    const pkts = Math.max(1, Math.ceil(acres * 2));
     amount = `${pkts} ప్యాకెట్లు (సుమారు ${(acres * 0.9).toFixed(1)} kg)`;
     note = 'పత్తి: ఎకరానికి 2 ప్యాకెట్లు (BG-II హైబ్రిడ్ 450 గ్రా/ప్యాకెట్)';
   } else if (crop === 'chilli') {
@@ -108,17 +130,18 @@ window.runSeedCalc = function() {
 };
 
 window.runSprayCalc = function() {
-  const tank = parseFloat(document.getElementById('sprayTankSize')?.value || 16);
-  const dose = parseFloat(document.getElementById('sprayDosePerLiter')?.value || 0);
+  const tank = parsePositiveNumber('sprayTankSize', 16);
+  const dose = parsePositiveNumber('sprayDosePerLiter', 0);
   const unit = document.getElementById('sprayUnitSelect')?.value || 'ml';
   const resVal = document.getElementById('sprayResultVal');
   if (!resVal) return;
 
-  if (dose <= 0) {
+  if (tank <= 0 || dose <= 0) {
     resVal.innerText = '--';
     return;
   }
 
   const total = (tank * dose).toFixed(1);
   resVal.innerText = `${total} ${unit}`;
+  notifyFertToast(`🧪 ట్యాంక్ డోస్: ${total} ${unit}`, 'info');
 };
