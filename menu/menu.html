@@ -54,8 +54,8 @@
       </div>
     </div>
 
-        <!-- 1.4. Agri Wallet (Guest అయితే AgriConnect Alert చూపిస్తుంది) -->
-    <div class="drawer-nav-item" onclick="if(window.AuthModule && !window.AuthModule.isLoggedIn()){ closeAgriMenu(); alert('🔒 మీ వాలెట్ నిల్వ & లావాదేవీలు చూడటానికి ముందుగా మీ ఖాతాలోకి (రైతు / కూలీ / ప్రొవైడర్) 4-డిజిట్ PIN తో లాగిన్ అవ్వండి.'); } else { window.openDirectAppView('wallet-container', 'రైతు వాలెట్', '👛', false); }">
+    <!-- 1.4. Agri Wallet (Guest అయితే AgriConnect Branded Alert చూపిస్తుంది) -->
+    <div class="drawer-nav-item" onclick="if(window.AuthModule && !window.AuthModule.isLoggedIn()){ closeAgriMenu(); const msg='🔒 మీ వాలెట్ నిల్వ & లావాదేవీలు చూడటానికి ముందుగా మీ ఖాతాలోకి (రైతు / కూలీ / ప్రొవైడర్) 4-డిజిట్ PIN తో లాగిన్ అవ్వండి.'; if(typeof window.showAgriAlert==='function'){ window.showAgriAlert(msg, 'AgriConnect', 'warning'); } else { alert(msg); } } else { window.openDirectAppView('wallet-container', 'రైతు వాలెట్', '👛', false); }">
       <span class="nav-icon-text">👛</span>
       <div class="nav-text-col">
         <span class="nav-label">Agri Wallet</span>
@@ -183,7 +183,7 @@
       </div>
     </a>
 
-          <!-- === 5. ACCOUNT SETTINGS & LOGOUT (Visible when logged in) === -->
+    <!-- === 5. ACCOUNT SETTINGS & LOGOUT (Visible when logged in) === -->
     <div id="drawerSettingsNavItem" class="drawer-nav-item" style="display:none;" onclick="window.AgriSettings && window.AgriSettings.open()">
       <span class="nav-icon-text">⚙️</span>
       <div class="nav-text-col">
