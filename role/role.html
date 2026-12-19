@@ -4,7 +4,7 @@
 <template id="role-profile-banner-template">
   <div class="user-profile-banner">
     <div class="profile-banner-left">
-      <div class="profile-avatar-circle">👤</div>
+      <div class="profile-avatar-circle" aria-hidden="true">👤</div>
       <div class="profile-info-block">
         <div class="user-name-line">
           <strong class="user-name-text">యూజర్ పేరు</strong>
@@ -27,7 +27,7 @@
 
 <!-- 2. రైతు డాష్‌బోర్డ్ కోసం మోడ్ స్విచర్ ట్యాబ్స్ టెంప్లేట్ -->
 <template id="role-dual-switch-template">
-  <div class="role-switch-container">
+  <div class="role-switch-container" role="tablist" aria-label="Role Switcher">
     <button type="button" id="role-btn-farmer" class="role-switch-btn role-switch-farmer active" onclick="window.switchRoleMode('FARMER')">
       🌾 Farmer mode (రైతు)
     </button>
