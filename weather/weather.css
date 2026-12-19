@@ -770,3 +770,44 @@ body.monsoon-dark-sky {
     width: 100%;
   }
 }
+
+/* patch of weather vertical*/
+.weather-main-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.weather-temp-block {
+  flex: 1 1 42%;
+  min-width: 0;
+}
+
+.weather-stats-list {
+  flex: 1 1 58%;
+  min-width: 0;
+  text-align: right;
+  font-size: 12px;
+  color: #475569;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+/* చాలా ఇరుకైన ఫోన్లలో (359px కంటే తక్కువ) safe wrap */
+@media (max-width: 359px) {
+  .weather-main-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .weather-stats-list {
+    text-align: left;
+  }
+}
+
+/* Night theme border/divider polish */
+.weather-night-theme .weather-header {
+  border-bottom-color: #334155;
+}
