@@ -9,6 +9,7 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
   margin-bottom: 16px;
   overflow: hidden;
+  box-sizing: border-box;
 }
 
 .mandi-card-header {
@@ -17,6 +18,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   border-bottom: 1px solid #c8e6c9;
 }
 
@@ -25,6 +27,31 @@
   font-size: 14px;
   color: #1b5e20;
   font-weight: 700;
+  min-width: 0;
+}
+
+.mandi-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.mandi-refresh-btn {
+  background: #ffffff;
+  color: #1b5e20;
+  border: 1px solid #81c784;
+  border-radius: 10px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1.2;
+}
+
+.mandi-refresh-btn:active {
+  transform: scale(0.95);
+  background: #c8e6c9;
 }
 
 .mandi-badge {
@@ -32,6 +59,7 @@
   padding: 3px 8px;
   border-radius: 12px;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .mandi-badge.live {
@@ -46,17 +74,23 @@
 
 .mandi-body {
   padding: 12px;
+  box-sizing: border-box;
 }
 
 .mandi-filters-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 12px;
 }
 
+.mandi-filters-grid > div {
+  min-width: 0;
+}
+
 .mandi-select {
   width: 100%;
+  min-width: 0;
   padding: 6px 8px;
   border: 1px solid #c8e6c9;
   border-radius: 6px;
@@ -65,6 +99,7 @@
   color: #2e7d32;
   background: #fff;
   outline: none;
+  box-sizing: border-box;
 }
 
 .mandi-table-wrapper {
@@ -87,6 +122,7 @@
   padding: 8px 10px;
   text-align: left;
   border-bottom: 1px solid #e0e0e0;
+  box-sizing: border-box;
 }
 
 .mandi-th-crop {
@@ -97,14 +133,15 @@
   width: 35%;
 }
 
-.mandi-th-price {
+.mandi-table-head-row th.mandi-th-price {
   width: 30%;
-  text-align: right !important;
+  text-align: right;
 }
 
 .mandi-scroll {
   max-height: 260px;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .mandi-row {
@@ -121,7 +158,8 @@
   font-size: 12px;
   font-weight: 600;
   color: #333;
-  word-break: break-word;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
 }
 
 .mandi-col-market {
@@ -129,7 +167,8 @@
   padding: 8px 10px;
   font-size: 11px;
   color: #666;
-  word-break: break-word;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
 }
 
 .mandi-col-price {
@@ -139,6 +178,8 @@
   font-weight: 700;
   color: #1b5e20;
   text-align: right;
+  white-space: nowrap;
+  box-sizing: border-box;
 }
 
 .mandi-empty-cell {
@@ -146,4 +187,10 @@
   text-align: center;
   color: #64748b;
   font-size: 12px;
+}
+
+@media (max-width: 420px) {
+  .mandi-filters-grid {
+    grid-template-columns: 1fr;
+  }
 }
