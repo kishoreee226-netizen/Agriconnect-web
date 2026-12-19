@@ -770,24 +770,3 @@ body.monsoon-dark-sky {
     width: 100%;
   }
 }
-
-/* patch of weather vertical*/
-/* చిన్న ఫోన్లలో ఇరుకు అవ్వకుండా, పెద్ద ఫోన్లలో నీట్‌గా ఉండేలా */
-.weather-card {
-  width: 100%;
-  max-width: 480px;
-  margin: 12px auto;
-  padding: clamp(12px, 3.5vw, 18px);
-  box-sizing: border-box;
-}
-
-.weather-temp-val {
-  font-size: clamp(30px, 9vw, 40px);
-  line-height: 1;
-}
-
-.weather-stats-list {
-  font-size: clamp(11px, 3vw, 13px);
-  line-height: 1.65;
-}
-
