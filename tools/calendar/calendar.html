@@ -1,11 +1,11 @@
 <!-- 1. గ్రిడ్ కార్డ్ (గ్రిడ్ స్లాట్ లోకి వెళ్తుంది) -->
-<div class="calendar-card-content tool-card" onclick="showToolModal('calendar')">
+<div class="calendar-card-content tool-card" role="button" tabindex="0" onclick="showToolModal('calendar')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showToolModal('calendar');}">
   <div class="tool-card-top">
     <div class="tool-icon-box">🗓️</div>
     <span class="badge-tag badge-amber">తిథులు</span>
   </div>
   <div class="tool-title">రైతు క్యాలెండర్</div>
-  <div class="tool-sub-primary clr-amber">విత్తే సమయం & ముహూర్తం</div>
+  <div class="tool-sub-primary clr-amber">విత్తే సమయం &amp; ముహూర్తం</div>
   <div class="tool-sub-desc">వ్యవసాయ పనులను ముహూర్తం చూసి చేయడానికి</div>
 </div>
 
@@ -14,11 +14,14 @@
   <div class="demo-card-item">
     <div class="card-row-between mb-8">
       <b class="tool-title" id="calCurrentDateText">📅 నేటి వ్యవసాయ తిథి</b>
-      <span class="badge-tag badge-amber">పంచాంగం</span>
+      <div class="flex-align-gap">
+        <button type="button" class="btn-text clr-green" onclick="updateCalendarDate(true)" title="పంచాంగం రీఫ్రెష్ చేయండి" aria-label="పంచాంగం రీఫ్రెష్ చేయండి">🔄</button>
+        <span class="badge-tag badge-amber">పంచాంగం</span>
+      </div>
     </div>
     <div class="stat-grid-3 grid-cols-2">
       <div class="stat-box">
-        <span class="stat-lbl">పక్షం & తిథి:</span>
+        <span class="stat-lbl">పక్షం &amp; తిథి:</span>
         <div id="calTithiVal" class="font-bold">-</div>
       </div>
       <div class="stat-box">
@@ -42,7 +45,7 @@
     <p id="calSprayRec" class="card-location-text mt-4"></p>
   </div>
   <div class="demo-card-item border-left-green">
-    <b>నీటి తడులు & ఎరువులు</b>
+    <b>నీటి తడులు &amp; ఎరువులు</b>
     <p id="calWaterRec" class="card-location-text mt-4"></p>
   </div>
 </div>
