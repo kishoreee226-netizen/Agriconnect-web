@@ -6,6 +6,7 @@
   border-radius: 12px;
   text-align: center;
   margin-bottom: 12px;
+  box-sizing: border-box;
 }
 
 .crop-upload-icon {
@@ -15,19 +16,25 @@
 
 .btn-upload-trigger {
   width: auto;
+  max-width: 100%;
   padding: 8px 18px;
   font-size: 13px;
   margin: 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .crop-preview-img {
   display: none;
   width: 100%;
+  max-width: 100%;
   max-height: 180px;
   object-fit: contain;
   border-radius: 8px;
   margin-top: 10px;
   border: 1px solid #d1d5db;
+  box-sizing: border-box;
 }
 
 .scan-loading-box {
@@ -42,12 +49,14 @@
 .diag-res-card {
   display: none;
   margin-top: 12px;
+  box-sizing: border-box;
 }
 
 .diag-title {
   color: #b91c1c;
   font-size: 15px;
   font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .diag-desc {
@@ -55,12 +64,14 @@
   color: #4b5563;
   margin-bottom: 10px;
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .treatment-box {
   padding: 10px;
   border-radius: 8px;
   margin-bottom: 8px;
+  box-sizing: border-box;
 }
 
 .treatment-chem {
@@ -90,6 +101,7 @@
   color: #1f2937;
   margin-top: 4px;
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .btn-voice-crop {
@@ -108,9 +120,20 @@
   gap: 8px;
   box-shadow: 0 3px 6px rgba(27, 94, 32, 0.25);
   margin-top: 8px;
+  box-sizing: border-box;
 }
 
 .btn-voice-crop:active {
   background: #2e7d32;
   transform: scale(0.98);
+}
+
+@media (max-width: 380px) {
+  .crop-upload-box {
+    padding: 12px;
+  }
+  .btn-upload-trigger {
+    width: 100%;
+    padding: 8px 12px;
+  }
 }
