@@ -7,26 +7,45 @@
     link.id = "provider-css-link";
     link.rel = "stylesheet";
     link.href = "provider/provider.css";
-    document.head.appendChild(link);
+    (document.head || document.documentElement).appendChild(link);
   }
 
-  // 2. provider.html టెంప్లేట్లను DOM లోకి తీసుకురావడం
-  fetch("provider/provider.html")
-    .then(response => {
-      if (!response.ok) throw new Error("provider.html లోడ్ కాలేదు");
-      return response.text();
-    })
-    .then(html => {
-      const div = document.createElement("div");
-      div.id = "provider-templates-container";
-      div.style.display = "none";
-      div.innerHTML = html;
-      document.body.appendChild(div);
+  function applyProviderRoleView() {
+    if (window.RoleController && typeof window.RoleController.applyUserRoleView === "function") {
+      window.RoleController.applyUserRoleView();
+    }
+  }
 
-      // వ్యూస్ డిసైడ్ చేసే బాధ్యత role.js చూసుకుంటుంది
-      if (window.RoleController && typeof window.RoleController.applyUserRoleView === 'function') {
-        window.RoleController.applyUserRoleView();
-      }
-    })
-    .catch(err => console.error("Provider loader error:", err));
+  function mountProviderTemplates() {
+    if (document.getElementById("provider-templates-container")) {
+      applyProviderRoleView();
+      return;
+    }
+
+    // 2. provider.html టెంప్లేట్లను DOM లోకి తీసుకురావడం
+    fetch("provider/provider.html", { cache: "no-cache" })
+      .then(response => {
+        if (!response.ok) throw new Error("provider.html లోడ్ కాలేదు");
+        return response.text();
+      })
+      .then(html => {
+        if (document.getElementById("provider-templates-container")) return;
+
+        const div = document.createElement("div");
+        div.id = "provider-templates-container";
+        div.style.display = "none";
+        div.innerHTML = html;
+        (document.body || document.documentElement).appendChild(div);
+
+        // వ్యూస్ డిసైడ్ చేసే బాధ్యత role.js చూసుకుంటుంది
+        applyProviderRoleView();
+      })
+      .catch(err => console.error("Provider loader error:", err));
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mountProviderTemplates);
+  } else {
+    mountProviderTemplates();
+  }
 })();
