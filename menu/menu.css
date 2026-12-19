@@ -2,6 +2,15 @@
    AGRICONNECT - HAMBURGER DRAWER & BOTTOM SHEET MODULE STYLES
    ========================================================================== */
 
+.is-hidden {
+  display: none !important;
+}
+
+body.modal-open-freeze {
+  overflow: hidden !important;
+  touch-action: none;
+}
+
 /* --------------------------------------------------------------------------
    SECTION 1: HEADER TRIGGER BUTTON (మెయిన్ హెడర్‌లోని ☰ బటన్)
    -------------------------------------------------------------------------- */
@@ -54,6 +63,7 @@
   width: 285px;
   max-width: 85vw;
   height: 100vh;
+  height: 100dvh;
   background-color: #ffffff;
   z-index: 99995;
   display: flex;
@@ -172,6 +182,23 @@
   color: inherit;
 }
 
+/* Subscription Highlight */
+.drawer-sub-highlight {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%) !important;
+  border: 1.5px solid #f59e0b !important;
+  border-radius: 10px;
+  margin: 6px 8px;
+}
+
+.drawer-sub-highlight .nav-label {
+  color: #92400e !important;
+  font-weight: 800;
+}
+
+.drawer-sub-highlight .nav-sub {
+  color: #b45309 !important;
+}
+
 /* Logout Item Highlight */
 .drawer-logout-item {
   margin-top: 6px;
@@ -222,6 +249,12 @@
   border: 1px solid #bfdbfe;
 }
 
+.support-btn.mail {
+  background-color: #f3e8ff;
+  color: #6b21a8;
+  border: 1px solid #d8b4fe;
+}
+
 /* --------------------------------------------------------------------------
    SECTION 6: DRAWER FOOTER (డ్రాయర్ అడుగు భాగంలోని సమాచారం)
    -------------------------------------------------------------------------- */
@@ -261,7 +294,7 @@
   background: #ffffff;
   width: 100%;
   max-width: 500px;
-  max-height: 80vh;
+  max-height: 82dvh;
   border-radius: 20px 20px 0 0;
   box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.2);
   display: flex;
@@ -355,26 +388,6 @@
 #farmer-post-container.tools-view-fullscreen,
 #labour-jobs-container.tools-view-fullscreen,
 #provider-container.tools-view-fullscreen,
-#wallet-container.tools-view-fullscreen {
-  position: fixed !important;
-  inset: 0 !important;
-  width: 100vw !important;
-  height: 100dvh !important;
-  background: #f8fafc !important;
-  z-index: 99990 !important;
-  overflow-y: auto !important;
-  -webkit-overflow-scrolling: touch;
-  padding-top: 64px !important;
-  box-sizing: border-box !important;
-}
-
-#agri-tools-box.tools-view-fullscreen,
-#utilitiesMountSlot.tools-view-fullscreen,
-#weather-container.tools-view-fullscreen,
-#mandi-container.tools-view-fullscreen,
-#farmer-post-container.tools-view-fullscreen,
-#labour-jobs-container.tools-view-fullscreen,
-#provider-container.tools-view-fullscreen,
 #provider-hub-container.tools-view-fullscreen,
 #wallet-container.tools-view-fullscreen {
   position: fixed !important;
@@ -443,25 +456,3 @@
 #agri-tools-box.tools-view-fullscreen .agri-tools-header {
   display: none !important;
 }
-.support-btn.mail {
-  background-color: #f3e8ff;
-  color: #6b21a8;
-  border: 1px solid #d8b4fe;
-}
-
-.drawer-sub-highlight {
-  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%) !important;
-  border: 1.5px solid #f59e0b !important;
-  border-radius: 10px;
-  margin: 6px 8px;
-}
-
-.drawer-sub-highlight .nav-label {
-  color: #92400e !important;
-  font-weight: 800;
-}
-
-.drawer-sub-highlight .nav-sub {
-  color: #b45309 !important;
-}
-
