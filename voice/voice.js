@@ -3,27 +3,37 @@
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 let recognitionInstance = null;
 let pendingVoiceSubmission = false;
+let audioCtxInstance = null;
 
-// Audio Beep Cue Functionality (Web Audio API)
-function playAudioCue(type = 'start') {
+// Audio Beep Cue Functionality (Web Audio API - reused AudioContext)
+function playAudioCue(type = "start") {
   try {
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = audioCtx.createOscillator();
-    const gainNode = audioCtx.createGain();
-    osc.connect(gainNode);
-    gainNode.connect(audioCtx.destination);
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
 
-    if (type === 'start') {
-      osc.frequency.setValueAtTime(520, audioCtx.currentTime);
-      gainNode.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    if (!audioCtxInstance) {
+      audioCtxInstance = new AudioCtx();
+    }
+    if (audioCtxInstance.state === "suspended") {
+      audioCtxInstance.resume().catch(() => {});
+    }
+
+    const osc = audioCtxInstance.createOscillator();
+    const gainNode = audioCtxInstance.createGain();
+    osc.connect(gainNode);
+    gainNode.connect(audioCtxInstance.destination);
+
+    if (type === "start") {
+      osc.frequency.setValueAtTime(520, audioCtxInstance.currentTime);
+      gainNode.gain.setValueAtTime(0.12, audioCtxInstance.currentTime);
       osc.start();
-      osc.stop(audioCtx.currentTime + 0.12);
-    } else if (type === 'success') {
-      osc.frequency.setValueAtTime(440, audioCtx.currentTime);
-      osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.1);
-      gainNode.gain.setValueAtTime(0.12, audioCtx.currentTime);
+      osc.stop(audioCtxInstance.currentTime + 0.12);
+    } else if (type === "success") {
+      osc.frequency.setValueAtTime(440, audioCtxInstance.currentTime);
+      osc.frequency.setValueAtTime(880, audioCtxInstance.currentTime + 0.1);
+      gainNode.gain.setValueAtTime(0.12, audioCtxInstance.currentTime);
       osc.start();
-      osc.stop(audioCtx.currentTime + 0.25);
+      osc.stop(audioCtxInstance.currentTime + 0.25);
     }
   } catch (e) {
     console.warn("Audio cue error:", e);
@@ -82,7 +92,9 @@ window.toggleAutoVoice = function(isEnabled) {
     setTimeout(() => {
       if (!window.AppState || !window.AppState.isLoggedIn) {
         speakTeluguText(
-          "నమస్కారం! అగ్రి-కనెక్ట్‌కి స్వాగతం. మీరు కూలీ పనులకు వెళ్లేవారైతే కూలీ ఆప్షన్, వ్యవసాయం చేసే రైతు సోదరులైతే రైతు ఆప్షన్ ఎంచుకోండి.", null, true
+          "నమస్కారం! అగ్రి-కనెక్ట్‌కి స్వాగతం. మీరు కూలీ పనులకు వెళ్లేవారైతే కూలీ ఆప్షన్, వ్యవసాయం చేసే రైతు సోదరులైతే రైతు ఆప్షన్ ఎంచుకోండి.",
+          null,
+          true
         );
         return;
       }
@@ -105,6 +117,30 @@ window.toggleAutoVoice = function(isEnabled) {
   }
 };
 
+function applyVoiceRoleSwitch(targetRole) {
+  let switched = false;
+
+  if (typeof window.switchRoleMode === "function") {
+    window.switchRoleMode(targetRole);
+    switched = true;
+  } else if (typeof window.switchRole === "function") {
+    window.switchRole(targetRole);
+    switched = true;
+  } else if (typeof window.setRole === "function") {
+    window.setRole(targetRole);
+    switched = true;
+  }
+
+  if (window.AppState) {
+    window.AppState.currentRole = targetRole;
+    if (typeof window.renderLabourWidget === "function") window.renderLabourWidget();
+    if (typeof window.renderFarmerWidget === "function") window.renderFarmerWidget();
+    switched = true;
+  }
+
+  return switched;
+}
+
 // 4. Voice Command Processing Logic
 function handleVoiceCommand(voiceText) {
   if (!voiceText) return;
@@ -113,38 +149,9 @@ function handleVoiceCommand(voiceText) {
 
   // A. Role Switching by Voice
   if (input.includes("కూలీ మోడ్") || input.includes("కూలి మోడ్") || input.includes("కూలీ లాగిన్") || input.includes("కూలీగా మార్చు")) {
-    let switched = false;
-
-    if (typeof window.switchRole === "function") {
-      window.switchRole("LABOUR");
-      switched = true;
-    } else if (typeof window.setRole === "function") {
-      window.setRole("LABOUR");
-      switched = true;
-    }
-
-    const labourTarget =
-      document.querySelector("button[onclick*='LABOUR'], button[onclick*='labour'], [data-role='LABOUR'], #btn-labour, #role-labour") ||
-      document.querySelector("input[value='LABOUR'], input[value='labour']") ||
-      Array.from(document.querySelectorAll("button, a, .tab, label")).find(el => {
-        const txt = el.innerText || el.textContent || "";
-        return (txt.includes("కూలీ") || txt.toLowerCase().includes("labour")) && !txt.includes("Dashboard");
-      });
-
-    if (labourTarget) {
-      labourTarget.click();
-      switched = true;
-    }
-
-    if (window.AppState) {
-      window.AppState.currentRole = "LABOUR";
-      if (typeof renderLabourWidget === "function") renderLabourWidget();
-      if (typeof renderFarmerWidget === "function") renderFarmerWidget();
-      switched = true;
-    }
-
+    const switched = applyVoiceRoleSwitch("LABOUR");
     if (switched) {
-      playAudioCue('success');
+      playAudioCue("success");
       speakTeluguText("కూలీ మోడ్‌కి మార్చబడింది.", null, true);
     } else {
       speakTeluguText("కూలీ మోడ్ ఆప్షన్ కనిపించలేదు.", null, true);
@@ -153,38 +160,9 @@ function handleVoiceCommand(voiceText) {
   }
 
   if (input.includes("రైతు మోడ్") || input.includes("రైతు లాగిన్") || input.includes("రైతుగా మార్చు")) {
-    let switched = false;
-
-    if (typeof window.switchRole === "function") {
-      window.switchRole("FARMER");
-      switched = true;
-    } else if (typeof window.setRole === "function") {
-      window.setRole("FARMER");
-      switched = true;
-    }
-
-    const farmerTarget =
-      document.querySelector("button[onclick*='FARMER'], button[onclick*='farmer'], [data-role='FARMER'], #btn-farmer, #role-farmer") ||
-      document.querySelector("input[value='FARMER'], input[value='farmer']") ||
-      Array.from(document.querySelectorAll("button, a, .tab, label")).find(el => {
-        const txt = el.innerText || el.textContent || "";
-        return (txt.includes("రైతు") || txt.toLowerCase().includes("farmer")) && !txt.includes("Dashboard");
-      });
-
-    if (farmerTarget) {
-      farmerTarget.click();
-      switched = true;
-    }
-
-    if (window.AppState) {
-      window.AppState.currentRole = "FARMER";
-      if (typeof renderFarmerWidget === "function") renderFarmerWidget();
-      if (typeof renderLabourWidget === "function") renderLabourWidget();
-      switched = true;
-    }
-
+    const switched = applyVoiceRoleSwitch("FARMER");
     if (switched) {
-      playAudioCue('success');
+      playAudioCue("success");
       speakTeluguText("రైతు మోడ్‌కి మార్చబడింది.", null, true);
     } else {
       speakTeluguText("రైతు మోడ్ ఆప్షన్ కనిపించలేదు.", null, true);
@@ -196,12 +174,12 @@ function handleVoiceCommand(voiceText) {
   if (pendingVoiceSubmission) {
     if (input.includes("సరే") || input.includes("చేయ్") || input.includes("పోస్ట్") || input.includes("submit") || input.includes("ఓకే") || input.includes("అవును")) {
       pendingVoiceSubmission = false;
-      const submitBtn = document.querySelector("button[onclick*='postJob'], .btn-submit, #submit-job-btn") ||
-                        document.querySelector("button:has(.fa-paper-plane)") ||
-                        document.querySelector("button[type='submit']");
+      const submitBtn =
+        document.querySelector("button[onclick*='postJob'], .btn-submit, #submit-job-btn") ||
+        document.querySelector("button[type='submit']");
       if (submitBtn) {
         submitBtn.click();
-        playAudioCue('success');
+        playAudioCue("success");
         speakTeluguText("కూలీల కోసం పని విజయవంతంగా పోస్ట్ చేయబడింది.", null, true);
       } else {
         speakTeluguText("వివరాలు సబ్మిట్ చేయబడ్డాయి.", null, true);
@@ -216,14 +194,14 @@ function handleVoiceCommand(voiceText) {
 
   // C. Voice Job Reader
   if (input.includes("పనులు చెప్పు") || input.includes("పనులు ఏమున్నాయి") || input.includes("ఏం పనులు ఉన్నాయి") || input.includes("పని వివరాలు")) {
-    const jobs = (typeof getLabourJobsList === "function") ? getLabourJobsList() : [];
+    const jobs = typeof window.getLabourJobsList === "function" ? window.getLabourJobsList() : [];
     const openJobs = jobs.filter(j => j.status !== "Confirmed");
     if (openJobs.length === 0) {
       speakTeluguText("ప్రస్తుతం కొత్త పనులేవీ అందుబాటులో లేవు.", null, true);
     } else {
       let speechMsg = `ప్రస్తుతం ${openJobs.length} పనులు అందుబాటులో ఉన్నాయి. `;
       openJobs.slice(0, 3).forEach((j) => {
-        speechMsg += `${j.village || 'గ్రామం'} లో ${j.crop || ''} ${j.workType || ''} పని ఉంది. రోజుకు కూలీ ${j.wage || ''} రూపాయలు. `;
+        speechMsg += `${j.village || "గ్రామం"} లో ${j.crop || ""} ${j.workType || ""} పని ఉంది. రోజుకు కూలీ ${j.wage || ""} రూపాయలు. `;
       });
       speechMsg += "మొదటి పనిని ఖరారు చేయాలంటే పని యాక్సెప్ట్ చేయ్ అని చెప్పండి.";
       speakTeluguText(speechMsg, null, true);
@@ -236,12 +214,11 @@ function handleVoiceCommand(voiceText) {
     const acceptBtn = document.querySelector(".job-card button[onclick*='acceptJob']");
     if (acceptBtn) {
       acceptBtn.click();
-      playAudioCue('success');
-      return;
-    } else {
-      speakTeluguText("ప్రస్తుతం యాక్సెప్ట్ చేయడానికి కొత్త పనులేవీ లేవు.", null, true);
+      playAudioCue("success");
       return;
     }
+    speakTeluguText("ప్రస్తుతం యాక్సెప్ట్ చేయడానికి కొత్త పనులేవీ లేవు.", null, true);
+    return;
   }
 
   // E. Voice Navigation (Call farmer & Google Maps)
@@ -252,10 +229,9 @@ function handleVoiceCommand(voiceText) {
         window.location.href = callBtn.href;
       }, true);
       return;
-    } else {
-      speakTeluguText("కాల్ చేయడానికి ఖరారైన పనులేవీ లేవు.", null, true);
-      return;
     }
+    speakTeluguText("కాల్ చేయడానికి ఖరారైన పనులేవీ లేవు.", null, true);
+    return;
   }
 
   if (input.includes("దారి చూపు") || input.includes("పొలం ఎక్కడ") || input.includes("మ్యాప్") || input.includes("రూట్")) {
@@ -265,23 +241,21 @@ function handleVoiceCommand(voiceText) {
         window.open(mapLink.href, "_blank");
       }, true);
       return;
-    } else {
-      speakTeluguText("ప్రస్తుతం దారి చూపించడానికి ఖరారైన పనులు లేవు.", null, true);
-      return;
     }
+    speakTeluguText("ప్రస్తుతం దారి చూపించడానికి ఖరారైన పనులు లేవు.", null, true);
+    return;
   }
 
   // F. Wallet Balance by Voice
   if (input.includes("పైసలు ఎంత") || input.includes("బ్యాలెన్స్ చెప్పు") || input.includes("డబ్బులు ఎంత") || input.includes("ఖాతా") || input.includes("వాలెట్")) {
-    let balanceText = "";
-    const isLabour = (window.AppState && (window.AppState.currentRole === "LABOUR" || window.AppState.userType === "LABOUR_ONLY"));
-    const wallet = (typeof getAgriWalletData === "function") ? getAgriWalletData() : (window.AgriState?.wallet || { farmerBalance: 0, labourBalance: 0 });
+    const isLabour = Boolean(window.AppState && (window.AppState.currentRole === "LABOUR" || window.AppState.userType === "LABOUR_ONLY"));
+    const wallet = window.WalletModule && typeof window.WalletModule.getWalletData === "function"
+      ? window.WalletModule.getWalletData()
+      : (window.AgriState?.wallet || { farmerBalance: 0, labourBalance: 0 });
 
-    if (isLabour) {
-      balanceText = `మీ కూలీ మెయిన్ వాలెట్‌లో ${wallet.labourBalance || 0} రూపాయలు ఉన్నాయి.`;
-    } else {
-      balanceText = `మీ రైతు ఖాతాలో ${wallet.farmerBalance || 0} రూపాయలు ఉన్నాయి.`;
-    }
+    const balanceText = isLabour
+      ? `మీ కూలీ మెయిన్ వాలెట్‌లో ${wallet.labourBalance || 0} రూపాయలు ఉన్నాయి.`
+      : `మీ రైతు ఖాతాలో ${wallet.farmerBalance || 0} రూపాయలు ఉన్నాయి.`;
 
     speakTeluguText(balanceText, null, true);
     document.getElementById("wallet-container")?.scrollIntoView({ behavior: "smooth" });
@@ -295,7 +269,7 @@ function handleVoiceCommand(voiceText) {
     return;
   }
 
-  // Weather Command by Voice (Updated to match weather/weather.html IDs)
+  // Weather Command by Voice
   if (input.includes("వాతావరణం") || input.includes("ఎండ ఎంత") || input.includes("వర్షం") || input.includes("weather")) {
     const tempEl = document.getElementById("wTempVal") || document.getElementById("weather-temp");
     const descEl = document.getElementById("wStatusSub") || document.getElementById("weather-desc");
@@ -311,8 +285,7 @@ function handleVoiceCommand(voiceText) {
         if (cleanedLoc) locName = cleanedLoc;
       }
 
-      const weatherMsg = `${locName} ప్రస్తుతం ఉష్ణోగ్రత ${temp} డిగ్రీలు ఉంది. ${cond}.`;
-      speakTeluguText(weatherMsg, null, true);
+      speakTeluguText(`${locName} ప్రస్తుతం ఉష్ణోగ్రత ${temp} డిగ్రీలు ఉంది. ${cond}.`, null, true);
     } else {
       speakTeluguText("వాతావరణ వివరాలు లోడ్ అవుతున్నాయి, ఒక్క క్షణం ఆగండి.", null, true);
       if (typeof window.renderWeatherWidget === "function") {
@@ -336,7 +309,7 @@ function handleVoiceCommand(voiceText) {
       "వేరుశనగ", "పల్లీ", "కంది", "పెసర", "మినుము", "సోయాబీన్",
       "మామిడి", "టమాటా", "కూరగాయలు"
     ];
-    for (let c of cropKeywords) {
+    for (const c of cropKeywords) {
       if (input.includes(c)) {
         crop = c;
         break;
@@ -404,7 +377,7 @@ function startListening() {
   if (recognitionInstance) {
     try {
       recognitionInstance.start();
-      playAudioCue('start');
+      playAudioCue("start");
       if (micBtn) micBtn.classList.add("is-recording");
     } catch (e) {}
   }
@@ -442,7 +415,7 @@ window.initVoiceAssistant = function() {
     if (!isListening) {
       try {
         recognitionInstance.start();
-        playAudioCue('start');
+        playAudioCue("start");
         micBtn.classList.add("is-recording");
         isListening = true;
       } catch (err) {
