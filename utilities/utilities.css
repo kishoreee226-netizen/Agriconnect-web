@@ -4,26 +4,28 @@
    ========================================== */
 
 /* ఖాళీగా ఉన్నప్పుడు బోర్డర్ కనిపించకుండా */
-#utilitiesMountSlot:empty {
-  display: none !important;
+#utilitiesMountSlot:empty,
+#utilitiesMountSlot:not(:has(#agriUtilitiesGrid [class*="-card"])) {
+  display: none;
 }
 
 /* SMART Utilities Section Outer Card Frame */
 #utilitiesMountSlot,
 .utilities-section {
   background: #ffffff;
-  border: 1.5px solid #b2dfdb !important;
-  border-radius: 14px !important;
-  padding: 12px !important;
-  margin: 0 0 14px 0 !important;
+  border: 1.5px solid #b2dfdb;
+  border-radius: 14px;
+  padding: 12px;
+  margin: 0 0 14px 0;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
   box-sizing: border-box;
 }
 
 /* లోపలి Wrapper కి అదనపు ప్యాడింగ్ తీసేసి క్లీన్‌గా ఉంచడం */
 #agriUtilitiesBox {
-  padding: 0 !important;
-  margin: 0 !important;
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
 }
 
 .agri-util-header {
@@ -34,6 +36,12 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+}
+
+.agri-util-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .agri-util-badge {
@@ -52,22 +60,29 @@
 /* 2 Columns Grid Layout */
 #agriUtilitiesGrid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   align-items: stretch;
+  box-sizing: border-box;
 }
 
 /* 1. స్లాట్ div లు గ్రిడ్ సెల్ పూర్తి ఎత్తును తీసుకోవాలి */
 #agriUtilitiesGrid > div {
   width: 100%;
+  min-width: 0;
   display: flex;
   height: 100%;
+}
+
+#agriUtilitiesGrid > div:empty {
+  display: none;
 }
 
 /* 2. అసలైన కార్డులు స్లాట్ సైజుకు సమానంగా స్ట్రెచ్ అవ్వాలి */
 #agriUtilitiesGrid [class*="-card"] {
   width: 100%;
   height: 100%;
+  min-width: 0;
   box-sizing: border-box;
   padding: 10px 8px;
   display: flex;
@@ -82,29 +97,31 @@
 /* 3. టైటిల్స్ అన్నీ ఖచ్చితంగా ఒకే స్థిరమైన ఎత్తులో ఉంటాయి */
 #agriUtilitiesGrid h4,
 #agriUtilitiesGrid [class*="-title"] {
-  font-size: 11px !important;
-  font-weight: 700 !important;
-  color: #1e293b !important;
-  margin: 0 0 4px 0 !important;
-  line-height: 1.25 !important;
-  min-height: 30px !important;
+  font-size: 11px;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+  line-height: 1.25;
+  min-height: 30px;
   display: flex;
   align-items: flex-start;
+  overflow-wrap: anywhere;
 }
 
 /* 4. డిస్క్రిప్షన్ ఎత్తు స్థిరీకరణ */
 #agriUtilitiesGrid p,
 #agriUtilitiesGrid [class*="-desc"] {
-  font-size: 9.5px !important;
-  color: #64748b !important;
-  margin: 0 0 8px 0 !important;
-  line-height: 1.3 !important;
-  min-height: 25px !important;
+  font-size: 9.5px;
+  color: #64748b;
+  margin: 0 0 8px 0;
+  line-height: 1.3;
+  min-height: 25px;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 /* 5. బటన్ గ్రూప్ ఎప్పుడూ కార్డు అడుగు భాగానికి (Bottom) పుష్ అవుతుంది */
@@ -112,11 +129,11 @@
 #agriUtilitiesGrid [class*="-btns"],
 #agriUtilitiesGrid .btn-group,
 #agriUtilitiesGrid .dharani-input-group {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 5px !important;
-  width: 100% !important;
-  margin-top: auto !important;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  margin-top: auto;
 }
 
 /* 6. బటన్లు సహజమైన ప్యాడింగ్‌తో విశాలంగా, సమానంగా కనిపించే అమరిక */
@@ -124,33 +141,43 @@
 #agriUtilitiesGrid a[class*="-btn"],
 #agriUtilitiesGrid .util-btn,
 #agriUtilitiesGrid [class*="-btn"] {
-  width: 100% !important;
-  min-height: 32px !important;
-  box-sizing: border-box !important;
-  font-size: 10px !important;
-  font-weight: 600 !important;
-  padding: 6px 4px !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  border-radius: 6px !important;
-  text-align: center !important;
-  text-decoration: none !important;
-  margin: 0 !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  flex-shrink: 0 !important;
+  width: 100%;
+  min-height: 32px;
+  box-sizing: border-box;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 6px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  text-align: center;
+  text-decoration: none;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+}
+
+#agriUtilitiesGrid button:focus-visible,
+#agriUtilitiesGrid a[class*="-btn"]:focus-visible,
+#agriUtilitiesGrid .util-btn:focus-visible,
+#agriUtilitiesGrid [class*="-btn"]:focus-visible,
+#agriUtilitiesGrid .dharani-input-group input:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
 }
 
 /* Dharani Input బాక్స్ బటన్ల వరుసకు సరిపోయేలా అమరిక */
 #agriUtilitiesGrid .dharani-input-group input {
-  width: 100% !important;
-  min-height: 32px !important;
-  box-sizing: border-box !important;
-  font-size: 9.5px !important;
-  padding: 4px 6px !important;
-  border-radius: 6px !important;
-  border: 1px solid #cbd5e1 !important;
-  background: #ffffff !important;
+  width: 100%;
+  min-height: 32px;
+  box-sizing: border-box;
+  font-size: 9.5px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  min-width: 0;
 }
