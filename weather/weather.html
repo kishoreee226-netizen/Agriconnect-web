@@ -7,16 +7,16 @@
 <div id="weatherErrorBox" class="weather-status-box weather-error-box" style="display: none;">
   <div id="weatherErrorMsg" style="font-size: 13px; color: #ef4444; font-weight: 700;">⚠️ వాతావరణ సమాచారం రాలేదు</div>
   <div style="font-size: 11px; color: #64748b; margin-top: 4px;">ఫోన్ GPS పర్మిషన్ ఆన్ చేసి రీఫ్రెష్ చేయండి.</div>
-  <button onclick="window.renderWeatherWidget()" class="btn-refresh" style="margin-top: 10px;">🔄 మళ్లీ ప్రయత్నించండి</button>
+  <button type="button" onclick="window.renderWeatherWidget()" class="btn-refresh" style="margin-top: 10px;">🔄 మళ్లీ ప్రయత్నించండి</button>
 </div>
 
 <!-- 2. Main Weather Widget Card -->
 <div id="weatherMainCard" class="weather-card weather-day-theme" style="display: none;">
   <div class="weather-header">
     <div class="weather-title">
-      <span>🌦️</span> లైవ్ వాతావరణం & సాగు సలహా
+      <span>🌦️</span> లైవ్ వాతావరణం &amp; సాగు సలహా
     </div>
-    <button id="weather-refresh-btn" onclick="window.renderWeatherWidget()" class="btn-refresh">
+    <button type="button" id="weather-refresh-btn" onclick="window.renderWeatherWidget()" class="btn-refresh">
       🔄 రీఫ్రెష్
     </button>
   </div>
@@ -49,8 +49,8 @@
   <div class="agri-bulletin-card">
     <div class="agri-bulletin-top">
       <div class="agri-bulletin-header-title">
-       <button type="button" class="bulletin-voice-circle" onclick="speakFarmAdvisory('bulletin')" title="సలహా వినండి">📢</button>
-        <span>ఈ రోజు వ్యవసాయ బులెటిన్ & సలహాలు</span>
+        <button type="button" class="bulletin-voice-circle" onclick="speakFarmAdvisory('bulletin')" title="సలహా వినండి" aria-label="సలహా వినండి">📢</button>
+        <span>ఈ రోజు వ్యవసాయ బులెటిన్ &amp; సలహాలు</span>
       </div>
       <span class="agri-bulletin-live-badge">Live</span>
     </div>
@@ -59,7 +59,7 @@
     </ul>
     <div class="agri-bulletin-footer">
       <span class="agri-bulletin-imd-title">🏛️ IMD - గ్రామీణ కృషి మౌసమ్ సేవా (GKMS)</span>
-      <a href="https://agromet.imd.gov.in" target="_blank" class="agri-bulletin-imd-btn">జిల్లా బులెటిన్ &rarr;</a>
+      <a href="https://agromet.imd.gov.in" target="_blank" rel="noopener noreferrer" class="agri-bulletin-imd-btn">జిల్లా బులెటిన్ &rarr;</a>
     </div>
   </div>
 
@@ -87,10 +87,10 @@
   <!-- Soil Moisture & Farm Details Drawer -->
   <details class="agri-drawer">
     <summary class="agri-drawer-summary">
-      <span>🌱 ప్రత్యేక నేల తేమ & వ్యవసాయ వివరాలు</span>
+      <span>🌱 ప్రత్యేక నేల తేమ &amp; వ్యవసాయ వివరాలు</span>
       <span class="drawer-arrow">వివరాలు ▼</span>
     </summary>
-    
+
     <!-- ప్రస్తుత లైవ్ GPS 10 కార్డ్స్ -->
     <div class="agri-drawer-grid">
       <div class="agri-metric-tile">
@@ -163,7 +163,7 @@
       <!-- DYNAMIC ARC SUN TRACKER -->
       <div class="arc-sun-card">
         <div class="arc-sun-header">
-          <span class="arc-sun-title">☀️ సూర్య గమనం & పగటి సమయం</span>
+          <span class="arc-sun-title">☀️ సూర్య గమనం &amp; పగటి సమయం</span>
           <span id="dstDayNightBadge" class="arc-day-badge">రాత్రి</span>
         </div>
 
@@ -246,7 +246,7 @@
           <div id="farm_air_humidity" class="agri-metric-value text-blue">--</div>
         </div>
         <div class="agri-metric-tile">
-          <div class="agri-metric-label">గాలి వేగం & దిశ</div>
+          <div class="agri-metric-label">గాలి వేగం &amp; దిశ</div>
           <div id="farm_wind_speed" class="agri-metric-value text-dark">--</div>
         </div>
         <div class="agri-metric-tile">
@@ -274,7 +274,7 @@
           <div id="farm_pest_advice" class="agri-metric-value tile-advice-val">--</div>
         </div>
         <div class="agri-metric-tile">
-          <div class="agri-metric-label">కోత & ఆరబోత (Harvest)</div>
+          <div class="agri-metric-label">కోత &amp; ఆరబోత (Harvest)</div>
           <div id="farm_harvest_advice" class="agri-metric-value tile-advice-val">--</div>
         </div>
         <div class="agri-metric-tile">
@@ -308,7 +308,7 @@
           <div id="farm_fungus_sub" class="tile-sub-muted">--</div>
         </div>
         <div class="agri-metric-tile">
-          <div class="agri-metric-label">చలి & హిమపాతం (Cold & Snow)</div>
+          <div class="agri-metric-label">చలి &amp; హిమపాతం (Cold &amp; Snow)</div>
           <div id="farm_cold_val" class="agri-metric-value" style="font-size: 13px;">--</div>
           <div id="farm_cold_sub" class="tile-sub-muted">--</div>
         </div>
@@ -341,7 +341,7 @@
   <div class="farm-modal-card">
     <div class="farm-modal-header">
       <span style="font-weight: bold; font-size: 14px;">📍 మీ పొలాన్ని ఎంచుకోండి</span>
-      <span onclick="closeFarmMapModal()" style="font-size: 24px; cursor: pointer; line-height: 1; font-weight: bold;">&times;</span>
+      <button type="button" onclick="closeFarmMapModal()" aria-label="మూసివేయండి" style="background: none; border: none; color: inherit; font-size: 24px; cursor: pointer; line-height: 1; font-weight: bold;">&times;</button>
     </div>
     <div class="farm-modal-search">
       <input type="text" id="modalVillageInput" placeholder="ఊరు / మండలం పేరు టైప్ చేయండి..." />
