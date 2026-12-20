@@ -1,4 +1,8 @@
-const CACHE_NAME = 'agriconnect-v3.2.0';
+const CACHE_PREFIX = 'agriconnect-';
+const CACHE_VERSION = 'v3.2.0';
+const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}`;
+const APP_BASE = '/Agriconnect-web/';
+
 const ASSETS_TO_CACHE = [
   // Core Shell & Firebase Config
   '/Agriconnect-web/',
@@ -83,52 +87,107 @@ const ASSETS_TO_CACHE = [
   '/Agriconnect-web/voice/voice-loader.js'
 ];
 
-// 1. Install Event: Cache Core & All Module Assets Safely
+const BYPASS_HOSTS = [
+  'firestore.googleapis.com',
+  'firebaseio.com',
+  'identitytoolkit.googleapis.com',
+  'securetoken.googleapis.com',
+  'maps.googleapis.com',
+  'maps.gstatic.com',
+  'open-meteo.com'
+];
+
+function isStaticAsset(pathname) {
+  return /\.(png|jpg|jpeg|webp|gif|svg|ico)$/i.test(pathname);
+}
+
+function isSameOrigin(urlObj) {
+  return urlObj.origin === self.location.origin;
+}
+
+// 1. Install Event: Precache assets and report any failures safely
 self.addEventListener('install', (event) => {
-  self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return Promise.allSettled(
-        ASSETS_TO_CACHE.map((url) => cache.add(new Request(url, { cache: 'reload' })))
+    caches.open(CACHE_NAME).then(async (cache) => {
+      const results = await Promise.allSettled(
+        ASSETS_TO_CACHE.map((url) =>
+          cache.add(new Request(url, { cache: 'reload' }))
+        )
       );
+
+      results.forEach((res, idx) => {
+        if (res.status === 'rejected') {
+          console.warn('[SW] Precache skipped/failed:', ASSETS_TO_CACHE[idx]);
+        }
+      });
     })
   );
 });
 
-// 2. Activate Event: Clean old caches immediately (No silent auto-reload)
+// 2. Message Event: Support manual Force Update from Admin Hub
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
+// 3. Activate Event: Remove only stale AgriConnect caches & claim clients
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
-      );
-    }).then(() => self.clients.claim())
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+            .map((key) => caches.delete(key))
+        )
+      )
+      .then(() => self.clients.claim())
   );
 });
 
-// 3. Fetch Event: Network-first with safe Offline Fallback
+// 4. Fetch Event: Auth/API bypass, Cache-first for images, Network-first for app files
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
-  const url = event.request.url;
-  if (
-    url.includes('firestore.googleapis.com') ||
-    url.includes('firebaseio.com') ||
-    url.includes('maps.googleapis.com') ||
-    url.includes('maps.gstatic.com') ||
-    url.includes('open-meteo.com')
-  ) {
+  const urlObj = new URL(event.request.url);
+  if (!isSameOrigin(urlObj)) return;
+  if (BYPASS_HOSTS.some((host) => urlObj.hostname.includes(host))) return;
+
+  // Never serve stale sw.js from cache
+  if (urlObj.pathname.endsWith('/sw.js')) {
+    event.respondWith(fetch(event.request, { cache: 'no-store' }));
     return;
   }
 
+  // Static images/icons: Cache-first for faster rural loading
+  if (isStaticAsset(urlObj.pathname)) {
+    event.respondWith(
+      caches.match(event.request, { ignoreSearch: true }).then((cached) => {
+        if (cached) return cached;
+
+        return fetch(event.request)
+          .then((networkResponse) => {
+            if (networkResponse && networkResponse.ok) {
+              const clone = networkResponse.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+            }
+            return networkResponse;
+          })
+          .catch(() => new Response('', { status: 504, statusText: 'Offline' }));
+      })
+    );
+    return;
+  }
+
+  // HTML, JS, CSS, JSON: Network-first with offline fallback
   event.respondWith(
     fetch(event.request, { cache: 'no-cache' })
       .then((networkResponse) => {
         if (networkResponse && networkResponse.status === 200) {
-          const responseClone = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseClone);
-          });
+          const clone = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
         return networkResponse;
       })
@@ -137,7 +196,9 @@ self.addEventListener('fetch', (event) => {
         if (cachedResponse) return cachedResponse;
 
         if (event.request.mode === 'navigate') {
-          const indexFallback = await caches.match('/Agriconnect-web/index.html');
+          const indexFallback = await caches.match(`${APP_BASE}index.html`, {
+            ignoreSearch: true
+          });
           if (indexFallback) return indexFallback;
         }
 
@@ -149,41 +210,50 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-// 4. Push Notification Event
+// 5. Push Notification Event
 self.addEventListener('push', (event) => {
-  let data = { title: 'AgriConnect Updates', body: 'రైతు సమాచారం అందుబాటులో ఉంది!' };
-  try {
-    if (event.data) {
-      data = event.data.json();
+  let data = {
+    title: 'AgriConnect Updates',
+    body: 'రైతు సమాచారం అందుబాటులో ఉంది!',
+    url: APP_BASE
+  };
+
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      data = { ...data, ...parsed };
+    } catch (_) {
+      const text = event.data.text();
+      if (text) data.body = text;
     }
-  } catch (e) {
-    data = { title: 'AgriConnect Updates', body: event.data.text() };
   }
 
   const options = {
     body: data.body,
-    icon: '/Agriconnect-web/icon-192.png',
-    badge: '/Agriconnect-web/icon-192.png',
+    icon: `${APP_BASE}icon-192.png`,
+    badge: `${APP_BASE}icon-192.png`,
     vibrate: [200, 100, 200],
     data: {
-      url: data.url || '/Agriconnect-web/'
+      url: data.url || APP_BASE
     }
   };
 
-  event.waitUntil(
-    self.registration.showNotification(data.title, options)
-  );
+  event.waitUntil(self.registration.showNotification(data.title, options));
 });
 
-// 5. Notification Click Event: Open App
+// 6. Notification Click Event: Focus existing tab or open target URL
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = event.notification.data.url || '/Agriconnect-web/';
+  const rawUrl = (event.notification.data && event.notification.data.url) || APP_BASE;
+  const targetUrl = new URL(rawUrl, self.location.origin).href;
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
-      for (let client of windowClients) {
-        if (client.url.includes('/Agriconnect-web/') && 'focus' in client) {
+      for (const client of windowClients) {
+        if (client.url.startsWith(self.location.origin + APP_BASE) && 'focus' in client) {
+          if ('navigate' in client && client.url !== targetUrl) {
+            client.navigate(targetUrl);
+          }
           return client.focus();
         }
       }
@@ -194,22 +264,22 @@ self.addEventListener('notificationclick', (event) => {
   );
 });
 
-// 6. Background Sync & Periodic Sync
+// 7. Background Sync & Periodic Sync
 self.addEventListener('sync', (event) => {
   if (event.tag === 'sync-farming-data') {
-    console.log('AgriConnect: Syncing background data...');
+    console.log('[SW] Syncing farming background data...');
   }
 });
 
 self.addEventListener('periodicsync', (event) => {
   if (event.tag === 'agri-news-sync') {
     event.waitUntil(
-      fetch('/Agriconnect-web/index.html', { cache: 'no-cache' })
+      fetch(`${APP_BASE}index.html`, { cache: 'no-cache' })
         .then((response) => {
           if (!response || !response.ok) return;
-          return caches.open(CACHE_NAME).then((cache) => {
-            return cache.put('/Agriconnect-web/index.html', response);
-          });
+          return caches.open(CACHE_NAME).then((cache) =>
+            cache.put(`${APP_BASE}index.html`, response)
+          );
         })
         .catch(() => {})
     );
