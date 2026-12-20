@@ -3,7 +3,7 @@
 // 1. Config Object Freeze (కీస్ మార్చకుండా ఫ్రీజ్ చేయడం)
 if (!window.__AGRI_FIREBASE_CONFIG__) {
   window.__AGRI_FIREBASE_CONFIG__ = Object.freeze({
-    apiKey: "AIzaSyAvev9rVOBx5xE1A993EtSD7FG9JxAmbyI",
+    apiKey: "AIzaSyAkvZonftsuoC7t0RYjAUNH5MEjt1lCRzM",
     authDomain: "agriconnect-5fc39.firebaseapp.com",
     projectId: "agriconnect-5fc39",
     storageBucket: "agriconnect-5fc39.firebasestorage.app",
