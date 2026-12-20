@@ -14,6 +14,7 @@
       basePath = "tools/";
     }
   }
+  window.__AGRI_TOOLS_BASE_PATH__ = basePath;
 
   function escapeHtml(value) {
     return String(value ?? "")
@@ -33,6 +34,35 @@
     (document.head || document.documentElement).appendChild(cssLink);
   }
 
+  async function fetchWithTimeout(url, timeoutMs = 10000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(url, { cache: "no-cache", signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function injectSubModuleLoaders(toolSubModules) {
+    toolSubModules.forEach((mod) => {
+      const loaderId = `agri-tool-loader-${mod}`;
+      const expectedSrc = `${basePath}${mod}/${mod}-loader.js`;
+      if (
+        document.getElementById(loaderId) ||
+        document.querySelector(`script[src*="${mod}/${mod}-loader.js"]`)
+      ) {
+        return;
+      }
+
+      const scriptTag = document.createElement("script");
+      scriptTag.id = loaderId;
+      scriptTag.src = expectedSrc;
+      scriptTag.onerror = () => console.error(`❌ సబ్-లోడర్ మిస్ అయింది: ${expectedSrc}`);
+      (document.body || document.documentElement).appendChild(scriptTag);
+    });
+  }
+
   async function mountTools() {
     let containerBox = document.getElementById("agri-tools-box");
     if (!containerBox) {
@@ -42,10 +72,22 @@
       (document.body || document.documentElement).appendChild(containerBox);
     }
 
+    const toolSubModules = [
+      "market", "measure", "calendar", "fertilizer",
+      "pest", "diary", "crop-doctor", "schemes"
+    ];
+
+    // ఇప్పటికే mount అయి ఉంటే మళ్ళీ fetch చేయకుండా sub-loaders మాత్రమే నిర్ధారిస్తాం
+    if (window.__AGRI_TOOLS_MOUNTED__ && window.toolsTemplateLoaded) {
+      injectSubModuleLoaders(toolSubModules);
+      window.__AGRI_TOOLS_LOADER_RUNNING__ = false;
+      return;
+    }
+
     try {
-      // 2. tools.html ఫెచ్ చేయడం (SW-friendly no-cache)
+      // 2. tools.html ఫెచ్ చేయడం (SW-friendly no-cache + timeout)
       console.log(`[Tools Loader] Fetching: ${basePath}tools.html`);
-      const res = await fetch(`${basePath}tools.html`, { cache: "no-cache" });
+      const res = await fetchWithTimeout(`${basePath}tools.html`, 10000);
       if (!res.ok) {
         throw new Error(`tools.html లోడ్ కాలేదు (Status: ${res.status}). పాత్ సరిచూడండి: ${basePath}tools.html`);
       }
@@ -53,24 +95,11 @@
       const html = await res.text();
       containerBox.innerHTML = html;
       window.toolsTemplateLoaded = true;
+      window.__AGRI_TOOLS_MOUNTED__ = true;
       console.log("✅ [Tools Loader] tools.html సక్సెస్‌ఫుల్ గా మౌంట్ అయింది.");
 
       // 3. 8 సబ్-టూల్స్ లోడర్లను ఒక్కసారి మాత్రమే రన్ చేయడం
-      const toolSubModules = [
-        "market", "measure", "calendar", "fertilizer",
-        "pest", "diary", "crop-doctor", "schemes"
-      ];
-
-      toolSubModules.forEach(mod => {
-        const loaderId = `agri-tool-loader-${mod}`;
-        if (document.getElementById(loaderId)) return;
-
-        const scriptTag = document.createElement("script");
-        scriptTag.id = loaderId;
-        scriptTag.src = `${basePath}${mod}/${mod}-loader.js`;
-        scriptTag.onerror = () => console.error(`❌ సబ్-లోడర్ మిస్ అయింది: ${basePath}${mod}/${mod}-loader.js`);
-        (document.body || document.documentElement).appendChild(scriptTag);
-      });
+      injectSubModuleLoaders(toolSubModules);
     } catch (err) {
       console.error("❌ Tools Loading Failure:", err);
       containerBox.innerHTML = `
@@ -102,7 +131,6 @@ window.__AGRI_PANEL_TITLES__ = window.__AGRI_PANEL_TITLES__ || {
   "crop-doctor": "🩺 క్రాప్ డాక్టర్ (పంట తెగుళ్లు)",
   schemes: "🏛️ ప్రభుత్వ పథకాలు & సబ్సిడీ"
 };
-const panelTitles = window.__AGRI_PANEL_TITLES__;
 
 function normalizeToolKey(type) {
   if (type === "crop_doctor" || type === "crop-doctor") return "crop-doctor";
@@ -116,11 +144,12 @@ window.showToolModal = function(type) {
   const titleEl = document.getElementById("agriModalHeaderTitle");
   if (!modal) return;
 
-  document.querySelectorAll(".tool-view-panel").forEach(panel => {
+  document.querySelectorAll(".tool-view-panel").forEach((panel) => {
     panel.classList.remove("active-panel");
     panel.style.display = "none";
   });
 
+  const panelTitles = window.__AGRI_PANEL_TITLES__ || {};
   if (titleEl) titleEl.innerText = panelTitles[key] || "టూల్ వివరాలు";
 
   const activePanel = document.getElementById(`view-${key}`) || document.getElementById(`view-${type}`);
