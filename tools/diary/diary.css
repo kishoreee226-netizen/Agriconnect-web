@@ -117,3 +117,91 @@
   padding-right: 4px;
   overflow-wrap: anywhere;
 }
+
+/* ================= DIARY & LABOR MODAL STYLES ================= */
+#view-diary.active-panel {
+  display: flex !important;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.diary-subtab-pane {
+  animation: fadeInPane 0.25s ease-in-out;
+}
+
+.diary-subtab-pane.hidden {
+  display: none;
+}
+
+#subtab-ledger .stat-grid-3,
+#subtab-labor .stat-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 6px;
+  text-align: center;
+}
+
+#subtab-ledger .stat-box,
+#subtab-labor .stat-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 6px 4px;
+}
+
+.labor-form-card {
+  background-color: #fffbeb;
+  border-left: 4px solid #f59e0b;
+  margin-bottom: 12px;
+}
+
+.labor-total-val {
+  font-size: 16px;
+  padding: 6px 0;
+}
+
+.btn-save-labor {
+  background-color: #f59e0b;
+  color: #ffffff;
+  width: 100%;
+  border: none;
+  padding: 10px;
+  border-radius: 8px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.btn-expense {
+  background: #e11d48;
+  color: #fff;
+  border: none;
+  padding: 8px;
+  border-radius: 6px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.btn-income {
+  background: #15803d;
+  color: #fff;
+  border: none;
+  padding: 8px;
+  border-radius: 6px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+#diaryRecordsContainer,
+#laborRecordsContainer {
+  max-height: 230px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 48px;
+  padding-right: 4px;
+}
+
+@keyframes fadeInPane {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
