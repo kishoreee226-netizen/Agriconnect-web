@@ -1,5 +1,5 @@
 // tools/crop-doctor/crop-doctor.js
-window.activeCropLibrary = {
+window.activeCropLibrary = window.activeCropLibrary || {
   chilli: [
     {
       issue: "ఆకులు పైకి ముడుచుకుపోవడం & నల్లబడటం (Black Thrips)",
@@ -42,6 +42,10 @@ window.activeCropLibrary = {
 
 window.currentActiveDiagnosis = null;
 
+// Testing defaults: local/static library తో noise లేకుండా నడవడానికి
+window.AGRI_DISABLE_DISEASE_SYNC = window.AGRI_DISABLE_DISEASE_SYNC ?? true;
+window.AGRI_ENABLE_CROP_SCAN_LOG = window.AGRI_ENABLE_CROP_SCAN_LOG ?? false;
+
 function notifyCropToast(message, type = "info") {
   if (typeof window.showAgriToast === "function") {
     window.showAgriToast(message, type);
@@ -65,6 +69,7 @@ function getCropDoctorModalRoot() {
 }
 
 window.listenToAgriDBDiseases = function() {
+  if (window.AGRI_DISABLE_DISEASE_SYNC) return;
   if (window.__AGRI_CROP_DB_BOUND__) return;
   if (window.db && typeof window.db.collection === "function") {
     window.__AGRI_CROP_DB_BOUND__ = true;
@@ -111,7 +116,7 @@ window.handleCropPhotoSelect = function(event) {
   const file = event.target.files ? event.target.files[0] : null;
   if (!file) return;
 
-  if (window.db && typeof window.db.collection === "function" && navigator.onLine) {
+  if (window.AGRI_ENABLE_CROP_SCAN_LOG && window.db && typeof window.db.collection === "function" && navigator.onLine) {
     window.db.collection("crop_scans").add({
       fileName: file.name,
       fileSize: file.size,
@@ -129,7 +134,7 @@ window.handleCropPhotoSelect = function(event) {
       preview.style.display = "block";
     }
     if (scanBtn) scanBtn.style.display = "block";
-    notifyCropToast("📷 పంట ఫోటో లోడ్ అయింది. స్కాన్ బటన్ నొక్కండి.", "info");
+    notifyCropToast("📷 ఫోటో లోడ్ అయింది. ఇది Demo Preview — ఖచ్చితమైన నిర్ధారణ కోసం Manual ఎంచుకోండి.", "info");
   };
   reader.readAsDataURL(file);
 };
@@ -145,14 +150,20 @@ window.analyzeCropPhoto = function() {
     if (scanBtn) scanBtn.style.display = "block";
 
     window.renderDiagnosisCard({
-      name: "నల్ల తామర పురుగు (Black Thrips)",
-      severity: "తీవ్రమైన తెగులు",
-      desc: "కెమెరా స్కాన్ విశ్లేషణ: ఆకుల ఈనెలు నల్లబడటం, పూత రాలిపోవడం గుర్తించబడింది.",
-      chem: "స్పైనోటోరమ్ (Spinetoram 11.7% SC) 180 ml/ఎకరానికి లేదా ఫిప్రోనిల్ 2 ml/లీటర్ నీటికి పిచికారీ చేయండి.",
-      organic: "వేప నూనె (10,000 ppm) 3 ml/లీటరు లేదా పచ్చిమిర్చి-వెల్లుల్లి కషాయం పిచికారీ చేయండి."
+      name: "Demo Preview (Live AI Scan ఇంకా ప్రారంభం కాలేదు)",
+      severity: "సూచన మాత్రమే",
+      desc: "ప్రస్తుతం ఫోటో ఆటో-నిర్ధారణ అందుబాటులో లేదు. ఖచ్చితమైన పంట తెగులు & మందుల కోసం Manual ట్యాబ్‌లో పంట, లక్షణాలు ఎంచుకోండి.",
+      chem: "Manual ఎంపిక చేసిన తర్వాత ఆ తెగులుకు తగిన రసాయన మోతాదు ఇక్కడ కనిపిస్తుంది.",
+      organic: "Manual ఎంపిక చేసిన తర్వాత ఆ తెగులుకు తగిన సేంద్రియ నివారణ ఇక్కడ కనిపిస్తుంది."
     });
-    notifyCropToast("🩺 పంట పరిశీలన పూర్తయింది!", "success");
-  }, 1200);
+
+    notifyCropToast("ℹ️ Demo Preview మాత్రమే. ఖచ్చితమైన నిర్ధారణ కోసం Manual లో పంట ఎంచుకోండి.", "info");
+    const manualSelect = document.getElementById("docCropSelect");
+    if (manualSelect) {
+      window.switchCropDocTab("manual");
+      manualSelect.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, 600);
 };
 
 window.onCropSelectChange = function() {
