@@ -1,8 +1,6 @@
-// control/admin-hub.js - Complete Modular Admin Controller (Features #1 to #5 Integrated)
+// control/admin-hub.js - Complete Modular Admin Controller (Firebase Auth + admins/{uid} Guard)
 
 window.AdminHub = (function() {
-  const MASTER_ADMIN_PIN = "852026";
-
   let state = {
     users: [],
     tickets: [],
@@ -18,6 +16,9 @@ window.AdminHub = (function() {
 
   let latestGlobalVersion = "";
   let unsubscribers = [];
+  let globalControlUnsub = null;
+  let authListenerBound = false;
+  let activeAdminVerified = false;
 
   function escapeHtml(val) {
     return String(val ?? '')
@@ -46,6 +47,13 @@ window.AdminHub = (function() {
     if (typeof firebase !== 'undefined' && firebase.firestore) {
       window.db = firebase.firestore();
       return window.db;
+    }
+    return null;
+  }
+
+  function getAuth() {
+    if (typeof firebase !== 'undefined' && firebase.auth) {
+      return firebase.auth();
     }
     return null;
   }
@@ -96,27 +104,177 @@ window.AdminHub = (function() {
     return `https://api.whatsapp.com/send?phone=${fullPhone}&text=${encodeURIComponent(text)}`;
   }
 
-  function unlock() {
-    const pin = document.getElementById('adminPinInput')?.value.trim();
-    if (pin === MASTER_ADMIN_PIN) {
-      sessionStorage.setItem('agri_admin_unlocked', 'true');
-      document.getElementById('adminLoginSection').classList.add('hidden');
-      document.getElementById('adminDashboardSection').classList.remove('hidden');
-      init();
+  function setAuthError(msg) {
+    const el = document.getElementById('adminAuthError');
+    if (!el) return;
+    if (msg) {
+      el.textContent = msg;
+      el.classList.remove('hidden');
     } else {
-      alert("తప్పుడు Master Admin PIN!");
+      el.textContent = '';
+      el.classList.add('hidden');
     }
   }
 
-  function lock() {
+  function setWriteButtonsEnabled(enabled) {
+    document.querySelectorAll('[data-admin-write]').forEach((btn) => {
+      btn.disabled = !enabled;
+    });
+  }
+
+  function showLoginUI() {
+    activeAdminVerified = false;
+    setWriteButtonsEnabled(false);
+    cleanupListeners();
+    document.getElementById('adminDashboardSection')?.classList.add('hidden');
+    document.getElementById('adminLoginSection')?.classList.remove('hidden');
+  }
+
+  function showDashboardUI() {
+    activeAdminVerified = true;
+    setWriteButtonsEnabled(true);
+    setAuthError('');
+    document.getElementById('adminLoginSection')?.classList.add('hidden');
+    document.getElementById('adminDashboardSection')?.classList.remove('hidden');
+    init();
+  }
+
+  function cleanupListeners() {
+    unsubscribers.forEach(fn => { try { fn(); } catch (e) {} });
+    unsubscribers = [];
+    if (globalControlUnsub) {
+      try { globalControlUnsub(); } catch (e) {}
+      globalControlUnsub = null;
+    }
+  }
+
+  async function checkAdminRecord(uid) {
+    const db = getDB();
+    if (!db || !uid) return false;
+    const snap = await db.collection('admins').doc(uid).get();
+    return snap.exists && snap.data()?.active === true;
+  }
+
+  async function ensureActiveAdmin() {
+    const auth = getAuth();
+    const user = auth?.currentUser;
+    if (!user) {
+      showLoginUI();
+      alert("దయచేసి ముందుగా Admin ఖాతాతో లాగిన్ అవ్వండి.");
+      return false;
+    }
+    try {
+      const ok = await checkAdminRecord(user.uid);
+      if (!ok) {
+        await auth.signOut();
+        showLoginUI();
+        setAuthError("ఈ ఖాతాకు active admin అనుమతి లేదు (admins/{uid}.active != true).");
+        alert("మీ Admin అనుమతి నిలిపివేయబడింది.");
+        return false;
+      }
+      activeAdminVerified = true;
+      return true;
+    } catch (err) {
+      console.error("Admin check failed:", err);
+      alert("Admin అనుమతి తనిఖీలో సమస్య: " + err.message);
+      return false;
+    }
+  }
+
+  async function unlock() {
+    const auth = getAuth();
+    if (!auth) {
+      alert("Firebase Auth SDK లోడ్ కాలేదు.");
+      return;
+    }
+    const email = document.getElementById('adminEmailInput')?.value.trim() || '';
+    const password = document.getElementById('adminPasswordInput')?.value || '';
+    const btn = document.getElementById('adminLoginBtn');
+
+    if (!email || !password) {
+      setAuthError("దయచేసి Admin Email మరియు Password నమోదు చేయండి.");
+      return;
+    }
+
+    setAuthError('');
+    if (btn) btn.disabled = true;
+
+    try {
+      const cred = await auth.signInWithEmailAndPassword(email, password);
+      const ok = await checkAdminRecord(cred.user.uid);
+      if (!ok) {
+        await auth.signOut();
+        showLoginUI();
+        setAuthError("ఈ ఖాతాకు active admin అనుమతి లేదు.");
+        return;
+      }
+      const passInput = document.getElementById('adminPasswordInput');
+      if (passInput) passInput.value = '';
+      showDashboardUI();
+    } catch (err) {
+      console.error("Admin login error:", err);
+      setAuthError("లాగిన్ విఫలమైంది: " + (err?.code || err?.message || "auth error"));
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function lock() {
+    const auth = getAuth();
     sessionStorage.removeItem('agri_admin_unlocked');
-    location.reload();
+    cleanupListeners();
+    if (auth) {
+      try {
+        await auth.signOut();
+      } catch (e) {}
+    }
+    showLoginUI();
+  }
+
+  function bindAuthGuard() {
+    if (authListenerBound) return;
+    const auth = getAuth();
+    const db = getDB();
+    if (!auth || !db) {
+      setTimeout(bindAuthGuard, 300);
+      return;
+    }
+    authListenerBound = true;
+
+    const form = document.getElementById('adminAuthForm');
+    if (form && !form.dataset.bound) {
+      form.dataset.bound = 'true';
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        unlock();
+      });
+    }
+
+    auth.onAuthStateChanged(async (user) => {
+      if (!user) {
+        showLoginUI();
+        return;
+      }
+      try {
+        const ok = await checkAdminRecord(user.uid);
+        if (!ok) {
+          await auth.signOut();
+          showLoginUI();
+          setAuthError("Admin access revoked. దయచేసి మళ్ళీ లాగిన్ అవ్వండి.");
+          return;
+        }
+        showDashboardUI();
+      } catch (err) {
+        console.error("Auth state verification error:", err);
+        showLoginUI();
+      }
+    });
   }
 
   function init() {
     const db = getDB();
-    if (!db) {
-      setTimeout(init, 400);
+    if (!db || !activeAdminVerified) {
+      if (!db) setTimeout(init, 400);
       return;
     }
     listenGlobalControls(db);
@@ -126,7 +284,10 @@ window.AdminHub = (function() {
   }
 
   function listenGlobalControls(db) {
-    db.collection('app_controls').doc('global').onSnapshot((doc) => {
+    if (globalControlUnsub) {
+      try { globalControlUnsub(); } catch (e) {}
+    }
+    globalControlUnsub = db.collection('app_controls').doc('global').onSnapshot((doc) => {
       const cfg = doc.exists ? doc.data() : {};
       const appBadge = document.getElementById('appStatusBadge');
       const noticeBadge = document.getElementById('noticeStatusBadge');
@@ -168,10 +329,11 @@ window.AdminHub = (function() {
           verInput.value = latestGlobalVersion;
         }
       }
-    });
+    }, (err) => console.warn("Global controls listener:", err));
   }
 
   async function setAppPause(shouldPause) {
+    if (!(await ensureActiveAdmin())) return;
     const db = getDB();
     if (!db) return;
     const reason = document.getElementById('pauseReasonInput')?.value.trim() ||
@@ -185,6 +347,7 @@ window.AdminHub = (function() {
   }
 
   async function updateGlobalNotice(isActive) {
+    if (!(await ensureActiveAdmin())) return;
     const db = getDB();
     if (!db) return;
     const text = document.getElementById('globalNoticeInput')?.value.trim() || "";
@@ -203,6 +366,7 @@ window.AdminHub = (function() {
   }
 
   async function pushAppUpdate() {
+    if (!(await ensureActiveAdmin())) return;
     const db = getDB();
     if (!db) return;
     const ver = document.getElementById('appVersionInput')?.value.trim() || "";
@@ -245,7 +409,7 @@ window.AdminHub = (function() {
 
   function loadAllData() {
     const db = getDB();
-    if (!db) return;
+    if (!db || !activeAdminVerified) return;
 
     unsubscribers.forEach(fn => { try { fn(); } catch (e) {} });
     unsubscribers = [];
@@ -591,19 +755,19 @@ window.AdminHub = (function() {
             </div>
             <div class="action-btns">
               <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 WhatsApp</a>
-              <button type="button" class="btn-sm btn-verify" onclick="AdminHub.toggleVerified('${escapeHtml(u.id)}', ${!u.isVerified})">
+              <button type="button" class="btn-sm btn-verify" data-admin-write onclick="AdminHub.toggleVerified('${escapeHtml(u.id)}', ${!u.isVerified})">
                 ${u.isVerified ? 'Unverify' : '☑️ Verify'}
               </button>
-              <button type="button" class="btn-sm btn-pro" onclick="AdminHub.togglePro('${escapeHtml(u.id)}', ${!u.isPro})">
+              <button type="button" class="btn-sm btn-pro" data-admin-write onclick="AdminHub.togglePro('${escapeHtml(u.id)}', ${!u.isPro})">
                 ${u.isPro ? 'Pro తొలగించు' : '👑 Pro ఇవ్వండి'}
               </button>
-              <button type="button" class="btn-sm btn-pin" onclick="AdminHub.changePin('${escapeHtml(u.id)}', '${escapeHtml(u.pin || '')}')">
+              <button type="button" class="btn-sm btn-pin" data-admin-write onclick="AdminHub.changePin('${escapeHtml(u.id)}', '${escapeHtml(u.pin || '')}')">
                 🔑 PIN
               </button>
-              <button type="button" class="btn-sm btn-block" onclick="AdminHub.toggleBlock('${escapeHtml(u.id)}', ${!u.isBlocked})">
+              <button type="button" class="btn-sm btn-block" data-admin-write onclick="AdminHub.toggleBlock('${escapeHtml(u.id)}', ${!u.isBlocked})">
                 ${u.isBlocked ? 'Unblock' : '⛔ Block'}
               </button>
-              <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('users', '${escapeHtml(u.id)}')">డిలీట్</button>
+              <button type="button" class="btn-sm btn-del" data-admin-write onclick="AdminHub.deleteDoc('users', '${escapeHtml(u.id)}')">డిలీట్</button>
             </div>
           </div>
         `;
@@ -649,13 +813,13 @@ window.AdminHub = (function() {
             </div>
             <div class="action-btns">
               ${t.senderPhone ? `<a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 WhatsApp</a>` : ''}
-              <button type="button" class="btn-sm btn-pro" onclick="AdminHub.replyTicket('${escapeHtml(t.id)}')">
+              <button type="button" class="btn-sm btn-pro" data-admin-write onclick="AdminHub.replyTicket('${escapeHtml(t.id)}')">
                 ✍️ రిప్లై
               </button>
-              <button type="button" class="btn-sm btn-solve" onclick="AdminHub.toggleTicket('${escapeHtml(t.id)}', '${isSolved ? 'PENDING' : 'SOLVED'}')">
+              <button type="button" class="btn-sm btn-solve" data-admin-write onclick="AdminHub.toggleTicket('${escapeHtml(t.id)}', '${isSolved ? 'PENDING' : 'SOLVED'}')">
                 ${isSolved ? '⏳ Re-open' : '✅ Solve చేయండి'}
               </button>
-              <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('support_tickets', '${escapeHtml(t.id)}')">డిలీట్</button>
+              <button type="button" class="btn-sm btn-del" data-admin-write onclick="AdminHub.deleteDoc('support_tickets', '${escapeHtml(t.id)}')">డిలీట్</button>
             </div>
           </div>
         `;
@@ -686,7 +850,7 @@ window.AdminHub = (function() {
                 <p class="card-msg">${escapeHtml(f.message || '')}</p>
               </div>
             </div>
-            <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('feedbacks', '${escapeHtml(f.id)}')">డిలీట్</button>
+            <button type="button" class="btn-sm btn-del" data-admin-write onclick="AdminHub.deleteDoc('feedbacks', '${escapeHtml(f.id)}')">డిలీట్</button>
           </div>
         `;
       }).join('');
@@ -729,9 +893,9 @@ window.AdminHub = (function() {
             </div>
             <div class="action-btns">
               <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 WhatsApp</a>
-              ${!isDone ? `<button type="button" class="btn-sm btn-solve" onclick="AdminHub.approveWalletReq('${escapeHtml(w.id)}')">${isDep ? '✅ Approve జమ' : '💸 Paid (UPI)'}</button>` : ''}
-              ${!isDone ? `<button type="button" class="btn-sm btn-block" onclick="AdminHub.rejectWalletReq('${escapeHtml(w.id)}')">↩️ Reject</button>` : ''}
-              <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('wallet_requests', '${escapeHtml(w.id)}')">డిలీట్</button>
+              ${!isDone ? `<button type="button" class="btn-sm btn-solve" data-admin-write onclick="AdminHub.approveWalletReq('${escapeHtml(w.id)}')">${isDep ? '✅ Approve జమ' : '💸 Paid (UPI)'}</button>` : ''}
+              ${!isDone ? `<button type="button" class="btn-sm btn-block" data-admin-write onclick="AdminHub.rejectWalletReq('${escapeHtml(w.id)}')">↩️ Reject</button>` : ''}
+              <button type="button" class="btn-sm btn-del" data-admin-write onclick="AdminHub.deleteDoc('wallet_requests', '${escapeHtml(w.id)}')">డిలీట్</button>
             </div>
           </div>
         `;
@@ -764,7 +928,7 @@ window.AdminHub = (function() {
             </div>
             <div class="action-btns">
               ${it.phone ? `<a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 WhatsApp</a>` : ''}
-              <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('provider_items', '${escapeHtml(it.id)}')">తొలగించు</button>
+              <button type="button" class="btn-sm btn-del" data-admin-write onclick="AdminHub.deleteDoc('provider_items', '${escapeHtml(it.id)}')">తొలగించు</button>
             </div>
           </div>
         `;
@@ -826,7 +990,7 @@ window.AdminHub = (function() {
             </div>
             <div class="action-btns">
               ${p.farmerPhone ? `<a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 రైతు WA</a>` : ''}
-              <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('farmer_posted_jobs', '${escapeHtml(p.id)}')">డిలీట్</button>
+              <button type="button" class="btn-sm btn-del" data-admin-write onclick="AdminHub.deleteDoc('farmer_posted_jobs', '${escapeHtml(p.id)}')">డిలీట్</button>
             </div>
           </div>
         `;
@@ -881,7 +1045,7 @@ window.AdminHub = (function() {
             <div class="action-btns">
               ${b.farmerPhone ? `<a href="${escapeHtml(farmerWa)}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 రైతు</a>` : ''}
               ${pPhone ? `<a href="${escapeHtml(provWa)}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-pro">💬 యజమాని</a>` : ''}
-              <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('farmer_bookings', '${escapeHtml(b.id)}')">డిలీట్</button>
+              <button type="button" class="btn-sm btn-del" data-admin-write onclick="AdminHub.deleteDoc('farmer_bookings', '${escapeHtml(b.id)}')">డిలీట్</button>
             </div>
           </div>
         `;
@@ -922,8 +1086,8 @@ window.AdminHub = (function() {
             </div>
             <div class="action-btns">
               ${s.farmerPhone ? `<a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-wa">💬 రైతు WA</a>` : ''}
-              ${!isResolved ? `<button type="button" class="btn-sm btn-solve" onclick="AdminHub.resolveSpotAlert('${escapeHtml(s.id)}')">✅ పూర్తి అయింది</button>` : ''}
-              <button type="button" class="btn-sm btn-del" onclick="AdminHub.deleteDoc('spot_alerts', '${escapeHtml(s.id)}')">డిలీట్</button>
+              ${!isResolved ? `<button type="button" class="btn-sm btn-solve" data-admin-write onclick="AdminHub.resolveSpotAlert('${escapeHtml(s.id)}')">✅ పూర్తి అయింది</button>` : ''}
+              <button type="button" class="btn-sm btn-del" data-admin-write onclick="AdminHub.deleteDoc('spot_alerts', '${escapeHtml(s.id)}')">డిలీట్</button>
             </div>
           </div>
         `;
@@ -932,6 +1096,7 @@ window.AdminHub = (function() {
   }
 
   async function approveWalletReq(reqId) {
+    if (!(await ensureActiveAdmin())) return;
     const db = getDB();
     if (!db) return;
     const req = state.walletReqs.find(w => w.id === reqId);
@@ -962,6 +1127,7 @@ window.AdminHub = (function() {
   }
 
   async function rejectWalletReq(reqId) {
+    if (!(await ensureActiveAdmin())) return;
     const db = getDB();
     if (!db) return;
 
@@ -982,6 +1148,7 @@ window.AdminHub = (function() {
   }
 
   async function toggleVerified(phoneId, newStatus) {
+    if (!(await ensureActiveAdmin())) return;
     const db = getDB();
     if (!db) return;
     await db.collection('users').doc(phoneId).update({ isVerified: newStatus });
@@ -989,6 +1156,7 @@ window.AdminHub = (function() {
   }
 
   async function togglePro(phoneId, newStatus) {
+    if (!(await ensureActiveAdmin())) return;
     const db = getDB();
     if (!db) return;
 
@@ -1024,6 +1192,7 @@ window.AdminHub = (function() {
   }
 
   async function changePin(phoneId, oldPin) {
+    if (!(await ensureActiveAdmin())) return;
     const db = getDB();
     if (!db) return;
     const promptFn = typeof window.showAgriPrompt === "function"
@@ -1042,6 +1211,7 @@ window.AdminHub = (function() {
   }
 
   async function toggleBlock(phoneId, shouldBlock) {
+    if (!(await ensureActiveAdmin())) return;
     const db = getDB();
     if (!db) return;
     await db.collection('users').doc(phoneId).update({ isBlocked: shouldBlock });
@@ -1049,6 +1219,7 @@ window.AdminHub = (function() {
   }
 
   async function replyTicket(ticketId) {
+    if (!(await ensureActiveAdmin())) return;
     const db = getDB();
     if (!db) return;
     const existing = state.tickets.find(t => t.id === ticketId)?.adminReply || '';
@@ -1069,6 +1240,7 @@ window.AdminHub = (function() {
   }
 
   async function toggleTicket(ticketId, nextStatus) {
+    if (!(await ensureActiveAdmin())) return;
     const db = getDB();
     if (!db) return;
     await db.collection('support_tickets').doc(ticketId).update({
@@ -1078,6 +1250,7 @@ window.AdminHub = (function() {
   }
 
   async function deleteDoc(col, docId) {
+    if (!(await ensureActiveAdmin())) return;
     const db = getDB();
     if (!db) return;
     const confirmFn = typeof window.showAgriConfirm === "function"
@@ -1088,27 +1261,8 @@ window.AdminHub = (function() {
     await db.collection(col).doc(docId).delete();
   }
 
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && sessionStorage.getItem('agri_admin_unlocked') === 'true' && unsubscribers.length === 0) {
-      loadAllData();
-    }
-  });
-
-  window.addEventListener('focus', () => {
-    if (sessionStorage.getItem('agri_admin_unlocked') === 'true' && unsubscribers.length === 0) {
-      loadAllData();
-    }
-  });
-
-  if (sessionStorage.getItem('agri_admin_unlocked') === 'true') {
-    window.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('adminLoginSection')?.classList.add('hidden');
-      document.getElementById('adminDashboardSection')?.classList.remove('hidden');
-      init();
-    });
-  }
-
   async function resolveSpotAlert(id) {
+    if (!(await ensureActiveAdmin())) return;
     const db = getDB();
     if (!db) return;
     try {
@@ -1122,6 +1276,23 @@ window.AdminHub = (function() {
       alert('Error: ' + e.message);
     }
   }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && activeAdminVerified && unsubscribers.length === 0) {
+      loadAllData();
+    }
+  });
+
+  window.addEventListener('focus', () => {
+    if (activeAdminVerified && unsubscribers.length === 0) {
+      loadAllData();
+    }
+  });
+
+  window.addEventListener('DOMContentLoaded', () => {
+    showLoginUI();
+    bindAuthGuard();
+  });
 
   return {
     unlock,
