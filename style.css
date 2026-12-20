@@ -6,7 +6,7 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Telugu", "Nirmala UI", sans-serif;
 }
 
 body {
@@ -14,6 +14,11 @@ body {
   color: #2c3e50;
   line-height: 1.6;
   overflow-x: hidden;
+}
+
+body.modal-open-freeze {
+  overflow: hidden;
+  touch-action: none;
 }
 
 .container {
@@ -25,26 +30,26 @@ body {
 /* Global Modal Base (ఏ మాడ్యూల్ అయినా పాపప్ వాడితే పనిచేస్తుంది) */
 .modal-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
+  inset: 0;
   width: 100%;
   height: 100%;
   background: rgba(0, 0, 0, 0.6);
   display: none;
   align-items: center;
   justify-content: center;
-  z-index: 20000;
+  z-index: 9990;
   padding: 1rem;
 }
 
 .modal-box {
-  background: white;
+  background: #ffffff;
   width: 100%;
   max-width: 480px;
   border-radius: 14px;
   padding: 1.8rem;
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
   position: relative;
-  max-height: 90vh;
+  max-height: 90dvh;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
