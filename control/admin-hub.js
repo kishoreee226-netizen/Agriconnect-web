@@ -213,7 +213,8 @@ window.AdminHub = (function() {
       showDashboardUI();
     } catch (err) {
       console.error("Admin login error:", err);
-      setAuthError("లాగిన్ విఫలమైంది: " + (err?.code || err?.message || "auth error"));
+      setAuthError(`లాగిన్ విఫలమైంది: ${err?.code || ''} | ${err?.message || ''}`);
+
     } finally {
       if (btn) btn.disabled = false;
     }
