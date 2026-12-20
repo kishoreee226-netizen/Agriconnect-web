@@ -213,7 +213,7 @@ window.AdminHub = (function() {
       showDashboardUI();
     } catch (err) {
       console.error("Admin login error:", err);
-      setAuthError(`లాగిన్ విఫలమైంది: ${err?.code || ''} | ${err?.message || ''}`);
+      setAuthError("లాగిన్ విఫలమైంది. దయచేసి ఇమెయిల్ మరియు పాస్‌వర్డ్ తనిఖీ చేయండి.");
 
     } finally {
       if (btn) btn.disabled = false;
