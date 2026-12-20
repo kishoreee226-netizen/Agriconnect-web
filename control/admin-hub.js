@@ -19,6 +19,7 @@ window.AdminHub = (function() {
   let globalControlUnsub = null;
   let authListenerBound = false;
   let activeAdminVerified = false;
+  let authGeneration = 0;
 
   function escapeHtml(val) {
     return String(val ?? '')
@@ -122,6 +123,15 @@ window.AdminHub = (function() {
     });
   }
 
+  function cleanupListeners() {
+    unsubscribers.forEach(fn => { try { fn(); } catch (e) {} });
+    unsubscribers = [];
+    if (globalControlUnsub) {
+      try { globalControlUnsub(); } catch (e) {}
+      globalControlUnsub = null;
+    }
+  }
+
   function showLoginUI() {
     activeAdminVerified = false;
     setWriteButtonsEnabled(false);
@@ -137,15 +147,6 @@ window.AdminHub = (function() {
     document.getElementById('adminLoginSection')?.classList.add('hidden');
     document.getElementById('adminDashboardSection')?.classList.remove('hidden');
     init();
-  }
-
-  function cleanupListeners() {
-    unsubscribers.forEach(fn => { try { fn(); } catch (e) {} });
-    unsubscribers = [];
-    if (globalControlUnsub) {
-      try { globalControlUnsub(); } catch (e) {}
-      globalControlUnsub = null;
-    }
   }
 
   async function checkAdminRecord(uid) {
@@ -166,9 +167,10 @@ window.AdminHub = (function() {
     try {
       const ok = await checkAdminRecord(user.uid);
       if (!ok) {
-        await auth.signOut();
+        authGeneration += 1;
+        try { await auth.signOut(); } catch (e) {}
         showLoginUI();
-        setAuthError("ఈ ఖాతాకు active admin అనుమతి లేదు (admins/{uid}.active != true).");
+        setAuthError("ఈ ఖాతాకు active admin అనుమతి లేదు.");
         alert("మీ Admin అనుమతి నిలిపివేయబడింది.");
         return false;
       }
@@ -176,7 +178,7 @@ window.AdminHub = (function() {
       return true;
     } catch (err) {
       console.error("Admin check failed:", err);
-      alert("Admin అనుమతి తనిఖీలో సమస్య: " + err.message);
+      alert("Admin అనుమతి తనిఖీలో సమస్య ఏర్పడింది.");
       return false;
     }
   }
@@ -198,32 +200,43 @@ window.AdminHub = (function() {
 
     setAuthError('');
     if (btn) btn.disabled = true;
+    const gen = ++authGeneration;
 
     try {
       const cred = await auth.signInWithEmailAndPassword(email, password);
+      if (gen !== authGeneration) return;
+
       const ok = await checkAdminRecord(cred.user.uid);
+      if (gen !== authGeneration) return;
+
       if (!ok) {
-        await auth.signOut();
+        authGeneration += 1;
+        try { await auth.signOut(); } catch (e) {}
         showLoginUI();
         setAuthError("ఈ ఖాతాకు active admin అనుమతి లేదు.");
         return;
       }
+
       const passInput = document.getElementById('adminPasswordInput');
       if (passInput) passInput.value = '';
       showDashboardUI();
     } catch (err) {
       console.error("Admin login error:", err);
-      setAuthError("లాగిన్ విఫలమైంది. దయచేసి ఇమెయిల్ మరియు పాస్‌వర్డ్ తనిఖీ చేయండి.");
-
+      if (gen === authGeneration) {
+        setAuthError("లాగిన్ విఫలమైంది. దయచేసి ఇమెయిల్ మరియు పాస్‌వర్డ్ తనిఖీ చేయండి.");
+      }
     } finally {
       if (btn) btn.disabled = false;
     }
   }
 
   async function lock() {
-    const auth = getAuth();
-    sessionStorage.removeItem('agri_admin_unlocked');
+    authGeneration += 1;
+    activeAdminVerified = false;
+    try { sessionStorage.removeItem('agri_admin_unlocked'); } catch (e) {}
     cleanupListeners();
+
+    const auth = getAuth();
     if (auth) {
       try {
         await auth.signOut();
@@ -242,6 +255,27 @@ window.AdminHub = (function() {
     }
     authListenerBound = true;
 
+    window.addEventListener('pageshow', async (event) => {
+      const currentUser = auth.currentUser;
+      if (!currentUser || !activeAdminVerified) {
+        showLoginUI();
+        return;
+      }
+      if (event.persisted) {
+        const gen = authGeneration;
+        try {
+          const ok = await checkAdminRecord(currentUser.uid);
+          if (gen !== authGeneration) return;
+          if (!ok) {
+            await lock();
+            setAuthError("Admin access revoked. దయచేసి మళ్ళీ లాగిన్ అవ్వండి.");
+          }
+        } catch (e) {
+          if (gen === authGeneration) showLoginUI();
+        }
+      }
+    });
+
     const form = document.getElementById('adminAuthForm');
     if (form && !form.dataset.bound) {
       form.dataset.bound = 'true';
@@ -252,14 +286,19 @@ window.AdminHub = (function() {
     }
 
     auth.onAuthStateChanged(async (user) => {
+      const gen = ++authGeneration;
       if (!user) {
+        activeAdminVerified = false;
         showLoginUI();
         return;
       }
       try {
         const ok = await checkAdminRecord(user.uid);
+        if (gen !== authGeneration) return;
         if (!ok) {
-          await auth.signOut();
+          activeAdminVerified = false;
+          try { await auth.signOut(); } catch (e) {}
+          if (gen !== authGeneration) return;
           showLoginUI();
           setAuthError("Admin access revoked. దయచేసి మళ్ళీ లాగిన్ అవ్వండి.");
           return;
@@ -267,7 +306,10 @@ window.AdminHub = (function() {
         showDashboardUI();
       } catch (err) {
         console.error("Auth state verification error:", err);
-        showLoginUI();
+        if (gen === authGeneration) {
+          activeAdminVerified = false;
+          showLoginUI();
+        }
       }
     });
   }
@@ -287,8 +329,10 @@ window.AdminHub = (function() {
   function listenGlobalControls(db) {
     if (globalControlUnsub) {
       try { globalControlUnsub(); } catch (e) {}
+      globalControlUnsub = null;
     }
     globalControlUnsub = db.collection('app_controls').doc('global').onSnapshot((doc) => {
+      if (!activeAdminVerified) return;
       const cfg = doc.exists ? doc.data() : {};
       const appBadge = document.getElementById('appStatusBadge');
       const noticeBadge = document.getElementById('noticeStatusBadge');
@@ -412,10 +456,10 @@ window.AdminHub = (function() {
     const db = getDB();
     if (!db || !activeAdminVerified) return;
 
-    unsubscribers.forEach(fn => { try { fn(); } catch (e) {} });
-    unsubscribers = [];
+    cleanupListeners();
 
     const syncAllUI = () => {
+      if (!activeAdminVerified) return;
       const roleMap = {};
       state.users.forEach(u => {
         if (u.phone) roleMap[String(u.phone).trim()] = normalizeRole(u.roleType || u.role);
