@@ -20,6 +20,7 @@ window.AdminHub = (function() {
   let authListenerBound = false;
   let activeAdminVerified = false;
   let authGeneration = 0;
+  let syncDebounceTimer = null;
 
   function escapeHtml(val) {
     return String(val ?? '')
@@ -124,6 +125,7 @@ window.AdminHub = (function() {
   }
 
   function cleanupListeners() {
+    clearTimeout(syncDebounceTimer);
     unsubscribers.forEach(fn => { try { fn(); } catch (e) {} });
     unsubscribers = [];
     if (globalControlUnsub) {
@@ -368,7 +370,11 @@ window.AdminHub = (function() {
       const rawVer = cfg.appVersion || cfg.version || cfg.latestVersion || '';
       if (rawVer) {
         latestGlobalVersion = String(rawVer).trim();
-        if (verBadge) verBadge.textContent = latestGlobalVersion;
+        if (verBadge) {
+          verBadge.textContent = cfg.lastUpdatePushedAt
+            ? `${latestGlobalVersion} (${formatLastSeen(cfg.lastUpdatePushedAt)})`
+            : latestGlobalVersion;
+        }
         const verInput = document.getElementById('appVersionInput');
         if (verInput && document.activeElement !== verInput) {
           verInput.value = latestGlobalVersion;
@@ -414,19 +420,23 @@ window.AdminHub = (function() {
     if (!(await ensureActiveAdmin())) return;
     const db = getDB();
     if (!db) return;
-    const ver = document.getElementById('appVersionInput')?.value.trim() || "";
-    if (!ver) {
-      alert("దయచేసి కొత్త వెర్షన్ నంబర్ (ఉదా: v3.0.1) నమోదు చేయండి.");
+    const rawInput = document.getElementById('appVersionInput')?.value.trim() || "";
+    if (!rawInput) {
+      alert("దయచేసి కొత్త వెర్షన్ నంబర్ (ఉదా: v3.2.0) నమోదు చేయండి.");
       return;
     }
+
+    const ver = rawInput.startsWith('v') || rawInput.startsWith('V')
+      ? `v${rawInput.slice(1)}`
+      : `v${rawInput}`;
 
     const confirmFn = typeof window.showAgriConfirm === "function"
       ? window.showAgriConfirm
       : (msg) => Promise.resolve(window.confirm(msg));
 
     const confirmMsg = (latestGlobalVersion && ver === latestGlobalVersion)
-      ? `ప్రస్తుత వెర్షన్ కూడా "${ver}" గానే ఉంది.\nఅయినా మళ్ళీ Push చేయాలా? (sw.js CACHE_NAME కూడా అప్‌లోడ్ అయిందో నిర్ధారించుకోండి)`
-      : `🚀 వెర్షన్ ${ver} అప్‌డేట్ అలర్ట్ అందరు యూజర్లకు పంపాలా?\n(ముందు sw.js లో CACHE_NAME అప్‌లోడ్ అయిందో నిర్ధారించుకోండి)`;
+      ? `ప్రస్తుత వెర్షన్ కూడా "${ver}" గానే ఉంది.\nఅయినా మళ్ళీ Force Push చేయాలా? (ముందు sw.js లో CACHE_VERSION అప్‌లోడ్ అయిందో నిర్ధారించుకోండి)`
+      : `🚀 వెర్షన్ ${ver} అప్‌డేట్ అలర్ట్ అందరు యూజర్లకు పంపాలా?\n(ముందు sw.js లో CACHE_VERSION = '${ver}' అప్‌లోడ్ అయిందో నిర్ధారించుకోండి)`;
 
     const ok = await confirmFn(confirmMsg);
     if (!ok) return;
@@ -445,7 +455,7 @@ window.AdminHub = (function() {
       }, { merge: true });
 
       latestGlobalVersion = ver;
-      alert(`🚀 వెర్షన్ ${ver} అప్‌డేట్ అలర్ట్ అందరు యూజర్లకు పంపబడింది! (sw.js CACHE_NAME కూడా అప్‌లోడ్ అయిందో నిర్ధారించుకోండి)`);
+      alert(`✅ వెర్షన్ ${ver} అప్‌డేట్ అలర్ట్ అందరు యూజర్లకు పంపబడింది!`);
     } catch (err) {
       console.error("Push app update error:", err);
       alert("❌ అప్‌డేట్ Push సమస్య: " + err.message);
@@ -458,7 +468,7 @@ window.AdminHub = (function() {
 
     cleanupListeners();
 
-    const syncAllUI = () => {
+    const runSyncNow = () => {
       if (!activeAdminVerified) return;
       const roleMap = {};
       state.users.forEach(u => {
@@ -480,9 +490,14 @@ window.AdminHub = (function() {
       render();
     };
 
+    const scheduleSync = () => {
+      clearTimeout(syncDebounceTimer);
+      syncDebounceTimer = setTimeout(runSyncNow, 60);
+    };
+
     const unsubUsers = db.collection('users').onSnapshot((uSnap) => {
       state.users = uSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-      syncAllUI();
+      scheduleSync();
     }, (err) => {
       console.error("Users live sync error:", err);
       const el = document.getElementById('adminContentList');
@@ -491,39 +506,39 @@ window.AdminHub = (function() {
 
     const unsubTickets = db.collection('support_tickets').onSnapshot((tSnap) => {
       state.rawTickets = tSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-      syncAllUI();
+      scheduleSync();
     }, (err) => console.error("Tickets live sync error:", err));
 
     const unsubFeedbacks = db.collection('feedbacks').onSnapshot((fSnap) => {
       state.feedbacks = fSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-      syncAllUI();
+      scheduleSync();
     }, (err) => console.error("Feedbacks live sync error:", err));
 
     const unsubItems = db.collection('provider_items').onSnapshot((iSnap) => {
       state.items = iSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-      syncAllUI();
+      scheduleSync();
     }, (err) => console.error("Items live sync error:", err));
 
     const unsubWallet = db.collection('wallet_requests').onSnapshot((wSnap) => {
       state.walletReqs = wSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-      syncAllUI();
+      scheduleSync();
     }, (err) => console.error("Wallet requests sync error:", err));
 
     const unsubPosts = db.collection('farmer_posted_jobs').onSnapshot((pSnap) => {
       state.posts = pSnap.docs.map(d => ({ id: d.id, ...d.data() }));
       state.posts.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
-      syncAllUI();
+      scheduleSync();
     }, (err) => console.error("Farmer posts sync error:", err));
 
     const unsubBookings = db.collection('farmer_bookings').onSnapshot((bSnap) => {
       state.bookings = bSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-      syncAllUI();
+      scheduleSync();
     }, (err) => console.error("Bookings sync error:", err));
 
     const unsubSpots = db.collection('spot_alerts').onSnapshot((snap) => {
       state.spotAlerts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       state.spotAlerts.sort((a, b) => (b.id || '').localeCompare(a.id || ''));
-      syncAllUI();
+      scheduleSync();
     }, (err) => console.warn("Spot alerts listener:", err));
 
     unsubscribers.push(unsubUsers, unsubTickets, unsubFeedbacks, unsubItems, unsubWallet, unsubPosts, unsubBookings, unsubSpots);
@@ -538,6 +553,12 @@ window.AdminHub = (function() {
     const solved = state.tickets.filter(t => t.ticketStatus === 'SOLVED').length;
     const pending = state.tickets.filter(t => t.ticketStatus === 'PENDING').length;
 
+    const activeProUsers = state.users.filter(u => {
+      if (!u.isPro) return false;
+      const daysLeft = getProDaysLeft(u);
+      return daysLeft === null || daysLeft >= 0;
+    });
+
     const onlinePill = document.getElementById('onlineUsersPill');
     if (onlinePill) onlinePill.textContent = `🟢 ${onlineCount}`;
 
@@ -547,7 +568,7 @@ window.AdminHub = (function() {
     };
 
     setText('statUsers', state.users.length);
-    setText('statPro', state.users.filter(u => u.isPro).length);
+    setText('statPro', activeProUsers.length);
     setText('statTicketsTotal', state.tickets.length);
     setText('statTicketsSolved', solved);
     setText('statTicketsPending', pending);
@@ -574,15 +595,13 @@ window.AdminHub = (function() {
 
     const MONTHLY_PRO_PRICE = 99;
     const YEARLY_PRO_PRICE = 499;
-    const subRevenue = state.users
-      .filter(u => u.isPro)
-      .reduce((sum, u) => {
-        if (u.proAmount || u.subscriptionAmount) {
-          return sum + (Number(u.proAmount || u.subscriptionAmount) || 0);
-        }
-        const days = Number(u.proPlanDays) || 30;
-        return sum + (days >= 300 ? YEARLY_PRO_PRICE : MONTHLY_PRO_PRICE);
-      }, 0);
+    const subRevenue = activeProUsers.reduce((sum, u) => {
+      if (u.proAmount || u.subscriptionAmount) {
+        return sum + (Number(u.proAmount || u.subscriptionAmount) || 0);
+      }
+      const days = Number(u.proPlanDays) || 30;
+      return sum + (days >= 300 ? YEARLY_PRO_PRICE : MONTHLY_PRO_PRICE);
+    }, 0);
 
     setText('statTotalDeposits', `₹${approvedDeposits.toLocaleString('en-IN')}`);
     setText('statPendingWithdraws', `₹${pendingWithdraws.toLocaleString('en-IN')}`);
