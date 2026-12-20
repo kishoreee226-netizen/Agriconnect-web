@@ -238,7 +238,10 @@
 // ==================== Zero-Touch Global Control, Role-Targeted Notice, Mobile Push Bar, Pro Expiry, Verified Badge, Branded Center Update, Ticket Alert & Live Presence Engine ====================
 (function initAgriControlEngine() {
   const LOCAL_APP_VERSION_KEY = "agri_client_app_version";
+  const APPLIED_PUSH_ID_KEY = "agri_applied_update_push_id";
   const DISMISSED_PUSH_KEY = "agri_dismissed_update_push_id";
+  const SW_RELOAD_GUARD_KEY = "agri_sw_reloaded_once";
+  const APP_BASE_SCOPE = "/Agriconnect-web/";
 
   // Semver/numeric comparison: serverVer > localVer అయితేనే true
   function parseVersionParts(ver) {
@@ -352,6 +355,12 @@
 
   let latestServerVersion = "";
   let latestPushId = "";
+  let isReloadingForUpdate = false;
+
+  // పేజీ లోడ్ అయిన తర్వాత reload guard క్లియర్ చేయడం
+  try {
+    sessionStorage.removeItem(SW_RELOAD_GUARD_KEY);
+  } catch (e) {}
 
   window.dismissAgriUpdateModal = function () {
     const updateOverlay = document.getElementById("agri-force-update-overlay");
@@ -427,6 +436,16 @@
     }
   }
 
+  function safeSingleReload() {
+    if (isReloadingForUpdate) return;
+    isReloadingForUpdate = true;
+    try {
+      if (sessionStorage.getItem(SW_RELOAD_GUARD_KEY) === "1") return;
+      sessionStorage.setItem(SW_RELOAD_GUARD_KEY, "1");
+    } catch (e) {}
+    window.location.reload();
+  }
+
   window.forceAgriAppReload = async function () {
     const btn = document.querySelector(".agri-force-update-btn");
     if (btn) {
@@ -437,31 +456,58 @@
     if (latestServerVersion) {
       localStorage.setItem(LOCAL_APP_VERSION_KEY, latestServerVersion);
     }
-    if (latestPushId || latestServerVersion) {
-      sessionStorage.setItem(DISMISSED_PUSH_KEY, latestPushId || latestServerVersion);
+    if (latestPushId) {
+      localStorage.setItem(APPLIED_PUSH_ID_KEY, latestPushId);
+      sessionStorage.setItem(DISMISSED_PUSH_KEY, latestPushId);
+    } else if (latestServerVersion) {
+      sessionStorage.setItem(DISMISSED_PUSH_KEY, latestServerVersion);
     }
 
-    // Old caches తొలగించి SW update trigger చేయడం (unregister చేయకుండా PWA ని నిలుపుకుంటూ)
+    // 1. AgriConnect caches మాత్రమే క్లీన్ చేయడం
     if ("caches" in window) {
       try {
         const keys = await caches.keys();
-        await Promise.all(keys.map((k) => caches.delete(k)));
+        await Promise.all(
+          keys
+            .filter((k) => k.startsWith("agriconnect-"))
+            .map((k) => caches.delete(k))
+        );
       } catch (e) {}
     }
 
+    // 2. Service Worker ని అప్‌డేట్ చేసి controllerchange తర్వాతే reload చేయడం
     if ("serviceWorker" in navigator) {
       try {
-        const reg = await navigator.serviceWorker.getRegistration();
+        const reg =
+          (await navigator.serviceWorker.getRegistration(APP_BASE_SCOPE)) ||
+          (await navigator.serviceWorker.getRegistration());
+
         if (reg) {
           await reg.update().catch(() => {});
-          if (reg.waiting) {
-            reg.waiting.postMessage({ type: "SKIP_WAITING" });
+          const waitingWorker = reg.waiting || reg.installing;
+
+          if (waitingWorker) {
+            navigator.serviceWorker.addEventListener("controllerchange", safeSingleReload, { once: true });
+
+            if (reg.waiting) {
+              reg.waiting.postMessage({ type: "SKIP_WAITING" });
+            } else {
+              waitingWorker.addEventListener("statechange", () => {
+                if (waitingWorker.state === "installed" && reg.waiting) {
+                  reg.waiting.postMessage({ type: "SKIP_WAITING" });
+                }
+              });
+            }
+
+            // Fallback: 2.5 సెకన్లలో controllerchange రాకపోయినా reload అవ్వడానికి
+            setTimeout(safeSingleReload, 2500);
+            return;
           }
         }
       } catch (e) {}
     }
 
-    window.location.reload();
+    safeSingleReload();
   };
 
   // 🔔 మెనూ బార్ లోని గంట బటన్ క్లిక్ చేసినప్పుడు మొబైల్ నోటిఫికేషన్లు ఆన్ చేయడం
@@ -561,6 +607,16 @@
   let lastPresenceAt = 0;
   let lastOnlineState = null;
 
+  function checkServiceWorkerBackgroundUpdate() {
+    if (!("serviceWorker" in navigator) || navigator.onLine === false) return;
+    navigator.serviceWorker
+      .getRegistration(APP_BASE_SCOPE)
+      .then((reg) => {
+        if (reg) reg.update().catch(() => {});
+      })
+      .catch(() => {});
+  }
+
   function sendPresenceOnce(phone, isOnline, force = false) {
     if (!window.db || !phone || navigator.onLine === false) return;
     const desired = Boolean(isOnline);
@@ -591,6 +647,7 @@
         if (lastWatchedPhone) sendPresenceOnce(lastWatchedPhone, false, true);
         return;
       }
+      checkServiceWorkerBackgroundUpdate();
       fetchGlobalControlsOnce();
       if (lastWatchedPhone) {
         sendPresenceOnce(lastWatchedPhone, true, true);
@@ -607,6 +664,7 @@
     });
 
     window.addEventListener("online", () => {
+      checkServiceWorkerBackgroundUpdate();
       fetchGlobalControlsOnce();
       if (lastWatchedPhone) {
         sendPresenceOnce(lastWatchedPhone, true, true);
@@ -638,33 +696,40 @@
       // Role-Targeted Global Notice + Mobile Push
       applyGlobalNoticeBanner();
 
-      // App Update Version Check (Semver guard + Later/Close + PushId loop guard)
+      // App Update Version Check (Semver + Force PushId + Loop Guard)
       const rawServerVer = cfg.appVersion || cfg.version || cfg.latestVersion || "";
       if (rawServerVer) {
         latestServerVersion = String(rawServerVer).trim();
         latestPushId = String(cfg.updatePushId || cfg.lastUpdatePushedAt || latestServerVersion).trim();
         const savedVersion = localStorage.getItem(LOCAL_APP_VERSION_KEY);
+        const appliedPushId = localStorage.getItem(APPLIED_PUSH_ID_KEY);
 
         if (!savedVersion) {
           localStorage.setItem(LOCAL_APP_VERSION_KEY, latestServerVersion);
-        } else if (isNewerVersion(latestServerVersion, savedVersion)) {
-          const dismissedId = sessionStorage.getItem(DISMISSED_PUSH_KEY);
-          if (dismissedId !== latestPushId) {
-            const updateOverlay = document.getElementById("agri-force-update-overlay");
-            const verBadge = document.getElementById("agri-update-ver-badge");
-            if (verBadge) verBadge.textContent = latestServerVersion;
-            if (updateOverlay) updateOverlay.style.display = "flex";
-
-            showMobileSystemNotification(
-              `🆕 AgriConnect అప్‌డేట్ (${latestServerVersion})`,
-              "కొత్త ఫీచర్లు సిద్ధంగా ఉన్నాయి! యాప్ ఓపెన్ చేసి Update నొక్కండి.",
-              "agriconnect-app-update"
-            );
-          }
+          if (latestPushId) localStorage.setItem(APPLIED_PUSH_ID_KEY, latestPushId);
         } else {
-          // సర్వర్ వెర్షన్ పాతదైతే లోకల్ వెర్షన్‌ను అప్‌డేట్ చేయకుండా పాప్‌అప్ దాచడం
-          const updateOverlay = document.getElementById("agri-force-update-overlay");
-          if (updateOverlay) updateOverlay.style.display = "none";
+          const hasNewSemver = isNewerVersion(latestServerVersion, savedVersion);
+          const hasNewForcePush = Boolean(cfg.updatePushId) && appliedPushId !== latestPushId;
+
+          if (hasNewSemver || hasNewForcePush) {
+            const dismissedId = sessionStorage.getItem(DISMISSED_PUSH_KEY);
+            if (dismissedId !== latestPushId) {
+              checkServiceWorkerBackgroundUpdate();
+              const updateOverlay = document.getElementById("agri-force-update-overlay");
+              const verBadge = document.getElementById("agri-update-ver-badge");
+              if (verBadge) verBadge.textContent = latestServerVersion;
+              if (updateOverlay) updateOverlay.style.display = "flex";
+
+              showMobileSystemNotification(
+                `🆕 AgriConnect అప్‌డేట్ (${latestServerVersion})`,
+                "కొత్త ఫీచర్లు సిద్ధంగా ఉన్నాయి! యాప్ ఓపెన్ చేసి Update నొక్కండి.",
+                "agriconnect-app-update"
+              );
+            }
+          } else {
+            const updateOverlay = document.getElementById("agri-force-update-overlay");
+            if (updateOverlay) updateOverlay.style.display = "none";
+          }
         }
       }
     } catch (err) {
@@ -743,6 +808,7 @@
 
     ensureControlElements();
     bindLifecycleHooks();
+    checkServiceWorkerBackgroundUpdate();
     fetchGlobalControlsOnce();
 
     if (!globalPollTimer) {
