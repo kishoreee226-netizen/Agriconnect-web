@@ -552,15 +552,189 @@
     }
   }
 
-  let unsubGlobal = null;
-  let unsubUser = null;
-  let unsubTickets = null;
+  let globalPollTimer = null;
+  let userPollTimer = null;
   let heartbeatTimer = null;
   let watchTimer = null;
+  let lifecycleBound = false;
   let lastWatchedPhone = "";
-  let beforeUnloadBound = false;
+  let lastPresenceAt = 0;
+  let lastOnlineState = null;
 
-  // 3. Firestore నుండి Global Controls వినడం
+  function sendPresenceOnce(phone, isOnline, force = false) {
+    if (!window.db || !phone || navigator.onLine === false) return;
+    const desired = Boolean(isOnline);
+    const now = Date.now();
+
+    if (!force && desired && lastOnlineState === true && now - lastPresenceAt < 240000) {
+      return;
+    }
+    if (!force && !desired && lastOnlineState === false) {
+      return;
+    }
+
+    lastPresenceAt = now;
+    lastOnlineState = desired;
+
+    window.db.collection("users").doc(phone).set({
+      isOnline: desired,
+      lastSeen: new Date().toISOString()
+    }, { merge: true }).catch(() => {});
+  }
+
+  function bindLifecycleHooks() {
+    if (lifecycleBound) return;
+    lifecycleBound = true;
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        if (lastWatchedPhone) sendPresenceOnce(lastWatchedPhone, false, true);
+        return;
+      }
+      fetchGlobalControlsOnce();
+      if (lastWatchedPhone) {
+        sendPresenceOnce(lastWatchedPhone, true, true);
+        fetchUserAndTicketControlsOnce(lastWatchedPhone);
+      }
+    });
+
+    window.addEventListener("pagehide", () => {
+      if (lastWatchedPhone) sendPresenceOnce(lastWatchedPhone, false, true);
+    });
+
+    window.addEventListener("beforeunload", () => {
+      if (lastWatchedPhone) sendPresenceOnce(lastWatchedPhone, false, true);
+    });
+
+    window.addEventListener("online", () => {
+      fetchGlobalControlsOnce();
+      if (lastWatchedPhone) {
+        sendPresenceOnce(lastWatchedPhone, true, true);
+        fetchUserAndTicketControlsOnce(lastWatchedPhone);
+      }
+    });
+  }
+
+  async function fetchGlobalControlsOnce() {
+    if (!window.db || !window.db.collection || document.hidden || navigator.onLine === false) return;
+    try {
+      const doc = await window.db.collection("app_controls").doc("global").get();
+      if (!doc.exists) return;
+      const cfg = doc.data();
+      latestGlobalConfig = cfg;
+
+      // App Pause / Lock
+      const pauseEl = document.getElementById("agri-app-pause-overlay");
+      const reasonEl = document.getElementById("agri-pause-reason");
+      if (pauseEl) {
+        if (cfg.isAppPaused === true) {
+          if (reasonEl && cfg.pauseMessage) reasonEl.textContent = cfg.pauseMessage;
+          pauseEl.style.display = "flex";
+        } else {
+          pauseEl.style.display = "none";
+        }
+      }
+
+      // Role-Targeted Global Notice + Mobile Push
+      applyGlobalNoticeBanner();
+
+      // App Update Version Check (Semver guard + Later/Close + PushId loop guard)
+      const rawServerVer = cfg.appVersion || cfg.version || cfg.latestVersion || "";
+      if (rawServerVer) {
+        latestServerVersion = String(rawServerVer).trim();
+        latestPushId = String(cfg.updatePushId || cfg.lastUpdatePushedAt || latestServerVersion).trim();
+        const savedVersion = localStorage.getItem(LOCAL_APP_VERSION_KEY);
+
+        if (!savedVersion) {
+          localStorage.setItem(LOCAL_APP_VERSION_KEY, latestServerVersion);
+        } else if (isNewerVersion(latestServerVersion, savedVersion)) {
+          const dismissedId = sessionStorage.getItem(DISMISSED_PUSH_KEY);
+          if (dismissedId !== latestPushId) {
+            const updateOverlay = document.getElementById("agri-force-update-overlay");
+            const verBadge = document.getElementById("agri-update-ver-badge");
+            if (verBadge) verBadge.textContent = latestServerVersion;
+            if (updateOverlay) updateOverlay.style.display = "flex";
+
+            showMobileSystemNotification(
+              `🆕 AgriConnect అప్‌డేట్ (${latestServerVersion})`,
+              "కొత్త ఫీచర్లు సిద్ధంగా ఉన్నాయి! యాప్ ఓపెన్ చేసి Update నొక్కండి.",
+              "agriconnect-app-update"
+            );
+          }
+        } else {
+          // సర్వర్ వెర్షన్ పాతదైతే లోకల్ వెర్షన్‌ను అప్‌డేట్ చేయకుండా పాప్‌అప్ దాచడం
+          const updateOverlay = document.getElementById("agri-force-update-overlay");
+          if (updateOverlay) updateOverlay.style.display = "none";
+        }
+      }
+    } catch (err) {
+      console.warn("Global control fetch notice:", err?.code || err);
+    }
+  }
+
+  async function fetchUserAndTicketControlsOnce(phone) {
+    if (!window.db || !phone || document.hidden || navigator.onLine === false) return;
+    try {
+      const doc = await window.db.collection("users").doc(phone).get();
+      if (doc.exists) {
+        const userData = doc.data();
+
+        if (userData.isBlocked === true) {
+          alert("⛔ మీ ఖాతా తాత్కాలికంగా నిలిపివేయబడింది. దయచేసి AgriConnect సపోర్ట్‌ను సంప్రదించండి.");
+          if (typeof window.logoutUser === "function") window.logoutUser();
+          return;
+        }
+
+        let isProActive = Boolean(userData.isPro);
+        if (isProActive && userData.proExpiryDate) {
+          const expiryTime = new Date(userData.proExpiryDate).getTime();
+          if (!isNaN(expiryTime) && Date.now() > expiryTime) {
+            isProActive = false;
+            window.db.collection("users").doc(phone).set({
+              isPro: false,
+              proExpiredAt: new Date().toISOString()
+            }, { merge: true }).catch(() => {});
+            alert("⏳ మీ AgriConnect Pro సభ్యత్వ గడువు ముగిసింది. కొనసాగించడానికి మళ్ళీ రెన్యూ చేసుకోండి.");
+          }
+        }
+
+        if (window.AppState && window.AppState.userProfile) {
+          window.AppState.userProfile.isPro = isProActive;
+          window.AppState.userProfile.isVerified = Boolean(userData.isVerified);
+          window.AppState.userProfile.proExpiryDate = userData.proExpiryDate || null;
+          if (userData.pin) window.AppState.userProfile.pin = userData.pin;
+          try {
+            localStorage.setItem("agri_user_profile", JSON.stringify(window.AppState.userProfile));
+          } catch (e) {}
+        }
+        injectBadgesIntoBanner();
+      }
+    } catch (e) {}
+
+    try {
+      const snap = await window.db.collection("support_tickets")
+        .where("phone", "==", phone)
+        .get();
+      snap.docs.forEach((d) => {
+        const t = d.data();
+        const ackKey = `agri_tkt_solved_seen_${d.id}`;
+        if (t.status === "SOLVED" && !localStorage.getItem(ackKey)) {
+          localStorage.setItem(ackKey, "true");
+          const solvedMsg = `మీ సమస్య (${t.category || "Ticket"}) అడ్మిన్ ద్వారా పరిష్కరించబడింది!`;
+          const toast = document.getElementById("agri-ticket-toast");
+          const toastTxt = document.getElementById("agri-ticket-toast-text");
+          if (toast && toastTxt) {
+            toastTxt.textContent = `✅ ${solvedMsg}`;
+            toast.style.display = "flex";
+            setTimeout(() => { toast.style.display = "none"; }, 8000);
+          }
+          showMobileSystemNotification("✅ AgriConnect Support", solvedMsg, `tkt-${d.id}`);
+        }
+      });
+    } catch (e) {}
+  }
+
+  // 3. Firestore నుండి Global Controls (Lightweight .get() polling, zero Listen streams)
   function startGlobalControlListener() {
     if (!window.db || !window.db.collection) {
       setTimeout(startGlobalControlListener, 1000);
@@ -568,58 +742,11 @@
     }
 
     ensureControlElements();
+    bindLifecycleHooks();
+    fetchGlobalControlsOnce();
 
-    if (!unsubGlobal) {
-      unsubGlobal = window.db.collection("app_controls").doc("global").onSnapshot((doc) => {
-        if (!doc.exists) return;
-        const cfg = doc.data();
-        latestGlobalConfig = cfg;
-
-        // App Pause / Lock
-        const pauseEl = document.getElementById("agri-app-pause-overlay");
-        const reasonEl = document.getElementById("agri-pause-reason");
-        if (pauseEl) {
-          if (cfg.isAppPaused === true) {
-            if (reasonEl && cfg.pauseMessage) reasonEl.textContent = cfg.pauseMessage;
-            pauseEl.style.display = "flex";
-          } else {
-            pauseEl.style.display = "none";
-          }
-        }
-
-        // Role-Targeted Global Notice + Mobile Push
-        applyGlobalNoticeBanner();
-
-        // App Update Version Check (Semver guard + Later/Close + PushId loop guard)
-        const rawServerVer = cfg.appVersion || cfg.version || cfg.latestVersion || "";
-        if (rawServerVer) {
-          latestServerVersion = String(rawServerVer).trim();
-          latestPushId = String(cfg.updatePushId || cfg.lastUpdatePushedAt || latestServerVersion).trim();
-          const savedVersion = localStorage.getItem(LOCAL_APP_VERSION_KEY);
-
-          if (!savedVersion) {
-            localStorage.setItem(LOCAL_APP_VERSION_KEY, latestServerVersion);
-          } else if (isNewerVersion(latestServerVersion, savedVersion)) {
-            const dismissedId = sessionStorage.getItem(DISMISSED_PUSH_KEY);
-            if (dismissedId !== latestPushId) {
-              const updateOverlay = document.getElementById("agri-force-update-overlay");
-              const verBadge = document.getElementById("agri-update-ver-badge");
-              if (verBadge) verBadge.textContent = latestServerVersion;
-              if (updateOverlay) updateOverlay.style.display = "flex";
-
-              showMobileSystemNotification(
-                `🆕 AgriConnect అప్‌డేట్ (${latestServerVersion})`,
-                "కొత్త ఫీచర్లు సిద్ధంగా ఉన్నాయి! యాప్ ఓపెన్ చేసి Update నొక్కండి.",
-                "agriconnect-app-update"
-              );
-            }
-          } else {
-            // సర్వర్ వెర్షన్ పాతదైతే (ఉదా: V1.2 downgrade test) లోకల్ వెర్షన్‌ను అప్‌డేట్ చేయకుండా పాప్‌అప్ దాచడం
-            const updateOverlay = document.getElementById("agri-force-update-overlay");
-            if (updateOverlay) updateOverlay.style.display = "none";
-          }
-        }
-      }, (err) => console.warn("Global control listener:", err));
+    if (!globalPollTimer) {
+      globalPollTimer = setInterval(fetchGlobalControlsOnce, 180000);
     }
 
     watchCurrentUserControls();
@@ -638,8 +765,8 @@
 
       if (!phone) {
         lastWatchedPhone = "";
-        if (unsubUser) { unsubUser(); unsubUser = null; }
-        if (unsubTickets) { unsubTickets(); unsubTickets = null; }
+        lastOnlineState = null;
+        if (userPollTimer) { clearInterval(userPollTimer); userPollTimer = null; }
         if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
         return;
       }
@@ -648,86 +775,17 @@
 
       if (phone !== lastWatchedPhone && window.db) {
         lastWatchedPhone = phone;
-        if (unsubUser) unsubUser();
-        if (unsubTickets) unsubTickets();
+        lastOnlineState = null;
+        if (userPollTimer) clearInterval(userPollTimer);
         if (heartbeatTimer) clearInterval(heartbeatTimer);
 
-        // Live Online Presence
-        const updatePresence = (onlineState) => {
-          window.db.collection("users").doc(phone).set({
-            isOnline: onlineState,
-            lastSeen: new Date().toISOString()
-          }, { merge: true }).catch(() => {});
-        };
-        updatePresence(true);
+        sendPresenceOnce(phone, true, true);
         heartbeatTimer = setInterval(() => {
-          if (!document.hidden) updatePresence(true);
-        }, 60000);
+          if (!document.hidden) sendPresenceOnce(phone, true, false);
+        }, 300000);
 
-        if (!beforeUnloadBound) {
-          beforeUnloadBound = true;
-          window.addEventListener("beforeunload", () => {
-            if (lastWatchedPhone) updatePresence(false);
-          });
-        }
-
-        // User Pro Expiry, Verified, PIN & Block Listener
-        unsubUser = window.db.collection("users").doc(phone).onSnapshot((doc) => {
-          if (!doc.exists) return;
-          const userData = doc.data();
-
-          if (userData.isBlocked === true) {
-            alert("⛔ మీ ఖాతా తాత్కాలికంగా నిలిపివేయబడింది. దయచేసి AgriConnect సపోర్ట్‌ను సంప్రదించండి.");
-            if (typeof window.logoutUser === "function") window.logoutUser();
-            return;
-          }
-
-          let isProActive = Boolean(userData.isPro);
-          if (isProActive && userData.proExpiryDate) {
-            const expiryTime = new Date(userData.proExpiryDate).getTime();
-            if (!isNaN(expiryTime) && Date.now() > expiryTime) {
-              isProActive = false;
-              window.db.collection("users").doc(phone).set({
-                isPro: false,
-                proExpiredAt: new Date().toISOString()
-              }, { merge: true }).catch(() => {});
-              alert("⏳ మీ AgriConnect Pro సభ్యత్వ గడువు ముగిసింది. కొనసాగించడానికి మళ్ళీ రెన్యూ చేసుకోండి.");
-            }
-          }
-
-          if (window.AppState && window.AppState.userProfile) {
-            window.AppState.userProfile.isPro = isProActive;
-            window.AppState.userProfile.isVerified = Boolean(userData.isVerified);
-            window.AppState.userProfile.proExpiryDate = userData.proExpiryDate || null;
-            if (userData.pin) window.AppState.userProfile.pin = userData.pin;
-            try {
-              localStorage.setItem("agri_user_profile", JSON.stringify(window.AppState.userProfile));
-            } catch (e) {}
-          }
-          injectBadgesIntoBanner();
-        });
-
-        // Ticket Solved Notification Listener
-        unsubTickets = window.db.collection("support_tickets")
-          .where("phone", "==", phone)
-          .onSnapshot((snap) => {
-            snap.docs.forEach((d) => {
-              const t = d.data();
-              const ackKey = `agri_tkt_solved_seen_${d.id}`;
-              if (t.status === "SOLVED" && !localStorage.getItem(ackKey)) {
-                localStorage.setItem(ackKey, "true");
-                const solvedMsg = `మీ సమస్య (${t.category || "Ticket"}) అడ్మిన్ ద్వారా పరిష్కరించబడింది!`;
-                const toast = document.getElementById("agri-ticket-toast");
-                const toastTxt = document.getElementById("agri-ticket-toast-text");
-                if (toast && toastTxt) {
-                  toastTxt.textContent = `✅ ${solvedMsg}`;
-                  toast.style.display = "flex";
-                  setTimeout(() => { toast.style.display = "none"; }, 8000);
-                }
-                showMobileSystemNotification("✅ AgriConnect Support", solvedMsg, `tkt-${d.id}`);
-              }
-            });
-          }, () => {});
+        fetchUserAndTicketControlsOnce(phone);
+        userPollTimer = setInterval(() => fetchUserAndTicketControlsOnce(phone), 180000);
       }
     }, 1500);
   }
