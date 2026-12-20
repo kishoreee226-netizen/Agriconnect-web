@@ -454,13 +454,22 @@ window.AdminHub = (function() {
         updatedAt: nowIso
       }, { merge: true });
 
-      latestGlobalVersion = ver;
-      alert(`✅ వెర్షన్ ${ver} అప్‌డేట్ అలర్ట్ అందరు యూజర్లకు పంపబడింది!`);
+            latestGlobalVersion = ver;
+      const syncMsg = `✅ వెర్షన్ ${ver} పుష్ అయింది! (sw.js CACHE_VERSION కూడా అప్‌లోడ్ అయిందో చెక్ చేయండి)`;
+      if (typeof window.showAgriToast === "function") {
+        window.showAgriToast(syncMsg, "success");
+      } else {
+        alert(syncMsg);
+      }
     } catch (err) {
       console.error("Push app update error:", err);
-      alert("❌ అప్‌డేట్ Push సమస్య: " + err.message);
+      const errMsg = "❌ అప్‌డేట్ Push సమస్య: " + err.message;
+      if (typeof window.showAgriToast === "function") {
+        window.showAgriToast(errMsg, "error");
+      } else {
+        alert(errMsg);
+      }
     }
-  }
 
   function loadAllData() {
     const db = getDB();
