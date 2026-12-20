@@ -1,24 +1,10 @@
-/* ================= 8-GRID AGRI TOOLS BASE & MODAL STYLES ================= */
-
-/* SMART Agri Tools Section Border */
-#agri-tools-box:empty {
-  display: none;
-}
-
-#agri-tools-box,
-.smart-tools-section {
-  background: #ffffff;
-  border: 1.5px solid #a5d6a7;
-  border-radius: 14px;
-  padding: 10px;
-  margin: 0 0 12px 0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-  box-sizing: border-box;
-}
+/* ==========================================
+   AGRI TOOLS BOX & MODAL SHELL (tools.css)
+   ========================================== */
 
 .agri-tools-wrapper {
-  padding: 0;
-  margin: 0;
+  padding: 12px;
+  margin: 15px 0;
 }
 
 .agri-tools-header {
@@ -46,25 +32,18 @@
   border: 1px solid #c8e6c9;
   padding: 3px 8px;
   border-radius: 12px;
-  font-weight: bold;
+  font-weight: 700;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
 .agri-tools-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(2, 1fr);
   gap: 10px;
 }
 
-.agri-tools-grid > div {
-  width: 100%;
-  min-width: 0;
-  display: flex;
-}
-
 .tool-card {
-  width: 100%;
   background: #ffffff;
   border: 1px solid #c8e6c9;
   border-radius: 12px;
@@ -73,10 +52,6 @@
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
   cursor: pointer;
   transition: transform 0.15s ease;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
 }
 
 .tool-card:active {
@@ -105,7 +80,6 @@
   background-color: #2e7d32;
   border-radius: 50%;
   display: inline-block;
-  box-shadow: 0 0 0 rgba(46, 125, 50, 0.4);
   animation: pulseGreen 1.8s infinite;
 }
 
@@ -114,19 +88,6 @@
   70% { box-shadow: 0 0 0 7px rgba(46, 125, 50, 0); }
   100% { box-shadow: 0 0 0 0 rgba(46, 125, 50, 0); }
 }
-
-.badge-tag {
-  font-size: 0.68rem;
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 6px;
-}
-.badge-blue   { background: #e0f2fe; color: #0284c7; border: 1px solid #bae6fd; }
-.badge-amber  { background: #fef3c7; color: #d97706; border: 1px solid #fde68a; }
-.badge-pink   { background: #ffe4e6; color: #e11d48; border: 1px solid #fecdd3; }
-.badge-orange { background: #ffedd5; color: #ea580c; border: 1px solid #fed7aa; }
-.badge-purple { background: #f3e8ff; color: #7e22ce; border: 1px solid #e9d5ff; }
-.badge-red    { background: #fee2e2; color: #dc2626; border: 1px solid #fecaca; }
 
 .tool-title {
   font-size: 0.92rem;
@@ -146,13 +107,18 @@
   margin-top: 1px;
 }
 
-/* Modal Popup Engine */
+/* Modal Shell (8 panels కి base container మాత్రమే) */
+body.modal-open-freeze {
+  overflow: hidden !important;
+  height: 100dvh;
+}
+
 .agri-modal-overlay {
   display: none;
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.55);
-  z-index: 99999;
+  z-index: 9995;
   align-items: center;
   justify-content: center;
   padding: 12px;
@@ -163,13 +129,12 @@
   border-radius: 18px;
   width: 100%;
   max-width: 440px;
-  max-height: 88vh;
+  max-height: 88dvh;
+  overflow: hidden;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
   display: flex;
   flex-direction: column;
   color: #1f2937;
-  overflow: hidden;
-  box-sizing: border-box;
 }
 
 .agri-modal-header {
@@ -179,9 +144,7 @@
   align-items: center;
   justify-content: space-between;
   background: #f8fafc;
-  position: sticky;
-  top: 0;
-  z-index: 10;
+  flex-shrink: 0;
 }
 
 .agri-modal-header h4 {
@@ -200,150 +163,22 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
 .agri-modal-body {
-  padding: 0 14px calc(20px + env(safe-area-inset-bottom, 0px));
-  max-height: 72vh;
+  padding: 14px;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  box-sizing: border-box;
-}
-
-body.modal-open-freeze {
-  overflow: hidden;
+  flex: 1 1 auto;
 }
 
 .tool-view-panel {
-  display: none;
+  display: none !important;
 }
 
 .tool-view-panel.active-panel {
-  display: block;
+  display: block !important;
 }
-
-/* Shared UI Components */
-.modal-subtitle {
-  font-size: 0.75rem;
-  color: #64748b;
-  margin-bottom: 12px;
-}
-
-.demo-card-item {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 12px;
-  margin-bottom: 10px;
-}
-
-.card-row-between {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.card-location-text {
-  font-size: 0.72rem;
-  color: #64748b;
-  margin: 3px 0 8px;
-}
-
-.stat-grid-3 {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 12px;
-  text-align: center;
-}
-
-.stat-box {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 8px 4px;
-}
-
-.stat-val {
-  font-size: 1.25rem;
-  font-weight: bold;
-  color: #0284c7;
-}
-
-.stat-lbl {
-  font-size: 0.65rem;
-  color: #64748b;
-  margin-top: 2px;
-  font-weight: 600;
-}
-
-.action-input {
-  width: 100%;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  padding: 8px 10px;
-  color: #1e293b;
-  margin-top: 3px;
-  margin-bottom: 8px;
-  font-size: 0.88rem;
-  box-sizing: border-box;
-}
-
-.hub-tabs {
-  display: flex;
-  background: #ffffff;
-  border-radius: 10px;
-  padding: 6px 0;
-  gap: 4px;
-  position: sticky;
-  top: 0;
-  z-index: 25;
-  margin: 0;
-}
-
-.hub-tab {
-  flex: 1;
-  border: none;
-  background: transparent;
-  padding: 8px 4px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #475569;
-  border-radius: 7px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.hub-tab.active {
-  background: #f1f5f9;
-  color: #166534;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-}
-
-.clr-red { color: #e11d48; }
-.clr-green { color: #15803d; }
-.clr-blue { color: #0284c7; }
-.clr-amber { color: #d97706; }
-.clr-pink { color: #e11d48; }
-.clr-orange { color: #ea580c; }
-.clr-purple { color: #7e22ce; }
-.text-center { text-align: center; }
-.font-bold { font-weight: bold; }
-.mb-0 { margin-bottom: 0; }
-.mb-4 { margin-bottom: 4px; }
-.mb-8 { margin-bottom: 8px; }
-.mb-12 { margin-bottom: 12px; }
-.mt-4 { margin-top: 4px; }
-.mt-12 { margin-top: 12px; }
-.my-8 { margin: 8px 0; }
-.fs-small { font-size: 0.88rem; }
-.fs-diary { font-size: 1.05rem; }
-.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.grid-form-2 { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 8px; }
-.grid-cols-2-gap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.flex-align-gap { display: flex; align-items: center; gap: 8px; }
-.btn-text { background: none; border: none; cursor: pointer; font-weight: bold; }
