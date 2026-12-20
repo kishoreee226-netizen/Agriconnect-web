@@ -91,8 +91,8 @@
   }
 })();
 
-// మోడల్ టైటిల్స్ మ్యాపింగ్
-const panelTitles = {
+// మోడల్ టైటిల్స్ మ్యాపింగ్ (re-declaration safe)
+window.__AGRI_PANEL_TITLES__ = window.__AGRI_PANEL_TITLES__ || {
   market: "🌾 లైవ్ మార్కెట్ యార్డ్ ధరలు",
   measure: "📐 పొలం కొలత & హద్దులు (Field Measure)",
   calendar: "🗓️ రైతు క్యాలెండర్ & పంచాంగం",
@@ -102,6 +102,7 @@ const panelTitles = {
   "crop-doctor": "🩺 క్రాప్ డాక్టర్ (పంట తెగుళ్లు)",
   schemes: "🏛️ ప్రభుత్వ పథకాలు & సబ్సిడీ"
 };
+const panelTitles = window.__AGRI_PANEL_TITLES__;
 
 function normalizeToolKey(type) {
   if (type === "crop_doctor" || type === "crop-doctor") return "crop-doctor";
