@@ -21,10 +21,17 @@ if (typeof firebase !== "undefined" && typeof firebase.apps !== "undefined") {
     firebase.initializeApp(firebaseConfig);
   }
 
-  // 3. Firestore Offline Persistence (గ్రామీణ ప్రాంతాల్లో సిగ్నల్ లేకపోయినా డేటా లోడ్ అవ్వడానికి)
+  // 3. Firestore Transport + Offline Persistence
   try {
     if (typeof firebase.firestore === "function") {
       firestoreInstance = firebase.firestore();
+
+      // WebChannel Listen/channel stream drops తగ్గించడానికి Long Polling fallback
+      firestoreInstance.settings({
+        experimentalAutoDetectLongPolling: true,
+        useFetchStreams: false
+      });
+
       firestoreInstance.enablePersistence({ synchronizeTabs: true }).catch((err) => {
         if (err && err.code === "failed-precondition") {
           console.warn("Firestore persistence notice: Multiple tabs open.");
