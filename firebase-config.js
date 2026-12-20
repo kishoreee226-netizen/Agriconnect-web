@@ -11,26 +11,33 @@ if (!window.__AGRI_FIREBASE_CONFIG__) {
     appId: "1:491716802186:web:087ee5f6c30ec75ce75f73"
   });
 }
-const firebaseConfig = window.__AGRI_FIREBASE_CONFIG__;
 
 // 2. Firebase App Initialization
 let firestoreInstance = null;
 
+function applyFirestoreSettings(db) {
+  if (!db || window.__AGRI_FIRESTORE_SETTINGS_APPLIED__) return;
+  try {
+    db.settings({
+      experimentalForceLongPolling: true,
+      useFetchStreams: false
+    });
+    window.__AGRI_FIRESTORE_SETTINGS_APPLIED__ = true;
+  } catch (err) {
+    console.warn("Firestore settings notice:", err);
+  }
+}
+
 if (typeof firebase !== "undefined" && typeof firebase.apps !== "undefined") {
   if (!firebase.apps.length) {
-    firebase.initializeApp(firebaseConfig);
+    firebase.initializeApp(window.__AGRI_FIREBASE_CONFIG__);
   }
 
   // 3. Firestore Transport + Offline Persistence
   try {
     if (typeof firebase.firestore === "function") {
       firestoreInstance = firebase.firestore();
-
-      // WebChannel Listen/channel stream drops తగ్గించడానికి Long Polling fallback
-      firestoreInstance.settings({
-        experimentalAutoDetectLongPolling: true,
-        useFetchStreams: false
-      });
+      applyFirestoreSettings(firestoreInstance);
 
       firestoreInstance.enablePersistence({ synchronizeTabs: true }).catch((err) => {
         if (err && err.code === "failed-precondition") {
@@ -60,6 +67,7 @@ if (!Object.getOwnPropertyDescriptor(window, "db")) {
           typeof firebase.firestore === "function"
         ) {
           firestoreInstance = firebase.firestore();
+          applyFirestoreSettings(firestoreInstance);
           return firestoreInstance;
         }
         return null;
