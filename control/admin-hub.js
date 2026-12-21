@@ -151,12 +151,65 @@ window.AdminHub = (function() {
     }
   }
 
+  function applyGlobalControlConfig(cfg = {}) {
+    const appBadge = document.getElementById('appStatusBadge');
+    const noticeBadge = document.getElementById('noticeStatusBadge');
+    const verBadge = document.getElementById('versionStatusBadge');
+
+    if (appBadge) {
+      if (cfg.isAppPaused) {
+        appBadge.textContent = "⏸️ PAUSED";
+        appBadge.className = "status-pill status-paused";
+        const reasonEl = document.getElementById('pauseReasonInput');
+        if (reasonEl && cfg.pauseMessage) reasonEl.value = cfg.pauseMessage;
+      } else {
+        appBadge.textContent = "● LIVE";
+        appBadge.className = "status-pill status-live";
+      }
+    }
+
+    if (noticeBadge) {
+      if (cfg.globalNoticeActive && cfg.globalNoticeText) {
+        const tgt = cfg.globalNoticeTarget || 'ALL';
+        noticeBadge.textContent = `● ${tgt}`;
+        noticeBadge.className = "status-pill status-live";
+        const noticeInput = document.getElementById('globalNoticeInput');
+        if (noticeInput) noticeInput.value = cfg.globalNoticeText;
+        const sel = document.getElementById('noticeTargetSelect');
+        if (sel) sel.value = tgt;
+      } else {
+        noticeBadge.textContent = "OFF";
+        noticeBadge.className = "status-pill";
+      }
+    }
+
+    const rawVer = cfg.appVersion || cfg.version || cfg.latestVersion || cfg.LatestVersion || '';
+    const pushedAt = cfg.lastUpdatePushedAt || cfg.LastUpdatePushedAt || '';
+    if (rawVer) {
+      latestGlobalVersion = String(rawVer).trim();
+      if (verBadge) {
+        verBadge.textContent = pushedAt
+          ? `${latestGlobalVersion} (${formatLastSeen(pushedAt)})`
+          : latestGlobalVersion;
+      }
+      const verInput = document.getElementById('appVersionInput');
+      if (verInput && document.activeElement !== verInput) {
+        verInput.value = latestGlobalVersion;
+      }
+    }
+  }
+
   function showLoginUI() {
     activeAdminVerified = false;
     setWriteButtonsEnabled(false);
     cleanupListeners();
     document.getElementById('adminDashboardSection')?.classList.add('hidden');
     document.getElementById('adminLoginSection')?.classList.remove('hidden');
+    if (window.location.hash === '#dashboard') {
+      try {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+      } catch (e) {}
+    }
   }
 
   function showDashboardUI() {
@@ -165,6 +218,11 @@ window.AdminHub = (function() {
     setAuthError('');
     document.getElementById('adminLoginSection')?.classList.add('hidden');
     document.getElementById('adminDashboardSection')?.classList.remove('hidden');
+    if (window.location.hash !== '#dashboard') {
+      try {
+        history.pushState({ adminUnlocked: true }, '', '#dashboard');
+      } catch (e) {}
+    }
     init();
   }
 
@@ -235,19 +293,20 @@ window.AdminHub = (function() {
         try { await auth.signOut(); } catch (e) {}
         showLoginUI();
         setAuthError("ఈ ఖాతాకు active admin అనుమతి లేదు.");
+        if (btn) btn.disabled = false;
         return;
       }
 
       setSessionUnlockFlag(true);
       const passInput = document.getElementById('adminPasswordInput');
       if (passInput) passInput.value = '';
+      if (btn) btn.disabled = false;
       showDashboardUI();
     } catch (err) {
       console.error("Admin login error:", err);
       if (gen === authGeneration) {
         setAuthError("లాగిన్ విఫలమైంది. దయచేసి ఇమెయిల్ మరియు పాస్‌వర్డ్ తనిఖీ చేయండి.");
       }
-    } finally {
       if (btn) btn.disabled = false;
     }
   }
@@ -257,14 +316,14 @@ window.AdminHub = (function() {
     activeAdminVerified = false;
     setSessionUnlockFlag(false);
     cleanupListeners();
+    showLoginUI();
 
     const auth = getAuth();
-    if (auth) {
+    if (auth?.currentUser) {
       try {
         await auth.signOut();
       } catch (e) {}
     }
-    showLoginUI();
   }
 
   function bindAuthGuard() {
@@ -276,6 +335,14 @@ window.AdminHub = (function() {
       return;
     }
     authListenerBound = true;
+
+    window.addEventListener('popstate', () => {
+      if (activeAdminVerified || hasSessionUnlockFlag()) {
+        lock();
+      } else {
+        showLoginUI();
+      }
+    });
 
     window.addEventListener('pageshow', async (event) => {
       const currentUser = auth.currentUser;
@@ -354,69 +421,31 @@ window.AdminHub = (function() {
       return;
     }
     listenGlobalControls(db);
+    db.collection('app_controls').doc('global').get()
+      .then((snap) => {
+        if (snap.exists) applyGlobalControlConfig(snap.data() || {});
+      })
+      .catch((err) => console.warn("Global controls initial fetch:", err));
+
     if (unsubscribers.length === 0) {
       loadAllData();
     }
   }
 
   function listenGlobalControls(db) {
-  if (globalControlUnsub) {
-    try { globalControlUnsub(); } catch (e) {}
-    globalControlUnsub = null;
+    if (globalControlUnsub) {
+      try { globalControlUnsub(); } catch (e) {}
+      globalControlUnsub = null;
+    }
+    globalControlUnsub = db.collection('app_controls').doc('global').onSnapshot((doc) => {
+      const cfg = doc.exists ? doc.data() : {};
+      applyGlobalControlConfig(cfg);
+    }, (err) => {
+      console.error("Global controls listener:", err);
+      const verBadge = document.getElementById('versionStatusBadge');
+      if (verBadge) verBadge.textContent = "SYNC ERR";
+    });
   }
-  globalControlUnsub = db.collection('app_controls').doc('global').onSnapshot((doc) => {
-    const cfg = doc.exists ? doc.data() : {};
-    const appBadge = document.getElementById('appStatusBadge');
-    const noticeBadge = document.getElementById('noticeStatusBadge');
-    const verBadge = document.getElementById('versionStatusBadge');
-
-    if (appBadge) {
-      if (cfg.isAppPaused) {
-        appBadge.textContent = "⏸️ PAUSED";
-        appBadge.className = "status-pill status-paused";
-        const reasonEl = document.getElementById('pauseReasonInput');
-        if (reasonEl && cfg.pauseMessage) reasonEl.value = cfg.pauseMessage;
-      } else {
-        appBadge.textContent = "● LIVE";
-        appBadge.className = "status-pill status-live";
-      }
-    }
-
-    if (noticeBadge) {
-      if (cfg.globalNoticeActive && cfg.globalNoticeText) {
-        const tgt = cfg.globalNoticeTarget || 'ALL';
-        noticeBadge.textContent = `● ${tgt}`;
-        noticeBadge.className = "status-pill status-live";
-        const noticeInput = document.getElementById('globalNoticeInput');
-        if (noticeInput) noticeInput.value = cfg.globalNoticeText;
-        const sel = document.getElementById('noticeTargetSelect');
-        if (sel) sel.value = tgt;
-      } else {
-        noticeBadge.textContent = "OFF";
-        noticeBadge.className = "status-pill";
-      }
-    }
-
-    const rawVer = cfg.appVersion || cfg.version || cfg.latestVersion || cfg.LatestVersion || '';
-    const pushedAt = cfg.lastUpdatePushedAt || cfg.LastUpdatePushedAt || '';
-    if (rawVer) {
-      latestGlobalVersion = String(rawVer).trim();
-      if (verBadge) {
-        verBadge.textContent = pushedAt
-          ? `${latestGlobalVersion} (${formatLastSeen(pushedAt)})`
-          : latestGlobalVersion;
-      }
-      const verInput = document.getElementById('appVersionInput');
-      if (verInput && document.activeElement !== verInput) {
-        verInput.value = latestGlobalVersion;
-      }
-    }
-  }, (err) => {
-    console.error("Global controls listener:", err);
-    const verBadge = document.getElementById('versionStatusBadge');
-    if (verBadge) verBadge.textContent = "SYNC ERR";
-  });
-}
 
   async function setAppPause(shouldPause) {
     if (!(await ensureActiveAdmin())) return;
