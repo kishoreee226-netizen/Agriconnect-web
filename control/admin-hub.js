@@ -1,6 +1,8 @@
 // control/admin-hub.js - Complete Modular Admin Controller (Firebase Auth + admins/{uid} Guard)
 
 window.AdminHub = (function() {
+  const ADMIN_UNLOCK_KEY = 'agri_admin_unlocked';
+
   let state = {
     users: [],
     tickets: [],
@@ -58,6 +60,21 @@ window.AdminHub = (function() {
       return firebase.auth();
     }
     return null;
+  }
+
+  function hasSessionUnlockFlag() {
+    try {
+      return sessionStorage.getItem(ADMIN_UNLOCK_KEY) === '1';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function setSessionUnlockFlag(active) {
+    try {
+      if (active) sessionStorage.setItem(ADMIN_UNLOCK_KEY, '1');
+      else sessionStorage.removeItem(ADMIN_UNLOCK_KEY);
+    } catch (e) {}
   }
 
   function normalizeRole(raw) {
@@ -161,7 +178,7 @@ window.AdminHub = (function() {
   async function ensureActiveAdmin() {
     const auth = getAuth();
     const user = auth?.currentUser;
-    if (!user) {
+    if (!user || !hasSessionUnlockFlag()) {
       showLoginUI();
       alert("దయచేసి ముందుగా Admin ఖాతాతో లాగిన్ అవ్వండి.");
       return false;
@@ -170,6 +187,7 @@ window.AdminHub = (function() {
       const ok = await checkAdminRecord(user.uid);
       if (!ok) {
         authGeneration += 1;
+        setSessionUnlockFlag(false);
         try { await auth.signOut(); } catch (e) {}
         showLoginUI();
         setAuthError("ఈ ఖాతాకు active admin అనుమతి లేదు.");
@@ -213,12 +231,14 @@ window.AdminHub = (function() {
 
       if (!ok) {
         authGeneration += 1;
+        setSessionUnlockFlag(false);
         try { await auth.signOut(); } catch (e) {}
         showLoginUI();
         setAuthError("ఈ ఖాతాకు active admin అనుమతి లేదు.");
         return;
       }
 
+      setSessionUnlockFlag(true);
       const passInput = document.getElementById('adminPasswordInput');
       if (passInput) passInput.value = '';
       showDashboardUI();
@@ -235,7 +255,7 @@ window.AdminHub = (function() {
   async function lock() {
     authGeneration += 1;
     activeAdminVerified = false;
-    try { sessionStorage.removeItem('agri_admin_unlocked'); } catch (e) {}
+    setSessionUnlockFlag(false);
     cleanupListeners();
 
     const auth = getAuth();
@@ -259,23 +279,33 @@ window.AdminHub = (function() {
 
     window.addEventListener('pageshow', async (event) => {
       const currentUser = auth.currentUser;
-      if (!currentUser || !activeAdminVerified) {
+      if (event.persisted || !hasSessionUnlockFlag() || !currentUser || !activeAdminVerified) {
         showLoginUI();
         return;
       }
-      if (event.persisted) {
-        const gen = authGeneration;
-        try {
-          const ok = await checkAdminRecord(currentUser.uid);
-          if (gen !== authGeneration) return;
-          if (!ok) {
-            await lock();
-            setAuthError("Admin access revoked. దయచేసి మళ్ళీ లాగిన్ అవ్వండి.");
-          }
-        } catch (e) {
-          if (gen === authGeneration) showLoginUI();
+      const gen = authGeneration;
+      try {
+        const ok = await checkAdminRecord(currentUser.uid);
+        if (gen !== authGeneration) return;
+        if (!ok) {
+          await lock();
+          setAuthError("Admin access revoked. దయచేసి మళ్ళీ లాగిన్ అవ్వండి.");
         }
+      } catch (e) {
+        if (gen === authGeneration) showLoginUI();
       }
+    });
+
+    // Back / Leave చేసినప్పుడు automatic logout state కి వెళ్ళడానికి
+    window.addEventListener('pagehide', () => {
+      authGeneration += 1;
+      activeAdminVerified = false;
+      setSessionUnlockFlag(false);
+      cleanupListeners();
+      if (auth.currentUser) {
+        auth.signOut().catch(() => {});
+      }
+      showLoginUI();
     });
 
     const form = document.getElementById('adminAuthForm');
@@ -289,7 +319,7 @@ window.AdminHub = (function() {
 
     auth.onAuthStateChanged(async (user) => {
       const gen = ++authGeneration;
-      if (!user) {
+      if (!user || !hasSessionUnlockFlag()) {
         activeAdminVerified = false;
         showLoginUI();
         return;
@@ -299,6 +329,7 @@ window.AdminHub = (function() {
         if (gen !== authGeneration) return;
         if (!ok) {
           activeAdminVerified = false;
+          setSessionUnlockFlag(false);
           try { await auth.signOut(); } catch (e) {}
           if (gen !== authGeneration) return;
           showLoginUI();
@@ -367,12 +398,13 @@ window.AdminHub = (function() {
         }
       }
 
-      const rawVer = cfg.appVersion || cfg.version || cfg.latestVersion || '';
+      const rawVer = cfg.appVersion || cfg.version || cfg.latestVersion || cfg.LatestVersion || '';
+      const pushedAt = cfg.lastUpdatePushedAt || cfg.LastUpdatePushedAt || '';
       if (rawVer) {
         latestGlobalVersion = String(rawVer).trim();
         if (verBadge) {
-          verBadge.textContent = cfg.lastUpdatePushedAt
-            ? `${latestGlobalVersion} (${formatLastSeen(cfg.lastUpdatePushedAt)})`
+          verBadge.textContent = pushedAt
+            ? `${latestGlobalVersion} (${formatLastSeen(pushedAt)})`
             : latestGlobalVersion;
         }
         const verInput = document.getElementById('appVersionInput');
@@ -389,12 +421,17 @@ window.AdminHub = (function() {
     if (!db) return;
     const reason = document.getElementById('pauseReasonInput')?.value.trim() ||
       "యాప్‌లో కొత్త అప్‌డేట్స్ జరుగుతున్నాయి. దయచేసి కొద్దిసేపటి తర్వాత మళ్ళీ ప్రయత్నించండి.";
-    await db.collection('app_controls').doc('global').set({
-      isAppPaused: shouldPause,
-      pauseMessage: reason,
-      updatedAt: new Date().toISOString()
-    }, { merge: true });
-    alert(shouldPause ? "⏸️ యాప్ తాత్కాలికంగా లాక్ చేయబడింది!" : "▶️ యాప్ తిరిగి ప్రారంభించబడింది (LIVE)!");
+    try {
+      await db.collection('app_controls').doc('global').set({
+        isAppPaused: shouldPause,
+        pauseMessage: reason,
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+      alert(shouldPause ? "⏸️ యాప్ తాత్కాలికంగా లాక్ చేయబడింది!" : "▶️ యాప్ తిరిగి ప్రారంభించబడింది (LIVE)!");
+    } catch (err) {
+      console.error("Set app pause error:", err);
+      alert("❌ యాప్ స్టేటస్ మార్చడంలో సమస్య: " + err.message);
+    }
   }
 
   async function updateGlobalNotice(isActive) {
@@ -407,13 +444,22 @@ window.AdminHub = (function() {
       alert("దయచేసి నోటిఫికేషన్ సందేశం నమోదు చేయండి.");
       return;
     }
-    await db.collection('app_controls').doc('global').set({
-      globalNoticeActive: isActive,
-      globalNoticeTarget: isActive ? target : "ALL",
-      globalNoticeText: isActive ? text : "",
-      updatedAt: new Date().toISOString()
-    }, { merge: true });
-    alert(isActive ? `📢 నోటిఫికేషన్ (${target}) కు పంపబడింది!` : "నోటిఫికేషన్ ఆపివేయబడింది.");
+    try {
+      await db.collection('app_controls').doc('global').set({
+        globalNoticeActive: isActive,
+        globalNoticeTarget: isActive ? target : "ALL",
+        globalNoticeText: isActive ? text : "",
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+      const msg = isActive ? `📢 నోటిఫికేషన్ (${target}) కు పంపబడింది!` : "నోటిఫికేషన్ ఆపివేయబడింది.";
+      if (typeof window.showAgriToast === "function") window.showAgriToast(msg, "success");
+      else alert(msg);
+    } catch (err) {
+      console.error("Update global notice error:", err);
+      const errMsg = "❌ నోటిఫికేషన్ అప్‌డేట్ సమస్య: " + err.message;
+      if (typeof window.showAgriToast === "function") window.showAgriToast(errMsg, "error");
+      else alert(errMsg);
+    }
   }
 
   async function pushAppUpdate() {
@@ -455,6 +501,11 @@ window.AdminHub = (function() {
       }, { merge: true });
 
       latestGlobalVersion = ver;
+      const verBadge = document.getElementById('versionStatusBadge');
+      if (verBadge) {
+        verBadge.textContent = `${ver} (${formatLastSeen(nowIso)})`;
+      }
+
       const syncMsg = `✅ వెర్షన్ ${ver} పుష్ అయింది! (sw.js CACHE_VERSION కూడా అప్‌లోడ్ అయిందో చెక్ చేయండి)`;
       if (typeof window.showAgriToast === "function") {
         window.showAgriToast(syncMsg, "success");
@@ -506,6 +557,7 @@ window.AdminHub = (function() {
     };
 
     const unsubUsers = db.collection('users').onSnapshot((uSnap) => {
+      if (!activeAdminVerified) return;
       state.users = uSnap.docs.map(d => ({ id: d.id, ...d.data() }));
       scheduleSync();
     }, (err) => {
@@ -515,37 +567,44 @@ window.AdminHub = (function() {
     });
 
     const unsubTickets = db.collection('support_tickets').onSnapshot((tSnap) => {
+      if (!activeAdminVerified) return;
       state.rawTickets = tSnap.docs.map(d => ({ id: d.id, ...d.data() }));
       scheduleSync();
     }, (err) => console.error("Tickets live sync error:", err));
 
     const unsubFeedbacks = db.collection('feedbacks').onSnapshot((fSnap) => {
+      if (!activeAdminVerified) return;
       state.feedbacks = fSnap.docs.map(d => ({ id: d.id, ...d.data() }));
       scheduleSync();
     }, (err) => console.error("Feedbacks live sync error:", err));
 
     const unsubItems = db.collection('provider_items').onSnapshot((iSnap) => {
+      if (!activeAdminVerified) return;
       state.items = iSnap.docs.map(d => ({ id: d.id, ...d.data() }));
       scheduleSync();
     }, (err) => console.error("Items live sync error:", err));
 
     const unsubWallet = db.collection('wallet_requests').onSnapshot((wSnap) => {
+      if (!activeAdminVerified) return;
       state.walletReqs = wSnap.docs.map(d => ({ id: d.id, ...d.data() }));
       scheduleSync();
     }, (err) => console.error("Wallet requests sync error:", err));
 
     const unsubPosts = db.collection('farmer_posted_jobs').onSnapshot((pSnap) => {
+      if (!activeAdminVerified) return;
       state.posts = pSnap.docs.map(d => ({ id: d.id, ...d.data() }));
       state.posts.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
       scheduleSync();
     }, (err) => console.error("Farmer posts sync error:", err));
 
     const unsubBookings = db.collection('farmer_bookings').onSnapshot((bSnap) => {
+      if (!activeAdminVerified) return;
       state.bookings = bSnap.docs.map(d => ({ id: d.id, ...d.data() }));
       scheduleSync();
     }, (err) => console.error("Bookings sync error:", err));
 
     const unsubSpots = db.collection('spot_alerts').onSnapshot((snap) => {
+      if (!activeAdminVerified) return;
       state.spotAlerts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       state.spotAlerts.sort((a, b) => (b.id || '').localeCompare(a.id || ''));
       scheduleSync();
