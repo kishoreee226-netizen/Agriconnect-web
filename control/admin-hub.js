@@ -454,7 +454,7 @@ window.AdminHub = (function() {
         updatedAt: nowIso
       }, { merge: true });
 
-            latestGlobalVersion = ver;
+      latestGlobalVersion = ver;
       const syncMsg = `✅ వెర్షన్ ${ver} పుష్ అయింది! (sw.js CACHE_VERSION కూడా అప్‌లోడ్ అయిందో చెక్ చేయండి)`;
       if (typeof window.showAgriToast === "function") {
         window.showAgriToast(syncMsg, "success");
@@ -470,6 +470,7 @@ window.AdminHub = (function() {
         alert(errMsg);
       }
     }
+  }
 
   function loadAllData() {
     const db = getDB();
