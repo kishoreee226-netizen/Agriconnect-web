@@ -21,6 +21,7 @@ window.AdminHub = (function() {
   let globalControlUnsub = null;
   let authListenerBound = false;
   let activeAdminVerified = false;
+  let isUnlocking = false;
   let authGeneration = 0;
   let syncDebounceTimer = null;
 
@@ -262,6 +263,7 @@ window.AdminHub = (function() {
   }
 
   async function unlock() {
+    if (isUnlocking) return;
     const auth = getAuth();
     if (!auth) {
       alert("Firebase Auth SDK లోడ్ కాలేదు.");
@@ -276,8 +278,13 @@ window.AdminHub = (function() {
       return;
     }
 
+    isUnlocking = true;
     setAuthError('');
-    if (btn) btn.disabled = true;
+    const origBtnText = btn ? btn.textContent : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "లాగిన్ అవుతోంది...";
+    }
     const gen = ++authGeneration;
 
     try {
@@ -293,21 +300,24 @@ window.AdminHub = (function() {
         try { await auth.signOut(); } catch (e) {}
         showLoginUI();
         setAuthError("ఈ ఖాతాకు active admin అనుమతి లేదు.");
-        if (btn) btn.disabled = false;
         return;
       }
 
       setSessionUnlockFlag(true);
       const passInput = document.getElementById('adminPasswordInput');
       if (passInput) passInput.value = '';
-      if (btn) btn.disabled = false;
       showDashboardUI();
     } catch (err) {
       console.error("Admin login error:", err);
       if (gen === authGeneration) {
         setAuthError("లాగిన్ విఫలమైంది. దయచేసి ఇమెయిల్ మరియు పాస్‌వర్డ్ తనిఖీ చేయండి.");
       }
-      if (btn) btn.disabled = false;
+    } finally {
+      isUnlocking = false;
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = origBtnText || "కంట్రోల్ ప్యానెల్ తెరవండి";
+      }
     }
   }
 
@@ -326,7 +336,7 @@ window.AdminHub = (function() {
     }
   }
 
-  function bindAuthGuard() {
+    function bindAuthGuard() {
     if (authListenerBound) return;
     const auth = getAuth();
     const db = getDB();
@@ -363,7 +373,6 @@ window.AdminHub = (function() {
       }
     });
 
-    // Back / Leave చేసినప్పుడు automatic logout state కి వెళ్ళడానికి
     window.addEventListener('pagehide', () => {
       authGeneration += 1;
       activeAdminVerified = false;
@@ -385,6 +394,10 @@ window.AdminHub = (function() {
     }
 
     auth.onAuthStateChanged(async (user) => {
+      if (isUnlocking) return;
+      if (activeAdminVerified && user && auth.currentUser?.uid === user.uid && hasSessionUnlockFlag()) {
+        return;
+      }
       const gen = ++authGeneration;
       if (!user || !hasSessionUnlockFlag()) {
         activeAdminVerified = false;
