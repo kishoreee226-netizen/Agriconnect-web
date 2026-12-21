@@ -326,3 +326,19 @@ body { margin: 0; background: #f1f5f9; color: #1e293b; padding-bottom: 40px; }
 .btn-del { background: #ef4444; color: #fff; }
 .empty-msg { text-align: center; color: #64748b; padding: 20px; }
 .hidden { display: none !important; }
+
+/* Status app vertion pill badge overflow patch */
+.status-pill {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 800;
+  margin-left: auto;
+  background: #e2e8f0;
+  max-width: 62%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
